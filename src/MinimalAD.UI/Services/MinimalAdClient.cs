@@ -7,6 +7,7 @@ using MinimalAD.Core.Caching;
 using MinimalAD.Core.Configuration;
 using MinimalAD.Core.Engine;
 using MinimalAD.Core.Ipc;
+using MinimalAD.Core.Optimization;
 using MinimalAD.Core.Protection;
 using MinimalAD.Core.SecurityCenter;
 
@@ -230,6 +231,17 @@ public sealed class MinimalAdClient : IDisposable
     {
         var remote = await TryCallServiceAsync<WscComplianceReport>(new IpcRequest("InspectWsc"), ct, timeoutMs: 10_000);
         return remote ?? await Task.Run(WscComplianceInspector.Inspect, ct);
+    }
+
+    public async Task<DefenderOptimizationState> GetDefenderOptimizationStateAsync(CancellationToken ct = default)
+    {
+        // MinimalADService runs as LocalSystem so it can read real unredacted Defender exclusions on Windows 11
+        var remote = await TryCallServiceAsync<DefenderOptimizationState>(new IpcRequest("GetDefenderOptimizationState"), ct, timeoutMs: 5_000);
+        if (remote is not null && remote.QuerySucceeded && !remote.ExclusionsRequireAdmin)
+        {
+            return remote;
+        }
+        return await Task.Run(DefenderOptimizer.QueryCurrentState, ct);
     }
 
     private static async Task<T?> TryCallServiceAsync<T>(IpcRequest request, CancellationToken ct, int timeoutMs = 3000)

@@ -25,12 +25,14 @@
     <sys:String x:Key="DefBadgeAdminNeeded">需管理员查询</sys:String>
     <sys:String x:Key="DefBadgeFullOptimized">已全面降载 (&lt;=5% + VS排除)</sys:String>
     <sys:String x:Key="DefBadgeCpuOnly">已限制扫描 &lt;=5%（建议启用 VS 排除）</sys:String>
+    <sys:String x:Key="DefBadgeCpuAdminExcl">已限制扫描 &lt;=5%（排除项需管理员查看）</sys:String>
     <sys:String x:Key="DefBadgeCurrentPct">当前 {0}%（建议一键降载）</sys:String>
     <sys:String x:Key="DefStatusLoading">正在读取 Microsoft Defender CPU 限制与排除项状态...</sys:String>
     <sys:String x:Key="DefStatusReadError">无法读取 Defender 当前策略 ({0})。仍可点击下方按钮通过 UAC 直接应用 5% CPU 限制与 VS 编译排除。</sys:String>
     <sys:String x:Key="DefScopeScheduledOnly">仅计划扫描（手动/实时不受限）</sys:String>
     <sys:String x:Key="DefScopeAllScans">全局扫描限流生效</sys:String>
     <sys:String x:Key="DefStatusSummary">当前扫描 CPU 上限: {0}%（{1}） | 低 CPU 优先级: {2} | VS/编译进程排除: {3}/{4} | 目录排除数: {5}</sys:String>
+    <sys:String x:Key="DefStatusSummaryAdminExcl">当前扫描 CPU 上限: {0}%（{1}） | 低 CPU 优先级: {2} | 排除项: Windows 11 对非管理员隐藏（需通过服务或管理员授权查看）</sys:String>
     <sys:String x:Key="StateOn">已开启</sys:String>
     <sys:String x:Key="StateOff">未开启</sys:String>
     <sys:String x:Key="BtnOneClickDefOpt">限制 CPU 至 5% 并添加开发排除项</sys:String>

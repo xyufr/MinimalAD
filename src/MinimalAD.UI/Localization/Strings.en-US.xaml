@@ -25,12 +25,14 @@
     <sys:String x:Key="DefBadgeAdminNeeded">Admin Query Needed</sys:String>
     <sys:String x:Key="DefBadgeFullOptimized">Optimized (&lt;=5% + VS Excluded)</sys:String>
     <sys:String x:Key="DefBadgeCpuOnly">CPU &lt;=5% (Add VS Exclusions Recommended)</sys:String>
+    <sys:String x:Key="DefBadgeCpuAdminExcl">CPU &lt;=5% (Exclusions Hidden to Non-Admin)</sys:String>
     <sys:String x:Key="DefBadgeCurrentPct">Current {0}% (Optimize Recommended)</sys:String>
     <sys:String x:Key="DefStatusLoading">Reading Microsoft Defender CPU limit and exclusion settings...</sys:String>
     <sys:String x:Key="DefStatusReadError">Could not read Defender preferences ({0}). You can still click below to apply the 5% CPU cap and VS exclusions via UAC.</sys:String>
     <sys:String x:Key="DefScopeScheduledOnly">Scheduled scans only (manual/real-time unthrottled)</sys:String>
     <sys:String x:Key="DefScopeAllScans">Global scan throttling active</sys:String>
     <sys:String x:Key="DefStatusSummary">Scan CPU Cap: {0}% ({1}) | Low CPU Priority: {2} | VS/Build Process Exclusions: {3}/{4} | Excluded Paths: {5}</sys:String>
+    <sys:String x:Key="DefStatusSummaryAdminExcl">Scan CPU Cap: {0}% ({1}) | Low CPU Priority: {2} | Exclusions: Hidden by Windows 11 for non-admin (visible via MinimalADService or after UAC apply)</sys:String>
     <sys:String x:Key="StateOn">On</sys:String>
     <sys:String x:Key="StateOff">Off</sys:String>
     <sys:String x:Key="BtnOneClickDefOpt">Set 5% CPU cap + add dev exclusions</sys:String>

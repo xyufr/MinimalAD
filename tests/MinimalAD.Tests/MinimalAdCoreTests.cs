@@ -260,6 +260,44 @@ public sealed class MinimalAdCoreTests : IDisposable
         string restoreScript = DefenderOptimizer.BuildRestoreDefaultsScript(new[] { devDir });
         Assert.Contains("Set-MpPreference -ScanAvgCPULoadFactor 50", restoreScript);
         Assert.Contains("Remove-MpPreference -ExclusionProcess", restoreScript);
+
+        // Verify Windows 11 non-admin exclusion redaction string is detected honestly (never counted as 1 path)
+        var redacted = DefenderOptimizer.BuildStateFromRaw(
+            cpuFactor: 5,
+            schedOnly: false,
+            disableOnIdle: false,
+            lowPriority: true,
+            rawPaths: new[] { "N/A: Must be an administrator to view exclusions" },
+            rawProcs: new[] { "N/A: Must be an administrator to view exclusions" });
+        Assert.True(redacted.ExclusionsRequireAdmin);
+        Assert.Empty(redacted.ExcludedPaths);
+        Assert.Empty(redacted.ExcludedProcesses);
+        Assert.Equal(0, redacted.MatchedDevProcessCount);
+    }
+
+    [Fact]
+    public void DevEnvironmentDetector_RepairsSystemProfilePaths_AndDiscoversRealVisualStudioInstalls()
+    {
+        var cfg = new MinimalAdConfig
+        {
+            MonitoredDirectories = new List<string>
+            {
+                @"C:\WINDOWS\system32\config\systemprofile\Downloads",
+                @"C:\WINDOWS\system32\config\systemprofile\Desktop"
+            },
+            TrustedDevDirectories = new List<string>
+            {
+                @"C:\WINDOWS\system32\config\systemprofile\.nuget\packages",
+                @"C:\Program Files\Microsoft Visual Studio",
+                @"E:\Work"
+            }
+        };
+
+        bool repaired = DevEnvironmentDetector.RepairConfigPathsForInteractiveUser(cfg);
+        Assert.True(repaired);
+        Assert.DoesNotContain(cfg.MonitoredDirectories, DevEnvironmentDetector.IsSystemProfilePath);
+        Assert.DoesNotContain(cfg.TrustedDevDirectories, DevEnvironmentDetector.IsSystemProfilePath);
+        Assert.Contains(@"E:\Work", cfg.TrustedDevDirectories);
     }
 
     [Fact]

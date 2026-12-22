@@ -7,6 +7,7 @@ using System.Text.Json;
 using MinimalAD.Core.Configuration;
 using MinimalAD.Core.Engine;
 using MinimalAD.Core.Ipc;
+using MinimalAD.Core.Optimization;
 using MinimalAD.Core.SecurityCenter;
 
 namespace MinimalAD.Service;
@@ -284,6 +285,9 @@ public sealed class PipeIpcServer
 
                 case "InspectWsc":
                     return Ok(WscComplianceInspector.Inspect());
+
+                case "GetDefenderOptimizationState":
+                    return Ok(DefenderOptimizer.QueryCurrentState());
 
                 default:
                     return new IpcResponse(false, $"Unknown IPC action '{request.Action}'");

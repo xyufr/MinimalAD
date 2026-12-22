@@ -184,7 +184,18 @@ public partial class MainWindow : Window
 
     private async Task RefreshDefenderOptimizationStatusAsync()
     {
-        var state = await Task.Run(DefenderOptimizer.QueryCurrentState);
+        var state = await _client.GetDefenderOptimizationStateAsync();
+        // If we already have a verified elevated state from this session and local non-admin WMI redacted exclusions, keep the verified state
+        if (state.ExclusionsRequireAdmin && _lastDefenderState is { QuerySucceeded: true, ExclusionsRequireAdmin: false })
+        {
+            state = _lastDefenderState with
+            {
+                ScanAvgCpuLoadFactor = state.ScanAvgCpuLoadFactor,
+                ThrottleForScheduledScanOnly = state.ThrottleForScheduledScanOnly,
+                DisableCpuThrottleOnIdleScans = state.DisableCpuThrottleOnIdleScans,
+                EnableLowCpuPriority = state.EnableLowCpuPriority
+            };
+        }
         _lastDefenderState = state;
         ApplyDefenderStateToUi(state);
     }
@@ -207,20 +218,37 @@ public partial class MainWindow : Window
             ? LocalizationManager.Get("StateOn")
             : LocalizationManager.Get("StateOff");
 
-        DefenderOptStatusText.Text = LocalizationManager.Format(
-            "DefStatusSummary",
-            state.ScanAvgCpuLoadFactor,
-            scopeLabel,
-            lowPrioLabel,
-            state.MatchedDevProcessCount,
-            state.TotalRecommendedDevProcesses,
-            state.ExcludedPaths.Count);
+        if (state.ExclusionsRequireAdmin)
+        {
+            DefenderOptStatusText.Text = LocalizationManager.Format(
+                "DefStatusSummaryAdminExcl",
+                state.ScanAvgCpuLoadFactor,
+                scopeLabel,
+                lowPrioLabel);
+        }
+        else
+        {
+            DefenderOptStatusText.Text = LocalizationManager.Format(
+                "DefStatusSummary",
+                state.ScanAvgCpuLoadFactor,
+                scopeLabel,
+                lowPrioLabel,
+                state.MatchedDevProcessCount,
+                state.TotalRecommendedDevProcesses,
+                state.ExcludedPaths.Count);
+        }
 
         if (state.IsCpuLimitOptimized && state.AreDevProcessesOptimized)
         {
             DefenderOptBadgeText.Text = LocalizationManager.Get("DefBadgeFullOptimized");
             DefenderOptBadge.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(209, 250, 229));
             DefenderOptBadgeText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(6, 95, 70));
+        }
+        else if (state.IsCpuLimitOptimized && state.ExclusionsRequireAdmin)
+        {
+            DefenderOptBadgeText.Text = LocalizationManager.Get("DefBadgeCpuAdminExcl");
+            DefenderOptBadge.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(224, 242, 254));
+            DefenderOptBadgeText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(3, 105, 161));
         }
         else if (state.IsCpuLimitOptimized)
         {
@@ -376,6 +404,17 @@ public partial class MainWindow : Window
     private async Task LoadConfigAsync()
     {
         _currentConfig = await _client.GetConfigAsync();
+
+        // Automatically migrate legacy LocalSystem "systemprofile" paths & discover real VS installs (e.g. E:\Program\VisualStudio\VS2022)
+        if (DevEnvironmentDetector.RepairConfigPathsForInteractiveUser(_currentConfig))
+        {
+            try
+            {
+                await _client.SaveConfigAsync(_currentConfig);
+            }
+            catch { }
+        }
+
         DevPolicyCombo.SelectedItem = _currentConfig.DevPolicy;
         EngineModeCombo.SelectedItem = _currentConfig.EngineMode;
         ClamAvPathBox.Text = _currentConfig.ClamAvDirectory;

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using MinimalAD.Core.Optimization;
 
 namespace MinimalAD.Core.Configuration;
 
@@ -121,7 +122,7 @@ public sealed class MinimalAdConfig
     public static MinimalAdConfig CreateDefault()
     {
         var config = new MinimalAdConfig();
-        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var userProfile = DevEnvironmentDetector.ResolveInteractiveUserProfile();
 
         if (!string.IsNullOrWhiteSpace(userProfile))
         {
@@ -129,17 +130,20 @@ public sealed class MinimalAdConfig
             AddIfNotEmpty(config.MonitoredDirectories, Path.Combine(userProfile, "Desktop"));
             AddIfNotEmpty(config.TrustedDevDirectories, Path.Combine(userProfile, ".nuget", "packages"));
             AddIfNotEmpty(config.TrustedDevDirectories, Path.Combine(userProfile, "source", "repos"));
-        }
 
-        AddIfNotEmpty(config.TrustedDevDirectories, @"C:\Program Files\dotnet");
-        AddIfNotEmpty(config.TrustedDevDirectories, @"C:\Program Files\Microsoft Visual Studio");
-        AddIfNotEmpty(config.TrustedDevDirectories, @"C:\Program Files (x86)\Microsoft Visual Studio");
-
-        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (!string.IsNullOrWhiteSpace(localAppData))
-        {
+            var localAppData = Path.Combine(userProfile, "AppData", "Local");
             AddIfNotEmpty(config.TrustedDevDirectories, Path.Combine(localAppData, "Microsoft", "VisualStudio"));
             AddIfNotEmpty(config.TrustedDevDirectories, Path.Combine(localAppData, "NuGet"));
+        }
+
+        foreach (var dotnetPath in DevEnvironmentDetector.DiscoverDotNetPaths())
+        {
+            AddIfNotEmpty(config.TrustedDevDirectories, dotnetPath);
+        }
+
+        foreach (var vsPath in DevEnvironmentDetector.DiscoverVisualStudioPaths())
+        {
+            AddIfNotEmpty(config.TrustedDevDirectories, vsPath);
         }
 
         return config;

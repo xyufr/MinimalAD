@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Management;
 using System.Security.Principal;
 using System.Text;
+using System.Text.Json;
 
 namespace MinimalAD.Core.Optimization;
 
@@ -16,7 +17,8 @@ public sealed record DefenderOptimizationState(
     IReadOnlyList<string> ExcludedProcesses,
     int MatchedDevProcessCount,
     int TotalRecommendedDevProcesses,
-    string? ErrorMessage)
+    string? ErrorMessage,
+    bool ExclusionsRequireAdmin = false)
 {
     public bool IsCpuLimitOptimized =>
         QuerySucceeded &&
@@ -26,7 +28,7 @@ public sealed record DefenderOptimizationState(
         EnableLowCpuPriority;
 
     public bool AreDevProcessesOptimized =>
-        QuerySucceeded && MatchedDevProcessCount >= TotalRecommendedDevProcesses;
+        QuerySucceeded && !ExclusionsRequireAdmin && MatchedDevProcessCount >= TotalRecommendedDevProcesses;
 }
 
 public sealed record DefenderOptimizationActionResult(
@@ -70,23 +72,10 @@ public static class DefenderOptimizer
                 bool disableOnIdle = obj["DisableCpuThrottleOnIdleScans"] is bool b2 && b2;
                 bool lowPriority = obj["EnableLowCpuPriority"] is bool b3 && b3;
 
-                var excludedPaths = obj["ExclusionPath"] as string[] ?? Array.Empty<string>();
-                var excludedProcs = obj["ExclusionProcess"] as string[] ?? Array.Empty<string>();
+                var rawPaths = obj["ExclusionPath"] as string[] ?? Array.Empty<string>();
+                var rawProcs = obj["ExclusionProcess"] as string[] ?? Array.Empty<string>();
 
-                int matchedDevProcs = RecommendedDevProcesses.Count(rp =>
-                    excludedProcs.Any(ep => ep.Equals(rp, StringComparison.OrdinalIgnoreCase)));
-
-                return new DefenderOptimizationState(
-                    QuerySucceeded: true,
-                    ScanAvgCpuLoadFactor: cpuFactor,
-                    ThrottleForScheduledScanOnly: schedOnly,
-                    DisableCpuThrottleOnIdleScans: disableOnIdle,
-                    EnableLowCpuPriority: lowPriority,
-                    ExcludedPaths: excludedPaths,
-                    ExcludedProcesses: excludedProcs,
-                    MatchedDevProcessCount: matchedDevProcs,
-                    TotalRecommendedDevProcesses: RecommendedDevProcesses.Length,
-                    ErrorMessage: null);
+                return BuildStateFromRaw(cpuFactor, schedOnly, disableOnIdle, lowPriority, rawPaths, rawProcs);
             }
 
             return EmptyState("未找到 MSFT_MpPreference 实例。");
@@ -95,6 +84,49 @@ public static class DefenderOptimizer
         {
             return EmptyState(ex.Message);
         }
+    }
+
+    public static DefenderOptimizationState BuildStateFromRaw(
+        int cpuFactor,
+        bool schedOnly,
+        bool disableOnIdle,
+        bool lowPriority,
+        string[]? rawPaths,
+        string[]? rawProcs)
+    {
+        var pathsArr = rawPaths ?? Array.Empty<string>();
+        var procsArr = rawProcs ?? Array.Empty<string>();
+
+        // Windows 11 hides Defender exclusions from non-admin callers by returning a 1-element string:
+        // "N/A: Must be an administrator to view exclusions"
+        bool redacted = pathsArr.Any(IsAdminRedactedPlaceholder) || procsArr.Any(IsAdminRedactedPlaceholder);
+        var excludedPaths = redacted ? Array.Empty<string>() : pathsArr.Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
+        var excludedProcs = redacted ? Array.Empty<string>() : procsArr.Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
+
+        int matchedDevProcs = redacted
+            ? 0
+            : RecommendedDevProcesses.Count(rp =>
+                excludedProcs.Any(ep => ep.Equals(rp, StringComparison.OrdinalIgnoreCase)));
+
+        return new DefenderOptimizationState(
+            QuerySucceeded: true,
+            ScanAvgCpuLoadFactor: cpuFactor,
+            ThrottleForScheduledScanOnly: schedOnly,
+            DisableCpuThrottleOnIdleScans: disableOnIdle,
+            EnableLowCpuPriority: lowPriority,
+            ExcludedPaths: excludedPaths,
+            ExcludedProcesses: excludedProcs,
+            MatchedDevProcessCount: matchedDevProcs,
+            TotalRecommendedDevProcesses: RecommendedDevProcesses.Length,
+            ErrorMessage: null,
+            ExclusionsRequireAdmin: redacted);
+    }
+
+    private static bool IsAdminRedactedPlaceholder(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        return value.StartsWith("N/A:", StringComparison.OrdinalIgnoreCase) ||
+               value.Contains("Must be an administrator", StringComparison.OrdinalIgnoreCase);
     }
 
     public static string BuildApplyScript(
@@ -175,9 +207,26 @@ public static class DefenderOptimizer
         CancellationToken ct)
     {
         string tempScript = Path.Combine(Path.GetTempPath(), $"minimalad-defender-opt-{Guid.NewGuid():N}.ps1");
+        string tempStateJson = Path.Combine(Path.GetTempPath(), $"minimalad-defender-state-{Guid.NewGuid():N}.json");
         try
         {
-            await File.WriteAllTextAsync(tempScript, scriptContent, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), ct)
+            // Capture real post-apply Defender preferences while still elevated as Administrator
+            // (Windows 11 redacts ExclusionPath/ExclusionProcess from non-admin WMI queries).
+            string fullScript = scriptContent + Environment.NewLine +
+                "try {" + Environment.NewLine +
+                "  $p = Get-MpPreference" + Environment.NewLine +
+                "  $state = [ordered]@{" + Environment.NewLine +
+                "    ScanAvgCPULoadFactor = [int]$p.ScanAvgCPULoadFactor" + Environment.NewLine +
+                "    ThrottleForScheduledScanOnly = [bool]$p.ThrottleForScheduledScanOnly" + Environment.NewLine +
+                "    DisableCpuThrottleOnIdleScans = [bool]$p.DisableCpuThrottleOnIdleScans" + Environment.NewLine +
+                "    EnableLowCpuPriority = [bool]$p.EnableLowCpuPriority" + Environment.NewLine +
+                "    ExclusionPath = @($p.ExclusionPath | Where-Object { $_ })" + Environment.NewLine +
+                "    ExclusionProcess = @($p.ExclusionProcess | Where-Object { $_ })" + Environment.NewLine +
+                "  }" + Environment.NewLine +
+                $"  $state | ConvertTo-Json -Depth 3 | Set-Content -Path {QuotePsSingle(tempStateJson)} -Encoding UTF8" + Environment.NewLine +
+                "} catch {}" + Environment.NewLine;
+
+            await File.WriteAllTextAsync(tempScript, fullScript, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), ct)
                 .ConfigureAwait(false);
 
             bool alreadyAdmin = IsAdministrator();
@@ -202,7 +251,7 @@ public static class DefenderOptimizer
             }
 
             await proc.WaitForExitAsync(ct).ConfigureAwait(false);
-            var updated = QueryCurrentState();
+            var updated = TryReadElevatedStateJson(tempStateJson) ?? QueryCurrentState();
 
             if (proc.ExitCode == 0)
             {
@@ -225,7 +274,48 @@ public static class DefenderOptimizer
         finally
         {
             try { if (File.Exists(tempScript)) File.Delete(tempScript); } catch { }
+            try { if (File.Exists(tempStateJson)) File.Delete(tempStateJson); } catch { }
         }
+    }
+
+    private static DefenderOptimizationState? TryReadElevatedStateJson(string jsonPath)
+    {
+        try
+        {
+            if (!File.Exists(jsonPath)) return null;
+            using var doc = JsonDocument.Parse(File.ReadAllText(jsonPath, Encoding.UTF8));
+            var root = doc.RootElement;
+            int cpuFactor = root.TryGetProperty("ScanAvgCPULoadFactor", out var cf) ? cf.GetInt32() : 50;
+            bool schedOnly = root.TryGetProperty("ThrottleForScheduledScanOnly", out var so) && so.GetBoolean();
+            bool disableIdle = root.TryGetProperty("DisableCpuThrottleOnIdleScans", out var di) && di.GetBoolean();
+            bool lowPrio = root.TryGetProperty("EnableLowCpuPriority", out var lp) && lp.GetBoolean();
+            string[] paths = ReadJsonStringArray(root, "ExclusionPath");
+            string[] procs = ReadJsonStringArray(root, "ExclusionProcess");
+            return BuildStateFromRaw(cpuFactor, schedOnly, disableIdle, lowPrio, paths, procs);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string[] ReadJsonStringArray(JsonElement root, string propName)
+    {
+        if (!root.TryGetProperty(propName, out var el)) return Array.Empty<string>();
+        if (el.ValueKind == JsonValueKind.Array)
+        {
+            return el.EnumerateArray()
+                .Where(x => x.ValueKind == JsonValueKind.String)
+                .Select(x => x.GetString()!)
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .ToArray();
+        }
+        if (el.ValueKind == JsonValueKind.String)
+        {
+            var s = el.GetString();
+            return string.IsNullOrWhiteSpace(s) ? Array.Empty<string>() : new[] { s };
+        }
+        return Array.Empty<string>();
     }
 
     private static List<string> CollectEffectiveDevPaths(IEnumerable<string> trustedDevDirectories)
