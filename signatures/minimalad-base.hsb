@@ -1,0 +1,9 @@
+# MinimalAD ClamAV-compatible SHA-256 signature database (.hsb)
+# Format: HashString:FileSize:MalwareName (FileSize=* matches any size)
+275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f:68:Eicar-Test-Signature
+131f95c51cc819465fa1797f6ccacf9d494aaaff46fa3eac73ae63ffbdfd8267:69:Eicar-Test-Signature.LF
+925884a45c67887b4519d12465378052f0047a27808b498115058325410164b9:70:Eicar-Test-Signature.CRLF
+ed01ebfbc9eb5bbea545af4d01bf5f1071661840480439c6e5babe8e080e41aa:*:Win.Ransomware.WannaCry-SampleHash
+24d004a104d4d54034dbcffc2a4b19a11f39008a575aa614ea04703480b1022c:*:Win.Ransomware.WannaCry-DropperHash
+027cc450ef5f8c5f653329641ec1fed91f694e0d229928963b30f6b0d7d3a745:*:Win.Ransomware.NotPetya-SampleHash
+19dbec50735b5f2a72d4199c4e184960:*:Win.Trojan.Emotet-LegacyMD5Ref

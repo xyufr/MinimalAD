@@ -1,0 +1,344 @@
+<Window x:Class="MinimalAD.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource AppTitle}"
+        Width="1020" Height="700"
+        MinWidth="880" MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgPrimary}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,12" Padding="16,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="MinimalAD" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
+                    <TextBlock x:Name="HeaderSubtitleText"
+                               Text="{DynamicResource HeaderSubtitle}"
+                               FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{DynamicResource LanguageLabel}" VerticalAlignment="Center" FontSize="12"
+                               Foreground="{StaticResource TextSecondary}" Margin="0,0,6,0"/>
+                    <ComboBox x:Name="LanguageCombo" Width="105" Margin="0,0,10,0"
+                              DisplayMemberPath="DisplayName" SelectedValuePath="Code"
+                              SelectionChanged="OnLanguageSelectionChanged"/>
+                    <Border x:Name="ServiceBadge" Background="#E0F2FE" CornerRadius="12" Padding="10,4" Margin="0,0,8,0">
+                        <TextBlock x:Name="ServiceBadgeText" Text="{DynamicResource ServiceChecking}" FontSize="12" FontWeight="SemiBold" Foreground="#0369A1"/>
+                    </Border>
+                    <Button Content="{DynamicResource BtnRefresh}" Style="{StaticResource SecondaryButton}" Click="OnRefreshClick"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Main Tabs -->
+        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0">
+            <!-- Tab 1: Overview -->
+            <TabItem Header="{DynamicResource TabOverview}">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Primary Feature Card: Microsoft Defender CPU & Visual Studio I/O Optimization -->
+                    <Border Grid.Row="0" Background="#EFF6FF" BorderBrush="#93C5FD" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel Grid.Row="0">
+                                <TextBlock Text="{DynamicResource DefCardTitle}"
+                                           FontSize="14" FontWeight="Bold" Foreground="#1E3A8A"/>
+                                <Border x:Name="DefenderOptBadge" DockPanel.Dock="Right" Background="#FEF3C7" CornerRadius="10" Padding="8,2">
+                                    <TextBlock x:Name="DefenderOptBadgeText" Text="{DynamicResource DefBadgeUnoptimized}" FontSize="11" FontWeight="SemiBold" Foreground="#92400E"/>
+                                </Border>
+                            </DockPanel>
+                            <TextBlock Grid.Row="1" x:Name="DefenderOptStatusText"
+                                       Text="{DynamicResource DefStatusLoading}"
+                                       FontSize="12" Foreground="#1E40AF" Margin="0,6,0,10" TextWrapping="Wrap"/>
+                            <WrapPanel Grid.Row="2">
+                                <Button x:Name="OneClickOptimizeDefenderBtn"
+                                        Content="{DynamicResource BtnOneClickDefOpt}"
+                                        Background="#059669" Foreground="White" Padding="14,8" BorderThickness="0"
+                                        FontWeight="SemiBold" Cursor="Hand" Margin="0,0,8,0"
+                                        Click="OnOneClickOptimizeDefenderClick"/>
+                                <Button x:Name="CpuOnlyLimitBtn"
+                                        Content="{DynamicResource BtnCpuOnlyLimit}"
+                                        Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                        Click="OnCpuLimitOnlyClick"/>
+                                <Button x:Name="RestoreDefenderBtn"
+                                        Content="{DynamicResource BtnRestoreDef}"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Click="OnRestoreDefenderClick"/>
+                            </WrapPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- KPI Cards -->
+                    <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource KpiRealTimeTitle}" FontSize="12" Foreground="{StaticResource TextSecondary}"/>
+                                <TextBlock x:Name="RtStatusText" Text="--" FontSize="18" FontWeight="Bold" Margin="0,6,0,8"/>
+                                <Button x:Name="ToggleRtButton" Content="{DynamicResource BtnToggleRealTime}" Style="{StaticResource PrimaryButton}" Click="OnToggleRealTimeClick"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}" Margin="4,0,4,0">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource KpiResourceTitle}" FontSize="12" Foreground="{StaticResource TextSecondary}"/>
+                                <TextBlock x:Name="CpuRamText" Text="--" FontSize="18" FontWeight="Bold" Margin="0,6,0,4"/>
+                                <TextBlock x:Name="PrivateMemText" Text="--" FontSize="12" Foreground="{StaticResource TextSecondary}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}" Margin="4,0,4,0">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource KpiCacheTitle}" FontSize="12" Foreground="{StaticResource TextSecondary}"/>
+                                <TextBlock x:Name="CacheStatsText" Text="--" FontSize="18" FontWeight="Bold" Margin="0,6,0,4"/>
+                                <TextBlock x:Name="DevSkipText" Text="--" FontSize="12" Foreground="{StaticResource TextSecondary}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}" Margin="8,0,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource KpiEngineTitle}" FontSize="12" Foreground="{StaticResource TextSecondary}"/>
+                                <TextBlock x:Name="SigVersionText" Text="--" FontSize="16" FontWeight="Bold" Margin="0,6,0,4"/>
+                                <TextBlock x:Name="EngineNameText" Text="--" FontSize="11" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <!-- Quick Actions -->
+                    <Border Grid.Row="2" Style="{StaticResource CardStyle}" Margin="0,0,0,12" Padding="12">
+                        <WrapPanel>
+                            <Button Content="{DynamicResource BtnScanFile}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="OnScanFileClick"/>
+                            <Button Content="{DynamicResource BtnScanFolder}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="OnScanFolderClick"/>
+                            <Button Content="{DynamicResource BtnQuickDownloads}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnQuickDownloadsClick"/>
+                            <Button Content="{DynamicResource BtnUpdateSig}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnUpdateSignaturesClick"/>
+                            <Button Content="{DynamicResource BtnClearCache}" Style="{StaticResource SecondaryButton}" Click="OnClearCacheClick"/>
+                        </WrapPanel>
+                    </Border>
+
+                    <!-- Recent Events -->
+                    <Border Grid.Row="3" Style="{StaticResource CardStyle}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{DynamicResource RecentEventsHeader}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <DataGrid x:Name="RecentEventsGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn x:Name="ColRecentVerdict" Binding="{Binding Verdict}" Width="120"/>
+                                    <DataGridTextColumn x:Name="ColRecentThreat" Binding="{Binding ThreatName}" Width="180"/>
+                                    <DataGridTextColumn x:Name="ColRecentEngine" Binding="{Binding EngineName}" Width="160"/>
+                                    <DataGridTextColumn x:Name="ColRecentCache" Binding="{Binding FromCache}" Width="80"/>
+                                    <DataGridTextColumn x:Name="ColRecentPath" Binding="{Binding FilePath}" Width="*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 2: Manual Scan -->
+            <TabItem Header="{DynamicResource TabManualScan}">
+                <Border Style="{StaticResource CardStyle}" Margin="0,10,0,0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button Content="{DynamicResource BtnSelectFile}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="OnScanFileClick"/>
+                            <Button Content="{DynamicResource BtnSelectFolder}" Style="{StaticResource PrimaryButton}" Margin="0,0,12,0" Click="OnScanFolderClick"/>
+                            <TextBlock x:Name="ManualScanSummaryText" Text="{DynamicResource ManualScanPrompt}" VerticalAlignment="Center" Foreground="{StaticResource TextSecondary}"/>
+                        </StackPanel>
+                        <DataGrid x:Name="ManualScanGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn x:Name="ColManualVerdict" Binding="{Binding Verdict}" Width="120"/>
+                                <DataGridTextColumn x:Name="ColManualThreat" Binding="{Binding ThreatName}" Width="180"/>
+                                <DataGridTextColumn x:Name="ColManualEngine" Binding="{Binding EngineName}" Width="160"/>
+                                <DataGridTextColumn x:Name="ColManualCache" Binding="{Binding FromCache}" Width="80"/>
+                                <DataGridTextColumn x:Name="ColManualDetail" Binding="{Binding Detail}" Width="200"/>
+                                <DataGridTextColumn x:Name="ColManualPath" Binding="{Binding FilePath}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+            </TabItem>
+
+            <!-- Tab 3: Developer Optimization -->
+            <TabItem Header="{DynamicResource TabDevOpt}">
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,6,0">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                <TextBlock Text="{DynamicResource TrustedDevTitle}" FontSize="14" FontWeight="SemiBold"/>
+                                <TextBlock Text="{DynamicResource TrustedDevDesc}"
+                                           FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,8"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="{DynamicResource OptPolicyLabel}" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="DevPolicyCombo" Width="220" Margin="6,0,0,0"/>
+                                </StackPanel>
+                                <WrapPanel>
+                                    <Button Content="{DynamicResource BtnAddDevDir}" Style="{StaticResource PrimaryButton}" Margin="0,0,6,6" Click="OnAddDevDirClick"/>
+                                    <Button Content="{DynamicResource BtnRemoveSelected}" Style="{StaticResource SecondaryButton}" Margin="0,0,6,6" Click="OnRemoveDevDirClick"/>
+                                    <Button Content="{DynamicResource BtnSaveConfig}" Style="{StaticResource PrimaryButton}" Margin="0,0,6,6" Click="OnSaveConfigClick"/>
+                                    <Button Content="{DynamicResource BtnSyncDefender}" Background="#059669" Foreground="White" Padding="12,7" BorderThickness="0" FontWeight="SemiBold" Cursor="Hand" Margin="0,0,0,6" Click="OnOneClickOptimizeDefenderClick"/>
+                                </WrapPanel>
+                            </StackPanel>
+                            <ListBox x:Name="TrustedDevDirsList"/>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="6,0,0,0">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                <TextBlock Text="{DynamicResource MonitoredDirsTitle}" FontSize="14" FontWeight="SemiBold"/>
+                                <TextBlock Text="{DynamicResource MonitoredDirsDesc}"
+                                           FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,8"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="{DynamicResource BtnAddMonitoredDir}" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0" Click="OnAddMonitoredDirClick"/>
+                                    <Button Content="{DynamicResource BtnRemoveSelected}" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" Click="OnRemoveMonitoredDirClick"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <ListBox x:Name="MonitoredDirsList"/>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 4: Signatures & Engine -->
+            <TabItem Header="{DynamicResource TabEngineSig}">
+                <Border Style="{StaticResource CardStyle}" Margin="0,10,0,0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <TextBlock Text="{DynamicResource EngineConfigTitle}" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="{DynamicResource EngineConfigDesc}"
+                                       FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,4,0,10"/>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="200"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource EngineModeLabel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <ComboBox x:Name="EngineModeCombo" Grid.Column="1" Margin="0,0,12,0"/>
+                                <TextBlock Grid.Column="2" Text="{DynamicResource ClamAvDirLabel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBox x:Name="ClamAvPathBox" Grid.Column="3" VerticalContentAlignment="Center" Padding="6,4" Margin="0,0,8,0"/>
+                                <Button Grid.Column="4" Content="{DynamicResource BtnSaveEngine}" Style="{StaticResource PrimaryButton}" Click="OnSaveConfigClick"/>
+                            </Grid>
+                            <WrapPanel>
+                                <Button Content="{DynamicResource BtnUpdateSigFull}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="OnUpdateSignaturesClick"/>
+                                <Button Content="{DynamicResource BtnImportSig}" Style="{StaticResource SecondaryButton}" Click="OnImportSignatureClick"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="SignatureStatusDetailText" Margin="0,10,0,0" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ListBox x:Name="LoadedSignaturesList"/>
+                    </DockPanel>
+                </Border>
+            </TabItem>
+
+            <!-- Tab 5: Quarantine -->
+            <TabItem Header="{DynamicResource TabQuarantine}">
+                <Border Style="{StaticResource CardStyle}" Margin="0,10,0,0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button Content="{DynamicResource BtnRefreshQuarantine}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnRefreshQuarantineClick"/>
+                            <Button Content="{DynamicResource BtnRestoreQuarantine}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="OnRestoreQuarantineClick"/>
+                            <Button Content="{DynamicResource BtnDeleteQuarantine}" Style="{StaticResource SecondaryButton}" Click="OnDeleteQuarantineClick"/>
+                        </StackPanel>
+                        <DataGrid x:Name="QuarantineGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn x:Name="ColQThreat" Binding="{Binding ThreatName}" Width="200"/>
+                                <DataGridTextColumn x:Name="ColQSize" Binding="{Binding OriginalSize}" Width="100"/>
+                                <DataGridTextColumn x:Name="ColQTime" Binding="{Binding QuarantinedUtc}" Width="180"/>
+                                <DataGridTextColumn x:Name="ColQPath" Binding="{Binding OriginalPath}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+            </TabItem>
+
+            <!-- Tab 6: WSC Compliance & Technical Blockers -->
+            <TabItem Header="{DynamicResource TabWsc}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                    <StackPanel>
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <TextBlock Text="{DynamicResource WscTitle}" FontSize="14" FontWeight="SemiBold"/>
+                                    <Button DockPanel.Dock="Right" Content="{DynamicResource BtnReinspectWsc}" Style="{StaticResource PrimaryButton}" Click="OnInspectWscClick"/>
+                                </DockPanel>
+                                <TextBlock x:Name="WscSummaryText" TextWrapping="Wrap" Foreground="#92400E" Background="#FEF3C7" Padding="10" FontWeight="Medium"/>
+                                <UniformGrid Columns="3" Margin="0,10,0,0">
+                                    <StackPanel Margin="0,0,8,0">
+                                        <TextBlock Text="{DynamicResource WscHealthLabel}" FontSize="11" Foreground="{StaticResource TextSecondary}"/>
+                                        <TextBlock x:Name="WscHealthText" Text="--" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,8,0">
+                                        <TextBlock Text="{DynamicResource WscDefenderModeLabel}" FontSize="11" Foreground="{StaticResource TextSecondary}"/>
+                                        <TextBlock x:Name="DefenderModeText" Text="--" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource WscPplLabel}" FontSize="11" Foreground="{StaticResource TextSecondary}"/>
+                                        <TextBlock x:Name="PplStatusText" Text="--" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource WscProvidersTitle}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                <DataGrid x:Name="WscProvidersGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="160">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn x:Name="ColWscProvider" Binding="{Binding DisplayName}" Width="200"/>
+                                        <DataGridTextColumn x:Name="ColWscState" Binding="{Binding ProductStateHex}" Width="90"/>
+                                        <DataGridTextColumn x:Name="ColWscRt" Binding="{Binding RealTimeEnabled}" Width="90"/>
+                                        <DataGridTextColumn x:Name="ColWscUpToDate" Binding="{Binding SignaturesUpToDate}" Width="90"/>
+                                        <DataGridTextColumn x:Name="ColWscExe" Binding="{Binding SignedExecutablePath}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource WscBlockersTitle}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                <DataGrid x:Name="WscBlockersGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn x:Name="ColBlkReq" Binding="{Binding Requirement}" Width="220"/>
+                                        <DataGridTextColumn x:Name="ColBlkMet" Binding="{Binding IsMet}" Width="65"/>
+                                        <DataGridTextColumn x:Name="ColBlkCur" Binding="{Binding CurrentStatus}" Width="210"/>
+                                        <DataGridTextColumn x:Name="ColBlkDetail" Binding="{Binding OfficialMicrosoftDetail}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!-- Footer Status Bar -->
+        <TextBlock Grid.Row="2" x:Name="FooterStatusText" Margin="2,8,2,0" FontSize="12"
+                   Foreground="{StaticResource TextSecondary}"
+                   Text="{DynamicResource FooterReady}"/>
+    </Grid>
+</Window>

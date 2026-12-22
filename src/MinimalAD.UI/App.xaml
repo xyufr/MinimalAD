@@ -1,0 +1,48 @@
+<Application x:Class="MinimalAD.UI.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Localization/Strings.en-US.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <SolidColorBrush x:Key="BgPrimary" Color="#F3F6FA"/>
+            <SolidColorBrush x:Key="BgCard" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="BorderSubtle" Color="#E2E8F0"/>
+            <SolidColorBrush x:Key="AccentBlue" Color="#0F62FE"/>
+            <SolidColorBrush x:Key="AccentGreen" Color="#10B981"/>
+            <SolidColorBrush x:Key="AccentAmber" Color="#D97706"/>
+            <SolidColorBrush x:Key="AccentRed" Color="#DC2626"/>
+            <SolidColorBrush x:Key="TextPrimary" Color="#0F172A"/>
+            <SolidColorBrush x:Key="TextSecondary" Color="#475569"/>
+
+            <Style TargetType="Button" x:Key="PrimaryButton">
+                <Setter Property="Background" Value="{StaticResource AccentBlue}"/>
+                <Setter Property="Foreground" Value="White"/>
+                <Setter Property="Padding" Value="14,7"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Cursor" Value="Hand"/>
+            </Style>
+
+            <Style TargetType="Button" x:Key="SecondaryButton">
+                <Setter Property="Background" Value="#E2E8F0"/>
+                <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+                <Setter Property="Padding" Value="12,7"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="FontWeight" Value="Medium"/>
+                <Setter Property="Cursor" Value="Hand"/>
+            </Style>
+
+            <Style TargetType="Border" x:Key="CardStyle">
+                <Setter Property="Background" Value="{StaticResource BgCard}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="8"/>
+                <Setter Property="Padding" Value="16"/>
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

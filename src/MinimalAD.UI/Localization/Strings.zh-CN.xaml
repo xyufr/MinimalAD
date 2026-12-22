@@ -1,0 +1,166 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!-- Window & Header -->
+    <sys:String x:Key="AppTitle">MinimalAD — Windows 11 轻量级开发者防病毒与 Defender 降载工具</sys:String>
+    <sys:String x:Key="HeaderSubtitle">极简、低开销 Windows 11 防病毒与 Defender CPU 降载工具 — 专为 Visual Studio / MSBuild / .NET 优化</sys:String>
+    <sys:String x:Key="LanguageLabel">语言:</sys:String>
+    <sys:String x:Key="BtnRefresh">刷新状态</sys:String>
+    <sys:String x:Key="ServiceChecking">正在检测服务...</sys:String>
+    <sys:String x:Key="ServiceConnected">Windows 服务已连接</sys:String>
+    <sys:String x:Key="ServiceStandalone">本地独立模式 (未安装服务)</sys:String>
+    <sys:String x:Key="FooterReady">就绪 — 零广告、零插件、零 VPN、绝不伪造 WSC 状态。</sys:String>
+
+    <!-- Tabs -->
+    <sys:String x:Key="TabOverview">总览与性能</sys:String>
+    <sys:String x:Key="TabManualScan">手动扫描</sys:String>
+    <sys:String x:Key="TabDevOpt">可信开发目录优化</sys:String>
+    <sys:String x:Key="TabEngineSig">防病毒引擎与特征库</sys:String>
+    <sys:String x:Key="TabQuarantine">隔离区</sys:String>
+    <sys:String x:Key="TabWsc">WSC 合规与 Defender 状态</sys:String>
+
+    <!-- Defender CPU Optimization Card -->
+    <sys:String x:Key="DefCardTitle">Microsoft Defender CPU 降载优化（Visual Studio / MSBuild / .NET 专用）</sys:String>
+    <sys:String x:Key="DefBadgeUnoptimized">未优化</sys:String>
+    <sys:String x:Key="DefBadgeAdminNeeded">需管理员查询</sys:String>
+    <sys:String x:Key="DefBadgeFullOptimized">已全面降载 (&lt;=5% + VS排除)</sys:String>
+    <sys:String x:Key="DefBadgeCpuOnly">已限制扫描 &lt;=5%（建议启用 VS 排除）</sys:String>
+    <sys:String x:Key="DefBadgeCurrentPct">当前 {0}%（建议一键降载）</sys:String>
+    <sys:String x:Key="DefStatusLoading">正在读取 Microsoft Defender CPU 限制与排除项状态...</sys:String>
+    <sys:String x:Key="DefStatusReadError">无法读取 Defender 当前策略 ({0})。仍可点击下方按钮通过 UAC 直接应用 5% CPU 限制与 VS 编译排除。</sys:String>
+    <sys:String x:Key="DefScopeScheduledOnly">仅计划扫描（手动/实时不受限）</sys:String>
+    <sys:String x:Key="DefScopeAllScans">全局扫描限流生效</sys:String>
+    <sys:String x:Key="DefStatusSummary">当前扫描 CPU 上限: {0}%（{1}） | 低 CPU 优先级: {2} | VS/编译进程排除: {3}/{4} | 目录排除数: {5}</sys:String>
+    <sys:String x:Key="StateOn">已开启</sys:String>
+    <sys:String x:Key="StateOff">未开启</sys:String>
+    <sys:String x:Key="BtnOneClickDefOpt">一键降载：限制 Defender CPU &lt;= 5% + 排除 VS 编译实时 I/O</sys:String>
+    <sys:String x:Key="BtnCpuOnlyLimit">仅限制扫描 CPU &lt;= 5%</sys:String>
+    <sys:String x:Key="BtnRestoreDef">恢复 Defender 默认设置</sys:String>
+    <sys:String x:Key="StatusApplyingDefFull">正在申请管理员权限以设置 Defender CPU &lt;= 5% 并添加 Visual Studio / MSBuild / 开发目录官方排除项...</sys:String>
+    <sys:String x:Key="StatusApplyingDefCpuOnly">正在申请管理员权限以将 Defender 扫描 CPU 上限设置为 5%...</sys:String>
+    <sys:String x:Key="StatusRestoringDef">正在恢复 Microsoft Defender 默认 CPU 策略与排除项...</sys:String>
+    <sys:String x:Key="MsgDefOptDoneTitle">MinimalAD — Defender 降载完成</sys:String>
+    <sys:String x:Key="MsgDefOptDoneExtra">Visual Studio 编译与调试期间的 Defender 实时 I/O 占用已大幅降低，同时系统其他区域仍保留完整防护。</sys:String>
+    <sys:String x:Key="MsgDefOptWarnTitle">MinimalAD — Defender 降载提示</sys:String>
+    <sys:String x:Key="DefApplySuccessFull">已应用微软官方配置：Defender 扫描 CPU 上限 5% + 已排除 Visual Studio / MSBuild / .NET 编译进程与可信开发目录。</sys:String>
+    <sys:String x:Key="DefApplySuccessCpuOnly">已应用微软官方配置：Defender 扫描 CPU 上限 5%（含计划与手动扫描，低 CPU 优先级）。</sys:String>
+    <sys:String x:Key="DefRestoreSuccess">已恢复 Microsoft Defender 默认 CPU 策略并移除 MinimalAD 添加的开发排除项。</sys:String>
+
+    <!-- Overview KPI Cards -->
+    <sys:String x:Key="KpiRealTimeTitle">实时保护状态</sys:String>
+    <sys:String x:Key="KpiRunning">运行中</sys:String>
+    <sys:String x:Key="KpiPaused">已暂停</sys:String>
+    <sys:String x:Key="BtnToggleRealTime">切换实时保护</sys:String>
+    <sys:String x:Key="KpiResourceTitle">服务资源占用 (目标 CPU &lt; 0.1%)</sys:String>
+    <sys:String x:Key="KpiPrivateMemFmt">私有内存: {0:0.0} MB | 监控目录: {1}</sys:String>
+    <sys:String x:Key="KpiCacheTitle">未变化文件缓存 (防重复扫描)</sys:String>
+    <sys:String x:Key="KpiCacheFmt">{0} 条 ({1:0.0}% 命中)</sys:String>
+    <sys:String x:Key="KpiDevSkipFmt">开发目录优化跳过: {0} 次</sys:String>
+    <sys:String x:Key="KpiEngineTitle">防病毒引擎与特征库</sys:String>
+    <sys:String x:Key="KpiSigFmt">v{0} ({1} 条)</sys:String>
+
+    <!-- Quick Actions & Events -->
+    <sys:String x:Key="BtnScanFile">扫描单个文件</sys:String>
+    <sys:String x:Key="BtnScanFolder">扫描目录</sys:String>
+    <sys:String x:Key="BtnQuickDownloads">快速扫描 Downloads</sys:String>
+    <sys:String x:Key="BtnUpdateSig">更新特征库</sys:String>
+    <sys:String x:Key="BtnClearCache">清空扫描缓存</sys:String>
+    <sys:String x:Key="RecentEventsHeader">最近扫描与拦截事件</sys:String>
+    <sys:String x:Key="ColVerdict">结果</sys:String>
+    <sys:String x:Key="ColThreat">威胁名称</sys:String>
+    <sys:String x:Key="ColEngine">引擎</sys:String>
+    <sys:String x:Key="ColCacheHit">缓存命中</sys:String>
+    <sys:String x:Key="ColDetail">说明</sys:String>
+    <sys:String x:Key="ColFilePath">文件路径</sys:String>
+
+    <!-- Manual Scan Tab -->
+    <sys:String x:Key="BtnSelectFile">选择文件扫描</sys:String>
+    <sys:String x:Key="BtnSelectFolder">选择文件夹扫描</sys:String>
+    <sys:String x:Key="ManualScanPrompt">请选择文件或目录开始扫描。</sys:String>
+    <sys:String x:Key="ScanningFileFmt">正在扫描文件: {0} ...</sys:String>
+    <sys:String x:Key="ScanningFolderFmt">正在扫描目录: {0} ...</sys:String>
+    <sys:String x:Key="FileScanDoneFmt">文件扫描完成: {0} {1} ({2:0.0} ms)</sys:String>
+    <sys:String x:Key="FolderScanDoneFmt">完成 ({0:0.0} ms) — 评估 {1} | 安全 {2} | 威胁 {3} | 缓存命中 {4} | 跳过 {5}</sys:String>
+    <sys:String x:Key="DownloadsNotFound">未找到 Downloads 目录。</sys:String>
+
+    <!-- Dev Optimization Tab -->
+    <sys:String x:Key="TrustedDevTitle">可信开发目录 (Visual Studio / MSBuild / .NET)</sys:String>
+    <sys:String x:Key="TrustedDevDesc">自动跳过 bin/obj/.vs/.git/.pdb/.ilk/.nupkg 等编译中间产物，显著降低构建 I/O 延迟。</sys:String>
+    <sys:String x:Key="OptPolicyLabel">优化策略:</sys:String>
+    <sys:String x:Key="BtnAddDevDir">添加开发目录</sys:String>
+    <sys:String x:Key="BtnRemoveSelected">移除选中</sys:String>
+    <sys:String x:Key="BtnSaveConfig">保存配置</sys:String>
+    <sys:String x:Key="BtnSyncDefender">同步到 Defender 排除项 (&lt;=5% CPU)</sys:String>
+    <sys:String x:Key="MonitoredDirsTitle">实时监控入口目录</sys:String>
+    <sys:String x:Key="MonitoredDirsDesc">仅监控高风险文件入口（如 Downloads / Desktop），避免全盘遍历拖慢 IDE 与编译。</sys:String>
+    <sys:String x:Key="BtnAddMonitoredDir">添加监控目录</sys:String>
+    <sys:String x:Key="ConfigSaved">配置已保存并生效。</sys:String>
+
+    <!-- Engine & Signatures Tab -->
+    <sys:String x:Key="EngineConfigTitle">真实轻量级防病毒引擎配置</sys:String>
+    <sys:String x:Key="EngineConfigDesc">支持官方 ClamAV (clamscan.exe / freshclam.exe) 以及内置零常驻内存 ClamAV 特征库引擎 (.hsb / .hdb / .ndb / .cvd)。</sys:String>
+    <sys:String x:Key="EngineModeLabel">引擎模式:</sys:String>
+    <sys:String x:Key="ClamAvDirLabel">ClamAV 目录:</sys:String>
+    <sys:String x:Key="BtnSaveEngine">保存引擎配置</sys:String>
+    <sys:String x:Key="BtnUpdateSigFull">立即更新特征库 (freshclam / Feed)</sys:String>
+    <sys:String x:Key="BtnImportSig">导入本地特征库 (.cvd/.hsb/.hdb/.ndb)</sys:String>
+    <sys:String x:Key="SigDetailFmt">引擎: {0} | 外部官方 ClamAV: {1} | 已加载特征文件: {2} 个</sys:String>
+    <sys:String x:Key="ClamDetected">已检测到</sys:String>
+    <sys:String x:Key="ClamNotInstalled">未安装 (当前使用内置轻量级 ClamAV 格式引擎)</sys:String>
+    <sys:String x:Key="UpdatingSignatures">正在更新病毒特征库...</sys:String>
+    <sys:String x:Key="CacheCleared">已清空未变化文件扫描缓存。</sys:String>
+    <sys:String x:Key="RealTimeToggled">已切换实时保护状态。</sys:String>
+
+    <!-- Quarantine Tab -->
+    <sys:String x:Key="BtnRefreshQuarantine">刷新隔离区</sys:String>
+    <sys:String x:Key="BtnRestoreQuarantine">还原选中文件</sys:String>
+    <sys:String x:Key="BtnDeleteQuarantine">彻底删除选中</sys:String>
+    <sys:String x:Key="ColOrigSize">原始大小 (B)</sys:String>
+    <sys:String x:Key="ColQuarantinedUtc">隔离时间 (UTC)</sys:String>
+    <sys:String x:Key="ColOrigPath">原始路径</sys:String>
+    <sys:String x:Key="QuarantineRestoredFmt">已还原文件到: {0}</sys:String>
+    <sys:String x:Key="QuarantineRestoreFailed">还原失败。</sys:String>
+    <sys:String x:Key="QuarantineDeleted">已彻底删除隔离文件。</sys:String>
+    <sys:String x:Key="QuarantineDeleteFailed">删除失败。</sys:String>
+
+    <!-- WSC Compliance Tab -->
+    <sys:String x:Key="WscTitle">Windows Security Center (WSC) 真实状态审计 (只读官方 API)</sys:String>
+    <sys:String x:Key="BtnReinspectWsc">重新检测 WSC</sys:String>
+    <sys:String x:Key="WscHealthLabel">WSC 防病毒健康状态</sys:String>
+    <sys:String x:Key="WscDefenderModeLabel">Microsoft Defender 运行模式</sys:String>
+    <sys:String x:Key="WscPplLabel">当前进程 PPL 保护级别</sys:String>
+    <sys:String x:Key="WscProvidersTitle">当前系统已注册的 WSC 防病毒提供程序 (root\SecurityCenter2)</sys:String>
+    <sys:String x:Key="ColProviderName">提供程序名称</sys:String>
+    <sys:String x:Key="ColStateHex">状态码</sys:String>
+    <sys:String x:Key="ColRtOn">实时开启</sys:String>
+    <sys:String x:Key="ColUpToDate">特征库最新</sys:String>
+    <sys:String x:Key="ColSignedExe">签名程序路径</sys:String>
+    <sys:String x:Key="WscBlockersTitle">微软官方 WSC 集成门槛与技术阻碍核查</sys:String>
+    <sys:String x:Key="ColRequirement">官方要求</sys:String>
+    <sys:String x:Key="ColIsMet">已满足</sys:String>
+    <sys:String x:Key="ColCurrentStatus">当前状态</sys:String>
+    <sys:String x:Key="ColOfficialDetail">微软官方技术说明</sys:String>
+
+    <!-- Tray & Dialogs -->
+    <sys:String x:Key="TrayOpen">打开 MinimalAD</sys:String>
+    <sys:String x:Key="TrayOptimizeDefender">一键降载 Defender (CPU &lt;= 5% + VS排除)</sys:String>
+    <sys:String x:Key="TrayQuickScan">快速扫描 (Downloads)</sys:String>
+    <sys:String x:Key="TrayPauseRt">暂停实时保护</sys:String>
+    <sys:String x:Key="TrayEnableRt">启用实时保护</sys:String>
+    <sys:String x:Key="TrayUpdateSig">更新病毒特征库</sys:String>
+    <sys:String x:Key="TrayExit">退出托盘</sys:String>
+    <sys:String x:Key="TrayTooltipFmt">MinimalAD - {0}</sys:String>
+    <sys:String x:Key="TrayStatusRunning">实时保护运行中</sys:String>
+    <sys:String x:Key="TrayStatusPaused">实时保护已暂停</sys:String>
+    <sys:String x:Key="TrayStatusStandalone">独立模式 (未连接服务)</sys:String>
+    <sys:String x:Key="AlreadyRunningMsg">MinimalAD 已在系统托盘中运行，请双击托盘图标打开主窗口。</sys:String>
+    <sys:String x:Key="FirstRunInstallBalloonTitle">MinimalAD 首次安装完成</sys:String>
+    <sys:String x:Key="FirstRunInstallBalloonBody">已自动安装并启动 MinimalADService Windows 后台服务。</sys:String>
+    <sys:String x:Key="DialogSelectFile">选择要扫描的文件</sys:String>
+    <sys:String x:Key="DialogSelectFolder">选择要扫描的目录</sys:String>
+    <sys:String x:Key="DialogSelectDevDir">选择可信开发目录 (Visual Studio / .NET 项目根目录)</sys:String>
+    <sys:String x:Key="DialogSelectMonDir">选择实时保护监控目录</sys:String>
+    <sys:String x:Key="DialogImportSig">导入 ClamAV 特征库文件</sys:String>
+    <sys:String x:Key="DialogImportSigFilter">ClamAV 特征库 (*.cvd;*.cld;*.hsb;*.hdb;*.ndb)|*.cvd;*.cld;*.hsb;*.hdb;*.ndb|所有文件 (*.*)|*.*</sys:String>
+    <sys:String x:Key="RefreshFailedFmt">刷新状态失败: {0}</sys:String>
+</ResourceDictionary>

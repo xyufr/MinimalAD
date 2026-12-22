@@ -1,0 +1,56 @@
+<!--
+  MinimalAD WiX Toolset v4 MSI Installer Specification
+  Build after publishing dist\service and dist\ui:
+    wix build installer\MinimalAD.wxs -arch x64 -d ServiceDir=dist\service -d UiDir=dist\ui -o dist\MinimalAD-1.0.0-x64.msi
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="MinimalAD Lightweight Antivirus"
+           Manufacturer="MinimalAD Project"
+           Version="1.0.0.0"
+           UpgradeCode="{E1B8E204-8F6D-4B53-B6D0-1A50E8A42026}"
+           Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of MinimalAD is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="MinimalAD">
+        <Directory Id="SERVICEDIR" Name="service" />
+        <Directory Id="UIDIR" Name="ui" />
+      </Directory>
+    </StandardDirectory>
+
+    <Component Id="MinimalADServiceComponent" Directory="SERVICEDIR" Guid="{90D4A0F1-5A42-4D4B-A102-111111111101}">
+      <File Id="MinimalADServiceExe" Source="$(var.ServiceDir)\MinimalAD.Service.exe" KeyPath="yes" />
+      <ServiceInstall Id="InstallMinimalADService"
+                      Name="MinimalADService"
+                      DisplayName="MinimalAD Lightweight Antivirus Service"
+                      Description="Lightweight .NET 8 antivirus service optimized for Visual Studio, MSBuild, and .NET developers."
+                      Start="auto"
+                      Type="ownProcess"
+                      ErrorControl="normal"
+                      Account="LocalSystem" />
+      <ServiceControl Id="ControlMinimalADService"
+                      Name="MinimalADService"
+                      Start="install"
+                      Stop="both"
+                      Remove="uninstall"
+                      Wait="yes" />
+    </Component>
+
+    <Component Id="MinimalADUiStartup" Directory="UIDIR" Guid="{90D4A0F1-5A42-4D4B-A102-111111111102}">
+      <File Id="MinimalADUiExe" Source="$(var.UiDir)\MinimalAD.exe" KeyPath="yes" />
+      <RegistryValue Root="HKLM"
+                     Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Run"
+                     Name="MinimalADTray"
+                     Type="string"
+                     Value="&quot;[UIDIR]MinimalAD.exe&quot; --minimized" />
+    </Component>
+
+    <Feature Id="MainFeature" Title="MinimalAD Core, Service &amp; WPF UI" Level="1">
+      <ComponentRef Id="MinimalADServiceComponent" />
+      <ComponentRef Id="MinimalADUiStartup" />
+      <Files Directory="SERVICEDIR" Include="$(var.ServiceDir)\**" Exclude="$(var.ServiceDir)\MinimalAD.Service.exe" />
+      <Files Directory="UIDIR" Include="$(var.UiDir)\**" Exclude="$(var.UiDir)\MinimalAD.exe" />
+    </Feature>
+  </Package>
+</Wix>

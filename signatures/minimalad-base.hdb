@@ -1,0 +1,8 @@
+# MinimalAD ClamAV-compatible MD5 signature database (.hdb)
+# Format: HashString:FileSize:MalwareName
+44d88612fea8a8f36de82e1278abb02f:68:Eicar-Test-Signature.MD5
+69630e4574ec6798239b091cda43dca0:69:Eicar-Test-Signature.MD5.LF
+e4968ef99266df7c9a1f0637d2389dab:70:Eicar-Test-Signature.MD5.CRLF
+84c82835a5d21bbcf75a61706d8ab549:*:Win.Ransomware.WannaCry.MD5
+db349b97c37d22f5ea1d1841e3c89eb4:*:Win.Ransomware.WannaCryDropper.MD5
+71b6a493388e7d0b40c83ce903bc6b04:*:Win.Ransomware.NotPetya.MD5

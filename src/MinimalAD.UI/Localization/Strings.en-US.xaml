@@ -1,0 +1,166 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!-- Window & Header -->
+    <sys:String x:Key="AppTitle">MinimalAD — Lightweight Antivirus &amp; Defender CPU Optimizer</sys:String>
+    <sys:String x:Key="HeaderSubtitle">Minimal, low-overhead Windows 11 antivirus &amp; Defender CPU optimizer for Visual Studio / MSBuild / .NET</sys:String>
+    <sys:String x:Key="LanguageLabel">Language:</sys:String>
+    <sys:String x:Key="BtnRefresh">Refresh</sys:String>
+    <sys:String x:Key="ServiceChecking">Checking service...</sys:String>
+    <sys:String x:Key="ServiceConnected">Windows Service Connected</sys:String>
+    <sys:String x:Key="ServiceStandalone">Standalone Mode (Service Not Installed)</sys:String>
+    <sys:String x:Key="FooterReady">Ready — Zero ads, zero browser plugins, zero VPN, and no WSC spoofing.</sys:String>
+
+    <!-- Tabs -->
+    <sys:String x:Key="TabOverview">Overview &amp; Performance</sys:String>
+    <sys:String x:Key="TabManualScan">Manual Scan</sys:String>
+    <sys:String x:Key="TabDevOpt">Dev Optimization</sys:String>
+    <sys:String x:Key="TabEngineSig">Engine &amp; Signatures</sys:String>
+    <sys:String x:Key="TabQuarantine">Quarantine</sys:String>
+    <sys:String x:Key="TabWsc">WSC &amp; Defender Audit</sys:String>
+
+    <!-- Defender CPU Optimization Card -->
+    <sys:String x:Key="DefCardTitle">Microsoft Defender CPU Optimizer (For Visual Studio / MSBuild / .NET)</sys:String>
+    <sys:String x:Key="DefBadgeUnoptimized">Not Optimized</sys:String>
+    <sys:String x:Key="DefBadgeAdminNeeded">Admin Query Needed</sys:String>
+    <sys:String x:Key="DefBadgeFullOptimized">Optimized (&lt;=5% + VS Excluded)</sys:String>
+    <sys:String x:Key="DefBadgeCpuOnly">CPU &lt;=5% (Add VS Exclusions Recommended)</sys:String>
+    <sys:String x:Key="DefBadgeCurrentPct">Current {0}% (Optimize Recommended)</sys:String>
+    <sys:String x:Key="DefStatusLoading">Reading Microsoft Defender CPU limit and exclusion settings...</sys:String>
+    <sys:String x:Key="DefStatusReadError">Could not read Defender preferences ({0}). You can still click below to apply the 5% CPU cap and VS exclusions via UAC.</sys:String>
+    <sys:String x:Key="DefScopeScheduledOnly">Scheduled scans only (manual/real-time unthrottled)</sys:String>
+    <sys:String x:Key="DefScopeAllScans">Global scan throttling active</sys:String>
+    <sys:String x:Key="DefStatusSummary">Scan CPU Cap: {0}% ({1}) | Low CPU Priority: {2} | VS/Build Process Exclusions: {3}/{4} | Excluded Paths: {5}</sys:String>
+    <sys:String x:Key="StateOn">On</sys:String>
+    <sys:String x:Key="StateOff">Off</sys:String>
+    <sys:String x:Key="BtnOneClickDefOpt">One-Click Optimize: Cap Defender CPU &lt;= 5% + Exclude VS Build I/O</sys:String>
+    <sys:String x:Key="BtnCpuOnlyLimit">Cap Scan CPU &lt;= 5% Only</sys:String>
+    <sys:String x:Key="BtnRestoreDef">Restore Defender Defaults</sys:String>
+    <sys:String x:Key="StatusApplyingDefFull">Requesting Administrator permission (UAC) to set Defender CPU &lt;= 5% and add official Visual Studio / MSBuild / Dev exclusions...</sys:String>
+    <sys:String x:Key="StatusApplyingDefCpuOnly">Requesting Administrator permission (UAC) to cap Defender scan CPU to 5%...</sys:String>
+    <sys:String x:Key="StatusRestoringDef">Restoring Microsoft Defender default CPU settings and removing dev exclusions...</sys:String>
+    <sys:String x:Key="MsgDefOptDoneTitle">MinimalAD — Defender Optimization Complete</sys:String>
+    <sys:String x:Key="MsgDefOptDoneExtra">Defender real-time I/O overhead during Visual Studio build &amp; debug is now minimized while system-wide protection remains active.</sys:String>
+    <sys:String x:Key="MsgDefOptWarnTitle">MinimalAD — Defender Optimization Notice</sys:String>
+    <sys:String x:Key="DefApplySuccessFull">Applied official Defender settings: 5% scan CPU cap + Visual Studio / MSBuild / .NET process &amp; trusted dev directory exclusions.</sys:String>
+    <sys:String x:Key="DefApplySuccessCpuOnly">Applied official Defender settings: 5% scan CPU cap (scheduled + manual scans, low CPU priority).</sys:String>
+    <sys:String x:Key="DefRestoreSuccess">Restored Microsoft Defender default CPU policy and removed MinimalAD dev exclusions.</sys:String>
+
+    <!-- Overview KPI Cards -->
+    <sys:String x:Key="KpiRealTimeTitle">Real-Time Protection</sys:String>
+    <sys:String x:Key="KpiRunning">Running</sys:String>
+    <sys:String x:Key="KpiPaused">Paused</sys:String>
+    <sys:String x:Key="BtnToggleRealTime">Toggle Real-Time</sys:String>
+    <sys:String x:Key="KpiResourceTitle">Service Usage (Target CPU &lt; 0.1%)</sys:String>
+    <sys:String x:Key="KpiPrivateMemFmt">Private RAM: {0:0.0} MB | Watched Dirs: {1}</sys:String>
+    <sys:String x:Key="KpiCacheTitle">Unchanged File Cache</sys:String>
+    <sys:String x:Key="KpiCacheFmt">{0} items ({1:0.0}% hit)</sys:String>
+    <sys:String x:Key="KpiDevSkipFmt">Dev optimization skipped: {0}</sys:String>
+    <sys:String x:Key="KpiEngineTitle">Antivirus Engine &amp; Signatures</sys:String>
+    <sys:String x:Key="KpiSigFmt">v{0} ({1} sigs)</sys:String>
+
+    <!-- Quick Actions & Events -->
+    <sys:String x:Key="BtnScanFile">Scan File</sys:String>
+    <sys:String x:Key="BtnScanFolder">Scan Folder</sys:String>
+    <sys:String x:Key="BtnQuickDownloads">Quick Scan Downloads</sys:String>
+    <sys:String x:Key="BtnUpdateSig">Update Signatures</sys:String>
+    <sys:String x:Key="BtnClearCache">Clear Scan Cache</sys:String>
+    <sys:String x:Key="RecentEventsHeader">Recent Scan &amp; Detection Events</sys:String>
+    <sys:String x:Key="ColVerdict">Verdict</sys:String>
+    <sys:String x:Key="ColThreat">Threat Name</sys:String>
+    <sys:String x:Key="ColEngine">Engine</sys:String>
+    <sys:String x:Key="ColCacheHit">Cache Hit</sys:String>
+    <sys:String x:Key="ColDetail">Details</sys:String>
+    <sys:String x:Key="ColFilePath">File Path</sys:String>
+
+    <!-- Manual Scan Tab -->
+    <sys:String x:Key="BtnSelectFile">Select File to Scan</sys:String>
+    <sys:String x:Key="BtnSelectFolder">Select Folder to Scan</sys:String>
+    <sys:String x:Key="ManualScanPrompt">Select a file or folder to start scanning.</sys:String>
+    <sys:String x:Key="ScanningFileFmt">Scanning file: {0} ...</sys:String>
+    <sys:String x:Key="ScanningFolderFmt">Scanning folder: {0} ...</sys:String>
+    <sys:String x:Key="FileScanDoneFmt">File scan complete: {0} {1} ({2:0.0} ms)</sys:String>
+    <sys:String x:Key="FolderScanDoneFmt">Completed ({0:0.0} ms) — Evaluated {1} | Clean {2} | Threats {3} | Cache Hits {4} | Skipped {5}</sys:String>
+    <sys:String x:Key="DownloadsNotFound">Downloads directory not found.</sys:String>
+
+    <!-- Dev Optimization Tab -->
+    <sys:String x:Key="TrustedDevTitle">Trusted Developer Directories (Visual Studio / MSBuild / .NET)</sys:String>
+    <sys:String x:Key="TrustedDevDesc">Automatically skips build artifacts (bin/obj/.vs/.git/.pdb/.ilk/.nupkg) to eliminate build I/O latency.</sys:String>
+    <sys:String x:Key="OptPolicyLabel">Policy:</sys:String>
+    <sys:String x:Key="BtnAddDevDir">Add Dev Folder</sys:String>
+    <sys:String x:Key="BtnRemoveSelected">Remove Selected</sys:String>
+    <sys:String x:Key="BtnSaveConfig">Save Config</sys:String>
+    <sys:String x:Key="BtnSyncDefender">Sync to Defender Exclusions (&lt;=5% CPU)</sys:String>
+    <sys:String x:Key="MonitoredDirsTitle">Real-Time Monitored Ingress Directories</sys:String>
+    <sys:String x:Key="MonitoredDirsDesc">Monitors high-risk ingress folders (such as Downloads / Desktop) instead of full-disk scanning that slows IDEs.</sys:String>
+    <sys:String x:Key="BtnAddMonitoredDir">Add Monitored Folder</sys:String>
+    <sys:String x:Key="ConfigSaved">Configuration saved and applied.</sys:String>
+
+    <!-- Engine & Signatures Tab -->
+    <sys:String x:Key="EngineConfigTitle">Lightweight Antivirus Engine Configuration</sys:String>
+    <sys:String x:Key="EngineConfigDesc">Supports official ClamAV (clamscan.exe / freshclam.exe) plus built-in zero-resident-RAM ClamAV format engine (.hsb / .hdb / .ndb / .cvd).</sys:String>
+    <sys:String x:Key="EngineModeLabel">Engine Mode:</sys:String>
+    <sys:String x:Key="ClamAvDirLabel">ClamAV Directory:</sys:String>
+    <sys:String x:Key="BtnSaveEngine">Save Engine Config</sys:String>
+    <sys:String x:Key="BtnUpdateSigFull">Update Signatures Now (freshclam / Feed)</sys:String>
+    <sys:String x:Key="BtnImportSig">Import Local Signatures (.cvd/.hsb/.hdb/.ndb)</sys:String>
+    <sys:String x:Key="SigDetailFmt">Engine: {0} | Official ClamAV: {1} | Loaded Signature Files: {2}</sys:String>
+    <sys:String x:Key="ClamDetected">Detected</sys:String>
+    <sys:String x:Key="ClamNotInstalled">Not Installed (Using built-in lightweight ClamAV-format engine)</sys:String>
+    <sys:String x:Key="UpdatingSignatures">Updating virus signature database...</sys:String>
+    <sys:String x:Key="CacheCleared">Unchanged-file scan cache cleared.</sys:String>
+    <sys:String x:Key="RealTimeToggled">Real-time protection toggled.</sys:String>
+
+    <!-- Quarantine Tab -->
+    <sys:String x:Key="BtnRefreshQuarantine">Refresh Quarantine</sys:String>
+    <sys:String x:Key="BtnRestoreQuarantine">Restore Selected</sys:String>
+    <sys:String x:Key="BtnDeleteQuarantine">Delete Permanently</sys:String>
+    <sys:String x:Key="ColOrigSize">Size (B)</sys:String>
+    <sys:String x:Key="ColQuarantinedUtc">Quarantined (UTC)</sys:String>
+    <sys:String x:Key="ColOrigPath">Original Path</sys:String>
+    <sys:String x:Key="QuarantineRestoredFmt">Restored file to: {0}</sys:String>
+    <sys:String x:Key="QuarantineRestoreFailed">Failed to restore file.</sys:String>
+    <sys:String x:Key="QuarantineDeleted">Quarantined file deleted permanently.</sys:String>
+    <sys:String x:Key="QuarantineDeleteFailed">Failed to delete quarantined file.</sys:String>
+
+    <!-- WSC Compliance Tab -->
+    <sys:String x:Key="WscTitle">Windows Security Center (WSC) Live Audit (Official Read-Only APIs)</sys:String>
+    <sys:String x:Key="BtnReinspectWsc">Re-check WSC</sys:String>
+    <sys:String x:Key="WscHealthLabel">WSC Antivirus Health</sys:String>
+    <sys:String x:Key="WscDefenderModeLabel">Microsoft Defender Mode</sys:String>
+    <sys:String x:Key="WscPplLabel">Current Process PPL Level</sys:String>
+    <sys:String x:Key="WscProvidersTitle">Registered WSC Antivirus Providers (root\SecurityCenter2)</sys:String>
+    <sys:String x:Key="ColProviderName">Provider Name</sys:String>
+    <sys:String x:Key="ColStateHex">State Hex</sys:String>
+    <sys:String x:Key="ColRtOn">Real-Time On</sys:String>
+    <sys:String x:Key="ColUpToDate">Up To Date</sys:String>
+    <sys:String x:Key="ColSignedExe">Signed Product Path</sys:String>
+    <sys:String x:Key="WscBlockersTitle">Official Microsoft WSC Integration &amp; Signing Requirements Audit</sys:String>
+    <sys:String x:Key="ColRequirement">Official Requirement</sys:String>
+    <sys:String x:Key="ColIsMet">Met</sys:String>
+    <sys:String x:Key="ColCurrentStatus">Current Status</sys:String>
+    <sys:String x:Key="ColOfficialDetail">Official Microsoft Technical Requirement</sys:String>
+
+    <!-- Tray & Dialogs -->
+    <sys:String x:Key="TrayOpen">Open MinimalAD</sys:String>
+    <sys:String x:Key="TrayOptimizeDefender">Optimize Defender (CPU &lt;= 5% + VS Exclusions)</sys:String>
+    <sys:String x:Key="TrayQuickScan">Quick Scan (Downloads)</sys:String>
+    <sys:String x:Key="TrayPauseRt">Pause Real-Time Protection</sys:String>
+    <sys:String x:Key="TrayEnableRt">Enable Real-Time Protection</sys:String>
+    <sys:String x:Key="TrayUpdateSig">Update Virus Signatures</sys:String>
+    <sys:String x:Key="TrayExit">Exit Tray</sys:String>
+    <sys:String x:Key="TrayTooltipFmt">MinimalAD - {0}</sys:String>
+    <sys:String x:Key="TrayStatusRunning">Real-Time Protection Active</sys:String>
+    <sys:String x:Key="TrayStatusPaused">Real-Time Protection Paused</sys:String>
+    <sys:String x:Key="TrayStatusStandalone">Standalone Mode (No Service)</sys:String>
+    <sys:String x:Key="AlreadyRunningMsg">MinimalAD is already running in the system tray. Double-click the tray icon to open it.</sys:String>
+    <sys:String x:Key="FirstRunInstallBalloonTitle">MinimalAD Installed</sys:String>
+    <sys:String x:Key="FirstRunInstallBalloonBody">MinimalADService Windows Service has been installed and started automatically.</sys:String>
+    <sys:String x:Key="DialogSelectFile">Select file to scan</sys:String>
+    <sys:String x:Key="DialogSelectFolder">Select folder to scan</sys:String>
+    <sys:String x:Key="DialogSelectDevDir">Select trusted developer directory (Visual Studio / .NET workspace)</sys:String>
+    <sys:String x:Key="DialogSelectMonDir">Select directory for real-time monitoring</sys:String>
+    <sys:String x:Key="DialogImportSig">Import ClamAV Signature File</sys:String>
+    <sys:String x:Key="DialogImportSigFilter">ClamAV Signatures (*.cvd;*.cld;*.hsb;*.hdb;*.ndb)|*.cvd;*.cld;*.hsb;*.hdb;*.ndb|All Files (*.*)|*.*</sys:String>
+    <sys:String x:Key="RefreshFailedFmt">Refresh failed: {0}</sys:String>
+</ResourceDictionary>

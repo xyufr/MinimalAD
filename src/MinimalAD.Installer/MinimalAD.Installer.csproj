@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>MinimalAD.Installer</RootNamespace>
+    <AssemblyName>MinimalAD.Setup</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MinimalAD.Core\MinimalAD.Core.csproj" />
+  </ItemGroup>
+</Project>

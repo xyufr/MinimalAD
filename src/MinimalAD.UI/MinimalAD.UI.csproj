@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>MinimalAD.UI</RootNamespace>
+    <AssemblyName>MinimalAD</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MinimalAD.Core\MinimalAD.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\..\signatures\**\*.*">
+      <Link>signatures\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <EmbeddedResource Include="EmbeddedPayloads\service-payload.zip"
+                      Condition="Exists('EmbeddedPayloads\service-payload.zip')"
+                      LogicalName="MinimalAD.UI.EmbeddedPayloads.service-payload.zip" />
+  </ItemGroup>
+</Project>

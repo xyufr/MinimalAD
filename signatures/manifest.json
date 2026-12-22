@@ -1,0 +1,10 @@
+{
+  "databaseVersion": "2026.12.22.1",
+  "publishedUtc": "2026-12-22T00:00:00Z",
+  "engineFormat": "ClamAV-Compatible (HDB/HSB/NDB/CVD)",
+  "files": [
+    "minimalad-base.hsb",
+    "minimalad-base.hdb",
+    "minimalad-base.ndb"
+  ]
+}
