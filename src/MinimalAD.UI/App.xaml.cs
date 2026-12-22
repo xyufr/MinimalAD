@@ -145,6 +145,10 @@ public partial class App : System.Windows.Application
         {
             ShowMainWindow();
         }
+        if (e.Args.Any(a => a.Equals("--show-performance", StringComparison.OrdinalIgnoreCase)))
+        {
+            _taskbarHost.OpenDetailFlyout();
+        }
     }
 
     private void ShowMainWindow()

@@ -297,6 +297,20 @@ public partial class MainWindow : Window
     private async void OnCpuLimitOnlyClick(object sender, RoutedEventArgs e) =>
         await RunOneClickDefenderOptimizeAsync(includeDevExclusions: false);
 
+    private void OnOpenDefenderSettingsClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            using var launcher = System.Diagnostics.Process.Start(
+                new System.Diagnostics.ProcessStartInfo("windowsdefender://threatsettings/") { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            System.Windows.MessageBox.Show(this, LocalizationManager.Get("DefenderSettingsUnavailable"),
+                "MinimalAD", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private async void OnRestoreDefenderClick(object sender, RoutedEventArgs e)
     {
         SetDefenderButtonsEnabled(false);

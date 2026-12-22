@@ -36,6 +36,9 @@
     <sys:String x:Key="BtnOneClickDefOpt">Set 5% CPU cap + add dev exclusions</sys:String>
     <sys:String x:Key="BtnCpuOnlyLimit">Set 5% CPU cap only</sys:String>
     <sys:String x:Key="BtnRestoreDef">Restore Defender defaults</sys:String>
+    <sys:String x:Key="BtnDefenderSettings">Real-time protection settings ↗</sys:String>
+    <sys:String x:Key="DefenderSettingsHint">Open Windows Security to manage Defender real-time protection. Pausing it reduces protection and may not stop scheduled scans.</sys:String>
+    <sys:String x:Key="DefenderSettingsUnavailable">Could not open Defender settings. In Windows Security, go to Virus &amp; threat protection and select Manage settings.</sys:String>
     <sys:String x:Key="StatusApplyingDefFull">Requesting Administrator permission (UAC) to set Defender CPU &lt;= 5% and add official Visual Studio / MSBuild / Dev exclusions...</sys:String>
     <sys:String x:Key="StatusApplyingDefCpuOnly">Requesting Administrator permission (UAC) to cap Defender scan CPU to 5%...</sys:String>
     <sys:String x:Key="StatusRestoringDef">Restoring Microsoft Defender default CPU settings and removing dev exclusions...</sys:String>

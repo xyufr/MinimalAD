@@ -9,7 +9,7 @@
     <sys:String x:Key="ServiceChecking">正在检测服务...</sys:String>
     <sys:String x:Key="ServiceConnected">Windows 服务已连接</sys:String>
     <sys:String x:Key="ServiceStandalone">独立模式（未安装服务）</sys:String>
-    <sys:String x:Key="FooterReady">就绪 — 零广告、零插件、零 VPN、绝不伪造 WSC 状态。</sys:String>
+    <sys:String x:Key="FooterReady">就绪 — 零广告、零插件、零 VPN、不伪造 WSC 状态。</sys:String>
 
     <!-- Tabs -->
     <sys:String x:Key="TabOverview">总览</sys:String>
@@ -36,6 +36,9 @@
     <sys:String x:Key="BtnOneClickDefOpt">限制 CPU 至 5% 并添加开发排除项</sys:String>
     <sys:String x:Key="BtnCpuOnlyLimit">仅限制扫描 CPU 至 5%</sys:String>
     <sys:String x:Key="BtnRestoreDef">恢复 Defender 默认设置</sys:String>
+    <sys:String x:Key="BtnDefenderSettings">实时保护设置 ↗</sys:String>
+    <sys:String x:Key="DefenderSettingsHint">打开 Windows 安全中心管理 Defender 实时保护。临时关闭会降低防护，计划扫描仍可能运行。</sys:String>
+    <sys:String x:Key="DefenderSettingsUnavailable">无法打开 Defender 设置。请在 Windows 安全中心的“病毒和威胁防护”页面选择“管理设置”。</sys:String>
     <sys:String x:Key="StatusApplyingDefFull">正在申请管理员权限以设置 Defender CPU &lt;= 5% 并添加 Visual Studio / MSBuild / 开发目录官方排除项...</sys:String>
     <sys:String x:Key="StatusApplyingDefCpuOnly">正在申请管理员权限以将 Defender 扫描 CPU 上限设置为 5%...</sys:String>
     <sys:String x:Key="StatusRestoringDef">正在恢复 Microsoft Defender 默认 CPU 策略与排除项...</sys:String>

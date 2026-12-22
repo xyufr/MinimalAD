@@ -148,6 +148,9 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="Tag" Value="Language">
+                                <Setter TargetName="Field" Property="Background" Value="Transparent"/>
+                                <Setter TargetName="Field" Property="BorderThickness" Value="0"/>
+                                <Setter TargetName="Field" Property="Padding" Value="11,7"/>
                                 <Setter TargetName="Selection" Property="Text" Value="&#xE774;"/>
                                 <Setter TargetName="Selection" Property="FontFamily" Value="Segoe MDL2 Assets"/>
                                 <Setter TargetName="Selection" Property="FontSize" Value="16"/>
@@ -173,6 +176,13 @@
                                     </Setter.Value>
                                 </Setter>
                             </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="Tag" Value="Language"/>
+                                    <Condition Property="IsKeyboardFocusWithin" Value="True"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Field" Property="Background" Value="#DCE8FF"/>
+                            </MultiTrigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Field" Property="Opacity" Value="0.5"/>
                             </Trigger>
@@ -266,19 +276,26 @@
                                 <TextBlock Grid.Row="1" x:Name="DefenderOptStatusText"
                                            Text="{DynamicResource DefStatusLoading}"
                                            FontSize="13" Foreground="#DDEBFF" Margin="0,8,0,14" TextWrapping="Wrap"/>
-                                <WrapPanel Grid.Row="2">
+                                <WrapPanel Grid.Row="2" Margin="0,-6,0,0">
+                                    <WrapPanel.Resources>
+                                        <Thickness x:Key="ActionMargin">0,6,8,0</Thickness>
+                                    </WrapPanel.Resources>
                                     <Button x:Name="OneClickOptimizeDefenderBtn"
                                             Content="{DynamicResource BtnOneClickDefOpt}"
-                                            Style="{StaticResource PrimaryButton}" Background="#74E5D2" Foreground="#083A42" Margin="0,0,8,0"
+                                            Style="{StaticResource PrimaryButton}" Background="#74E5D2" Foreground="#083A42" Margin="{StaticResource ActionMargin}"
                                             Click="OnOneClickOptimizeDefenderClick"/>
                                     <Button x:Name="CpuOnlyLimitBtn"
                                             Content="{DynamicResource BtnCpuOnlyLimit}" Background="White" Foreground="#153766"
-                                            Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                            Style="{StaticResource PrimaryButton}" Margin="{StaticResource ActionMargin}"
                                             Click="OnCpuLimitOnlyClick"/>
                                     <Button x:Name="RestoreDefenderBtn"
                                             Content="{DynamicResource BtnRestoreDef}" Background="#334F78" Foreground="White"
-                                            Style="{StaticResource SecondaryButton}"
+                                            Style="{StaticResource SecondaryButton}" Margin="{StaticResource ActionMargin}"
                                             Click="OnRestoreDefenderClick"/>
+                                    <Button Content="{DynamicResource BtnDefenderSettings}" Margin="0,6,0,0"
+                                            ToolTip="{DynamicResource DefenderSettingsHint}"
+                                            Style="{StaticResource SecondaryButton}" Background="#334F78" Foreground="White"
+                                            Click="OnOpenDefenderSettingsClick"/>
                                 </WrapPanel>
                             </Grid>
                         </Border>

@@ -14,6 +14,7 @@ public sealed class PerformanceMonitorService : IDisposable
     private const string UserRunValueName = "MinimalADMonitor";
 
     private readonly object _configLock = new();
+    private readonly object _sampleLock = new();
     private readonly SystemMetricsCollector _collector;
     private readonly MultiTierHistoryStore _history;
     private readonly DefenderSpikeTracker _spikeTracker;
@@ -176,6 +177,23 @@ public sealed class PerformanceMonitorService : IDisposable
     /// </summary>
     public PerformanceSnapshot SampleOnce()
     {
+        PerformanceSnapshot snap;
+        DefenderSpikeIncident? alert;
+        // Opening the flyout requests a sample independently of the timer.
+        lock (_sampleLock)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            snap = CollectSnapshot(out alert);
+        }
+
+        SnapshotUpdated?.Invoke(snap);
+        if (alert is not null)
+            DefenderAlertRaised?.Invoke(alert);
+        return snap;
+    }
+
+    private PerformanceSnapshot CollectSnapshot(out DefenderSpikeIncident? alert)
+    {
         PerformanceMonitorConfig cfg;
         lock (_configLock)
         {
@@ -207,14 +225,7 @@ public sealed class PerformanceMonitorService : IDisposable
         _history.AddSample(in pt);
         _latestSnapshot = snap;
 
-        var alert = _spikeTracker.Evaluate(snap.CapturedUtc, snap.DefenderCpuPercent, snap.TopCpuProcesses, cfg);
-        SnapshotUpdated?.Invoke(snap);
-
-        if (alert is not null)
-        {
-            DefenderAlertRaised?.Invoke(alert);
-        }
-
+        alert = _spikeTracker.Evaluate(snap.CapturedUtc, snap.DefenderCpuPercent, snap.TopCpuProcesses, cfg);
         return snap;
     }
 
@@ -278,6 +289,6 @@ public sealed class PerformanceMonitorService : IDisposable
         if (_disposed) return;
         _disposed = true;
         Stop();
-        _collector.Dispose();
+        lock (_sampleLock) _collector.Dispose();
     }
 }

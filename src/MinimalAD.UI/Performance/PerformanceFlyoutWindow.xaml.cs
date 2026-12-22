@@ -30,7 +30,7 @@ public sealed partial class PerformanceFlyoutWindow : Window
     private DateTime _lastClosedUtc = DateTime.MinValue;
 
     // Reusable per-core UI bars (avoid recreating controls every second!)
-    private readonly List<(TextBlock PctText, Border FillBar, double MaxTrackW)> _coreBars = new();
+    private readonly List<(TextBlock PctText, Border FillBar, Border Track)> _coreBars = new();
 
     // Reusable chart polylines/polygons (zero visual tree churn!)
     private readonly ChartVisual _cpuChart;
@@ -156,7 +156,7 @@ public sealed partial class PerformanceFlyoutWindow : Window
         Resources["FlyCard"] = new SolidColorBrush(isLight ? Color.FromRgb(255, 255, 255) : Color.FromRgb(34, 37, 46));
         Resources["FlyBorder"] = new SolidColorBrush(isLight ? Color.FromRgb(226, 232, 240) : Color.FromRgb(54, 60, 74));
         Resources["FlyText"] = new SolidColorBrush(isLight ? Color.FromRgb(15, 23, 42) : Color.FromRgb(241, 245, 249));
-        Resources["FlySubText"] = new SolidColorBrush(isLight ? Color.FromRgb(100, 116, 139) : Color.FromRgb(148, 163, 184));
+        Resources["FlySubText"] = new SolidColorBrush(isLight ? Color.FromRgb(71, 85, 105) : Color.FromRgb(189, 201, 218));
         Resources["FlyPillBg"] = new SolidColorBrush(isLight ? Color.FromRgb(226, 232, 240) : Color.FromRgb(48, 53, 66));
         Resources["FlyTrack"] = new SolidColorBrush(isLight ? Color.FromRgb(226, 232, 240) : Color.FromRgb(54, 60, 74));
 
@@ -185,16 +185,16 @@ public sealed partial class PerformanceFlyoutWindow : Window
         for (int i = 0; i < _coreBars.Count && i < snap.PerCoreCpuPercent.Length; i++)
         {
             float pct = snap.PerCoreCpuPercent[i];
-            var (pctText, fillBar, maxW) = _coreBars[i];
+            var (pctText, fillBar, track) = _coreBars[i];
             pctText.Text = $"{pct:0}%";
-            fillBar.Width = Math.Max(2, maxW * Math.Clamp(pct / 100.0, 0.0, 1.0));
+            fillBar.Width = track.ActualWidth * Math.Clamp(pct / 100.0, 0.0, 1.0);
             fillBar.Background = BrushFromHex(MetricColorRules.GetGeneralColorHex(pct, cfg));
         }
 
         // 2. RAM
         RamPctText.Text = $"{snap.RamPercent:0.0}%";
         RamPctText.Foreground = BrushFromHex(MetricColorRules.GetGeneralColorHex(snap.RamPercent, cfg));
-        RamDetailText.Text = $"{snap.RamUsedGb:0.1} / {snap.RamTotalGb:0.1} GB";
+        RamDetailText.Text = $"{snap.RamUsedGb:0.0} / {snap.RamTotalGb:0.0} GB";
 
         // 3. GPU
         GpuPctText.Text = snap.GpuPercent.HasValue ? $"{snap.GpuPercent.Value:0.0}%" : "N/A";
@@ -243,7 +243,7 @@ public sealed partial class PerformanceFlyoutWindow : Window
         }
 
         // 6. MinimalAD Self
-        AvSelfText.Text = $"Total {snap.MinimalAdCpuPercent:0.00}% / {snap.MinimalAdMemoryMb:0.1} MB  (UI {snap.MinimalAdUiMemoryMb:0.1}M • Svc {snap.MinimalAdServiceMemoryMb:0.1}M)";
+        AvSelfText.Text = $"Total {snap.MinimalAdCpuPercent:0.00}% / {snap.MinimalAdMemoryMb:0.0} MB  (UI {snap.MinimalAdUiMemoryMb:0.0}M • Svc {snap.MinimalAdServiceMemoryMb:0.0}M)";
 
         // 7. Real-Time History Charts (only rendered while flyout is open!)
         var history = _monitorService.History.GetHistory(_selectedRange);
@@ -292,31 +292,23 @@ public sealed partial class PerformanceFlyoutWindow : Window
         PerCoreGrid.Children.Clear();
         _coreBars.Clear();
 
-        int cols = coreCount switch
-        {
-            <= 4 => coreCount,
-            <= 8 => 4,
-            <= 16 => 4,
-            _ => 8
-        };
-        PerCoreGrid.Columns = Math.Max(1, cols);
-        double trackWidth = cols <= 4 ? 76 : 36;
+        PerCoreGrid.Columns = Math.Clamp(coreCount, 1, coreCount > 16 ? 5 : 4);
 
         for (int i = 0; i < coreCount; i++)
         {
             var panel = new StackPanel { Margin = new Thickness(0, 0, 6, 4) };
-            var row = new DockPanel();
+            var row = new DockPanel { LastChildFill = false };
             var lbl = new TextBlock
             {
                 Text = $"C{i}",
-                FontSize = 9.5
+                FontSize = 11
             };
             lbl.SetResourceReference(TextBlock.ForegroundProperty, "FlySubText");
 
             var pct = new TextBlock
             {
                 Text = "0%",
-                FontSize = 9.5,
+                FontSize = 11,
                 FontWeight = FontWeights.SemiBold
             };
             pct.SetResourceReference(TextBlock.ForegroundProperty, "FlyText");
@@ -347,7 +339,7 @@ public sealed partial class PerformanceFlyoutWindow : Window
             panel.Children.Add(row);
             panel.Children.Add(track);
             PerCoreGrid.Children.Add(panel);
-            _coreBars.Add((pct, fill, trackWidth));
+            _coreBars.Add((pct, fill, track));
         }
     }
 
@@ -452,7 +444,7 @@ public sealed partial class PerformanceFlyoutWindow : Window
         {
             _canvas = canvas;
             _area = new Polygon { StrokeThickness = 0 };
-            _line = new Polyline { StrokeThickness = 1.6, StrokeLineJoin = PenLineJoin.Round };
+            _line = new Polyline { StrokeLineJoin = PenLineJoin.Round };
             _canvas.Children.Add(_area);
             _canvas.Children.Add(_line);
         }
@@ -468,6 +460,11 @@ public sealed partial class PerformanceFlyoutWindow : Window
                 return;
             }
 
+            // A whole-pixel stroke needs a half-pixel center when its width is odd.
+            double scale = VisualTreeHelper.GetDpi(_canvas).DpiScaleY;
+            int strokePixels = (int)Math.Round(1.6 * scale);
+            double offset = (strokePixels % 2) * 0.5;
+            _line.StrokeThickness = strokePixels / scale;
             var linePts = new PointCollection(points.Length);
             var areaPts = new PointCollection(points.Length + 2) { new Point(0, h) };
 
@@ -477,7 +474,7 @@ public sealed partial class PerformanceFlyoutWindow : Window
                 double norm = Math.Clamp(v / maxScale, 0.0, 1.0);
                 double x = (w * i) / (points.Length - 1);
                 double y = h - 2 - (norm * (h - 5));
-                var pt = new Point(x, y);
+                var pt = new Point(x, (Math.Round(y * scale - offset) + offset) / scale);
                 linePts.Add(pt);
                 areaPts.Add(pt);
             }
