@@ -1,143 +1,148 @@
-# MinimalAD — Windows 11 轻量级开发者防病毒与任务栏性能监控工具
+# MinimalAD — Lightweight Developer Antivirus and Taskbar Performance Monitor for Windows 11
 
-**MinimalAD** 是一款使用 **C# + .NET 8 + WPF + Windows Service + 原生 Win32/PDH/NT API** 开发的 Windows 11 Pro x64 极简轻量级防病毒与系统性能监控工具，专为 **Visual Studio、MSBuild、.NET** 等软件开发工作流优化设计。
+**English** | [简体中文](README.zh-CN.md)
 
-- **零膨胀**：无广告、无浏览器插件、无 VPN、无弹窗推广，不使用 Electron 或 WebView2。
-- **极低开销**：后台防病毒服务稳态空闲 CPU **`0.0000%`**（私有内存 **`9.51 MB`**）；新增 **Taskbar Performance Monitor** 性能监控模块平均 CPU 占用 **`< 0.1%`**，增量内存远低于 **`15 MB`**。
-- **Windows 11 原生任务栏实时监控（Taskbar Performance Monitor）**：参考 TrafficMonitor / TaskbarMonitor / macOS Stats 设计，无需 DLL 注入或修改 Explorer 进程，直接在 Windows 11 任务栏右侧显示实时性能指标（默认精简显示 **CPU / RAM / DEF**），支持 **Compact / Standard / Graph** 三种显示模式、浅色/深色主题自动切换、每显示器 DPI 缩放、多显示器副屏任务栏及 Explorer 重启自动恢复，并提供浮动停靠窗口和系统托盘两种兼容备选模式。
-- **Microsoft Defender (`MsMpEng.exe`) 专项监控与告警**：基于原生 `NtQuerySystemInformation` 无需管理员权限即可实时读取 `MsMpEng.exe` 的 CPU、内存与磁盘读写速度，统计 24 小时平均/峰值 CPU、运行模式（`Active` / `Passive` / `Disabled` / `Unknown`）与实时保护状态；当 Defender CPU 持续超限（默认 `>= 30%` 持续 `10s`）时自动发送 Windows 通知并记录同期活跃开发进程（Visual Studio / MSBuild / dotnet / NuGet）。
-- **macOS Stats 风格点击展开详细面板**：点击任务栏监控条即可展开 Fluent Design 详细面板，展示 CPU 各逻辑核心使用率、CPU/RAM/GPU/DEF 实时历史曲线（支持 `60s` / `5m` / `30m` / `24h`）、CPU/内存/磁盘 I/O 前 10 进程排名、Defender 状态、MinimalAD 自身资源占用以及 Windows 任务管理器快捷入口。
-- **三种界面主题**：主界面右上角调色板图标可即时切换 `Light`（默认）/ `Sunny`（暖米色）/ `Dark`，按用户保存；性能详细面板在主题为 `Auto` 时跟随界面主题，任务栏监控条仍跟随 Windows 任务栏深浅色。
-- **完全解耦独立运行**：性能监控模块完全独立于防病毒服务，即使未安装或未启动 `MinimalADService`，性能监控功能仍可独立正常运行。
-- **开发者友好**：内置未变化文件扫描缓存（`6.9x` 提速）与可信开发目录构建产物智能过滤（自动跳过 `bin/`、`obj/`、`.vs/`、`.git/`、`.pdb`、`.ilk`、`.nupkg` 等编译中间文件）。
-- **真实防病毒引擎**：支持集成官方 **Cisco Talos ClamAV Windows x64**（`clamscan.exe` / `freshclam.exe`，按需调用零常驻内存）并内置高性能 **ClamAV 兼容格式引擎**（`.hsb` SHA-256、`.hdb` MD5、`.ndb` Hex 字节模式、`.cvd`/`.cld` 容器解析）。
-- **严格合规、绝不伪造 WSC 状态**：内置只读 Windows Security Center 合规审计器，明确报告微软 MVI / ELAM / AM-PPL 官方门槛，绝不使用未公开接口或非法篡改 Microsoft Defender。
+**MinimalAD** is a minimal, lightweight antivirus and system performance monitor for Windows 11 Pro x64, built with **C# + .NET 8 + WPF + Windows Service + native Win32/PDH/NT APIs**. It is designed for software development workflows such as **Visual Studio, MSBuild and .NET**.
+
+- **No bloat**: no ads, browser plugins, VPN or promotional pop-ups, and no Electron or WebView2.
+- **Very low overhead**: the background antivirus service uses **`0.0000%`** CPU at steady-state idle (**`9.51 MB`** private memory). The **Taskbar Performance Monitor** module averages **`< 0.1%`** CPU and adds far less than **`15 MB`** of memory.
+- **Native Windows 11 taskbar monitoring (Taskbar Performance Monitor)**: inspired by TrafficMonitor, TaskbarMonitor and macOS Stats. It shows live metrics on the right side of the Windows 11 taskbar (**CPU / RAM / DEF** by default) without DLL injection or changes to the Explorer process. It supports **Compact / Standard / Graph** display modes, automatic light/dark switching, per-monitor DPI scaling, taskbars on secondary monitors and automatic recovery after Explorer restarts. A docked floating window and a system tray mode are available as fallbacks.
+- **Dedicated Microsoft Defender (`MsMpEng.exe`) monitoring and alerts**: reads the CPU, memory and disk throughput of `MsMpEng.exe` in real time through native `NtQuerySystemInformation`, without administrator rights. It tracks 24-hour average and peak CPU, the running mode (`Active` / `Passive` / `Disabled` / `Unknown`) and real-time protection status. When Defender CPU stays above the limit (`>= 30%` for `10s` by default), it sends a Windows notification and records which development processes were active (Visual Studio / MSBuild / dotnet / NuGet).
+- **Click-to-expand detail panel in the style of macOS Stats**: click the taskbar monitor to open a Fluent Design panel with per-core CPU usage, live CPU/RAM/GPU/DEF history charts (`60s` / `5m` / `30m` / `24h`), the top 10 processes by CPU, memory and disk I/O, Defender status, MinimalAD's own resource usage and a Task Manager shortcut.
+- **Three UI themes**: use the palette icon in the top-right corner of the main window to switch instantly between `Light` (default), `Sunny` (warm cream) and `Dark`. The choice is saved per user. The detail panel follows the UI theme when its own theme is set to `Auto`; the taskbar monitor still follows the Windows taskbar's light or dark mode.
+- **Fully decoupled**: the performance monitor is independent of the antivirus service and works even if `MinimalADService` is not installed or not running.
+- **Developer friendly**: a built-in cache for unchanged files (`6.9x` faster) and smart filtering of build artifacts in trusted development directories (skips `bin/`, `obj/`, `.vs/`, `.git/`, `.pdb`, `.ilk`, `.nupkg` and other intermediate files).
+- **Real antivirus engines**: supports the official **Cisco Talos ClamAV Windows x64** (`clamscan.exe` / `freshclam.exe`, run on demand with no resident memory) and includes a fast **ClamAV-compatible format engine** (`.hsb` SHA-256, `.hdb` MD5, `.ndb` hex byte patterns, `.cvd`/`.cld` container parsing).
+- **Strictly compliant, never fakes WSC status**: includes a read-only Windows Security Center compliance auditor that clearly reports Microsoft's official MVI / ELAM / AM-PPL requirements. It never uses undocumented interfaces or tampers with Microsoft Defender.
 
 ---
 
-## 下载与安装
+## Download and Install
 
-系统要求：Windows 11 x64，以及 **.NET 8 桌面运行时**（程序不自带运行时）：
+Requirements: Windows 11 x64 and the **.NET 8 Desktop Runtime** (not bundled with the app):
 
 ```powershell
 winget install Microsoft.DotNet.DesktopRuntime.8
 ```
 
-1. 从 [Releases](https://github.com/xyufr/MinimalAD/releases/latest) 下载 `MinimalAD.exe`。仓库为私有时，需要先登录有访问权限的 GitHub 账号。
-2. 双击运行并同意管理员授权。程序会自动安装到 `C:\Program Files\MinimalAD`，注册后台服务 `MinimalADService`，并设置登录后自动启动、最小化到托盘。拒绝授权时以独立模式运行，不安装后台服务。
-3. 以后从 `C:\Program Files\MinimalAD\MinimalAD.exe` 打开；安装程序不会创建快捷方式，下载的文件可以删除。
+1. Download `MinimalAD.exe` from [Releases](https://github.com/xyufr/MinimalAD/releases/latest). While the repository is private, you must first sign in to a GitHub account that has access.
+2. Double-click it and approve the administrator prompt. The app installs itself to `C:\Program Files\MinimalAD`, registers the `MinimalADService` background service, and sets itself to start minimized to the tray when you sign in. If you decline the prompt, it runs in standalone mode without the background service.
+3. From then on, open it from `C:\Program Files\MinimalAD\MinimalAD.exe`. The installer does not create any shortcuts, and you can delete the downloaded file.
 
-程序没有数字签名，Windows 可能显示 SmartScreen 提示。运行前可以用发布页上的 SHA-256 核对文件：
+The app is not digitally signed, so Windows may show a SmartScreen warning. Before running it, you can check the file against the SHA-256 on the release page:
 
 ```powershell
 Get-FileHash .\MinimalAD.exe
 ```
 
-> **请保持 Microsoft Defender 开启。** 内置特征库目前只有 16 条基础条目，不能代替 Defender。
+> **Keep Microsoft Defender turned on.** The built-in signature database currently has only 16 basic entries and is not a replacement for Defender.
 
-### 界面语言与主题
+### Language and Theme
 
-主界面右上角的地球图标切换语言（English / 简体中文，默认英文），调色板图标切换主题（Light / Sunny / Dark，默认 Light）。两项都会立即生效并自动保存。
+In the top-right corner of the main window, the globe icon switches the language (English / Simplified Chinese, English by default) and the palette icon switches the theme (Light / Sunny / Dark, Light by default). Both take effect immediately and are saved automatically.
 
-### 更新
+### Update
 
-先从托盘退出 MinimalAD，再用新版 `MinimalAD.exe` 以管理员身份重新安装，这会同时更新界面程序和后台服务，已有配置会保留：
+Exit MinimalAD from the tray, then reinstall as administrator using the new `MinimalAD.exe`. This updates both the app and the background service, and keeps your existing settings:
 
 ```powershell
 Start-Process .\MinimalAD.exe -ArgumentList '--install-service-only' -Verb RunAs
 ```
 
-直接双击新版只会打开新界面，不会更新已安装的后台服务。
+Double-clicking the new version only opens the new UI; it does not update the installed background service.
 
-### 卸载
+### Uninstall
 
-在 Windows“设置 → 应用 → 已安装的应用”中卸载 MinimalAD，或运行 `MinimalAD.exe --uninstall`。配置、特征库和隔离区默认保留在 `C:\ProgramData\MinimalAD`；加上 `--purge-data` 会一并删除。
-
----
-
-## 重要技术声明：Windows Security Center (WSC) 与 Microsoft Defender Disabled Mode
-
-经过对微软官方文档与本机 Windows 11 Pro Build 26200 环境的核查，**独立/开源项目无法满足微软官方强制的 WSC 第三方防病毒注册门槛**：
-1. 必须加入 **Microsoft Virus Initiative (MVI)**（含年度独立实验室认证）并签署 NDA 获取私有 WSC Provider SDK 写入接口；
-2. 注册服务进程必须以 **Protected Process Light (`AM-PPL`)** 运行；
-3. 必须配套微软 WHQL 签名且携带 Early Launch EKU (`1.3.6.1.4.1.311.61.4.1`) 与 `MSELAMCERTINFOID` 资源的 **ELAM 内核驱动**。
-
-因此，MinimalAD **严禁伪造 WSC 状态或绕过安全机制**，不会强制关闭 Microsoft Defender。详细研究结论与微软官方推荐的 **Windows 11 Dev Drive + Defender Performance Mode** 合规提速方案，请参见 [docs/WSC_INTEGRATION_RESEARCH.md](docs/WSC_INTEGRATION_RESEARCH.md)。
+Uninstall MinimalAD from Windows **Settings → Apps → Installed apps**, or run `MinimalAD.exe --uninstall`. Settings, signatures and quarantined files are kept in `C:\ProgramData\MinimalAD` by default; add `--purge-data` to delete them too.
 
 ---
 
-## 项目结构
+## Important Technical Notice: Windows Security Center (WSC) and Microsoft Defender Disabled Mode
+
+Based on a review of Microsoft's official documentation and testing on Windows 11 Pro Build 26200, **an independent or open-source project cannot meet Microsoft's mandatory requirements for registering a third-party antivirus with WSC**:
+
+1. It must join the **Microsoft Virus Initiative (MVI)**, which includes annual certification by an independent lab, and sign an NDA to get write access to the private WSC Provider SDK.
+2. The registering service process must run as **Protected Process Light (`AM-PPL`)**.
+3. It must ship an **ELAM kernel driver** that is WHQL-signed by Microsoft and carries the Early Launch EKU (`1.3.6.1.4.1.311.61.4.1`) and an `MSELAMCERTINFOID` resource.
+
+MinimalAD therefore **never fakes WSC status or bypasses security mechanisms**, and does not force Microsoft Defender off. For the full findings, and for Microsoft's recommended and compliant way to speed things up with **Windows 11 Dev Drive + Defender Performance Mode**, see [docs/WSC_INTEGRATION_RESEARCH.md](docs/WSC_INTEGRATION_RESEARCH.md).
+
+---
+
+## Project Structure
 
 ```text
 MinimalAD/
-├── MinimalAD.sln                        # Visual Studio 2022/2026 完整解决方案
-├── Directory.Build.props                # 统一 net8.0-windows7.0 / win-x64 构建配置
-├── global.json                          # .NET 8 SDK 版本配置
-├── signatures/                          # 基础 ClamAV 兼容特征库 (.hsb/.hdb/.ndb/manifest.json)
+├── MinimalAD.sln                        # Full Visual Studio 2022/2026 solution
+├── Directory.Build.props                # Shared net8.0-windows7.0 / win-x64 build settings
+├── global.json                          # .NET 8 SDK version
+├── signatures/                          # Basic ClamAV-compatible signatures (.hsb/.hdb/.ndb/manifest.json)
 ├── src/
-│   ├── MinimalAD.Core/                  # 核心引擎、特征库解析与更新、扫描缓存、开发目录过滤、隔离区、只读 WSC 审计、原生性能采集器与环形缓冲区 (Performance/)
-│   ├── MinimalAD.Service/               # Windows Service 后台服务 (MinimalADService) + Named Pipe IPC
-│   ├── MinimalAD.UI/                    # WPF 图形界面 + 系统托盘图标 (NotifyIcon) + Windows 11 任务栏性能监控组件与 Fluent 详细面板 (Performance/) + 界面主题 (Themes/) + 中英文资源 (Localization/)
-│   └── MinimalAD.Installer/             # 安装程序 / 卸载程序 / WSC 审计 / EICAR 测试 / 性能与稳定性基准工具 (MinimalAD.Setup.exe)
+│   ├── MinimalAD.Core/                  # Engines, signature parsing and updates, scan cache, dev directory filtering, quarantine, read-only WSC audit, native performance collectors and ring buffers (Performance/)
+│   ├── MinimalAD.Service/               # Windows Service (MinimalADService) + Named Pipe IPC
+│   ├── MinimalAD.UI/                    # WPF UI + tray icon (NotifyIcon) + Windows 11 taskbar monitor and Fluent detail panel (Performance/) + UI themes (Themes/) + English and Chinese strings (Localization/)
+│   └── MinimalAD.Installer/             # Install / uninstall / WSC audit / EICAR test / performance and stability benchmarks (MinimalAD.Setup.exe)
 ├── installer/
-│   ├── Build-SingleExe.ps1              # 一键构建单文件 MinimalAD.exe（内置服务载荷）
-│   ├── Install-MinimalAD.ps1            # 一键构建与安装脚本（支持可选集成官方 ClamAV x64 ZIP）
-│   ├── Uninstall-MinimalAD.ps1          # 完整清理卸载与 Defender 复核脚本
-│   └── MinimalAD.wxs                    # WiX Toolset v4 MSI 安装包定义文件
+│   ├── Build-SingleExe.ps1              # Builds the single-file MinimalAD.exe with the embedded service payload
+│   ├── Install-MinimalAD.ps1            # Builds and installs (optionally with the official ClamAV x64 ZIP)
+│   ├── Uninstall-MinimalAD.ps1          # Full cleanup and Defender re-check
+│   └── MinimalAD.wxs                    # WiX Toolset v4 MSI definition
 ├── tests/
-│   └── MinimalAD.Tests/                 # xUnit 自动化单元与集成测试（含防病毒核心与性能监控测试）
+│   └── MinimalAD.Tests/                 # xUnit unit and integration tests (antivirus core and performance monitor)
 └── docs/
-    ├── WSC_INTEGRATION_RESEARCH.md      # 微软 WSC / MVI / ELAM / AM-PPL 官方机制与技术阻碍报告
-    ├── ACCEPTANCE_TEST_REPORT.md        # 防病毒核心验收测试与 CPU/内存/磁盘对比报告
-    └── PERFORMANCE_MONITOR_TEST_REPORT.md # Taskbar Performance Monitor 性能测试与 30 分钟长稳验证报告
+    ├── WSC_INTEGRATION_RESEARCH.md      # Microsoft WSC / MVI / ELAM / AM-PPL requirements and technical blockers
+    ├── ACCEPTANCE_TEST_REPORT.md        # Antivirus acceptance tests with CPU/memory/disk comparison
+    └── PERFORMANCE_MONITOR_TEST_REPORT.md # Taskbar Performance Monitor tests and 30-minute stability report
 ```
+
+The documents in `docs/` are currently available in Chinese only.
 
 ---
 
-## 从源码构建与测试
+## Build and Test from Source
 
-前置环境：Windows 11 x64 + .NET 8 SDK（或 Visual Studio 2022 17.8+）。
+Prerequisites: Windows 11 x64 + .NET 8 SDK (or Visual Studio 2022 17.8+).
 
 ```powershell
-# 1. 一键生成单文件 MinimalAD.exe（内置 Windows Service 载荷，首次双击自动 UAC 提权安装并注册服务）
+# 1. Build the single-file MinimalAD.exe (embeds the Windows Service; the first launch requests UAC, then installs and registers the service)
 .\installer\Build-SingleExe.ps1
-# 生成路径：dist\MinimalAD.exe（约 1.9 MB）
+# Output: dist\MinimalAD.exe (about 1.9 MB)
 
-# 2. 构建完整解决方案与单元测试
+# 2. Build the full solution and run the tests
 dotnet build MinimalAD.sln -c Release
 dotnet test tests\MinimalAD.Tests\MinimalAD.Tests.csproj -c Release
 
-# 3. 命令行参数（dist\MinimalAD.exe）
-.\dist\MinimalAD.exe                     # 首次运行自动安装并注册 MinimalADService，随后打开 WPF 主界面与托盘
-.\dist\MinimalAD.exe --minimized         # 静默最小化到系统托盘
-.\dist\MinimalAD.exe --no-auto-install   # 跳过首次自动服务安装，以独立模式打开
-.\dist\MinimalAD.exe --install-service-only   # 安装或更新程序与后台服务后退出（须在管理员终端中运行）
-.\dist\MinimalAD.exe --uninstall         # 完整卸载服务、开机启动项与程序文件（自动申请 UAC 提权）
-.\dist\MinimalAD.exe --uninstall --purge-data   # 卸载并删除配置、特征库和隔离区
+# 3. Command-line options (dist\MinimalAD.exe)
+.\dist\MinimalAD.exe                     # First run installs and registers MinimalADService, then opens the main window and tray icon
+.\dist\MinimalAD.exe --minimized         # Start minimized to the system tray
+.\dist\MinimalAD.exe --no-auto-install   # Skip the automatic service install and open in standalone mode
+.\dist\MinimalAD.exe --install-service-only   # Install or update the app and service, then exit (run from an administrator terminal)
+.\dist\MinimalAD.exe --uninstall         # Remove the service, startup entry and program files (requests UAC)
+.\dist\MinimalAD.exe --uninstall --purge-data   # Uninstall and delete settings, signatures and quarantined files
 
-# 4. 运行自检与基准
+# 4. Self-checks and benchmarks
 .\dist\setup\MinimalAD.Setup.exe audit
 .\dist\setup\MinimalAD.Setup.exe eicar-test
 .\dist\setup\MinimalAD.Setup.exe benchmark
-.\dist\setup\MinimalAD.Setup.exe perf-benchmark --seconds 60   # 性能监控模块 CPU/内存/句柄/真实指标基准测试
+.\dist\setup\MinimalAD.Setup.exe perf-benchmark --seconds 60   # CPU/memory/handle/live-metric benchmark of the performance monitor
 ```
 
 ---
 
-## Taskbar Performance Monitor（Windows 11 任务栏实时性能监控）
+## Taskbar Performance Monitor
 
-- **原生零注入任务栏集成**：使用原生 Win32 分层窗口 (`UpdateLayeredWindow` + DIB Section) 嵌入 `Shell_TrayWnd` 托盘左侧区域，不修改 Explorer 进程、不使用 DLL 注入；如系统环境受限，自动无缝回退至任务栏停靠浮动窗口 (`FloatingDocked`) 或系统托盘模式 (`TrayOnly`)。
-- **7 类真实系统指标（默认仅显示 CPU / RAM / DEF）**：
-  - `CPU`：总使用率（`GetSystemTimes`）、实时睿频频率（`CallNtPowerInformation` + PDH）、温度（低频 ACPI 传感器，不可获取时显示 `N/A`）及详细面板各核心使用率（`NtQuerySystemInformation`）。
-  - `RAM`：使用率、已用/总容量（`GlobalMemoryStatusEx`）。
-  - `GPU`：使用率、显存占用（Windows GPU PDH 计数器 + DXGI，按需加载）及温度（可选 `nvml.dll` 动态加载，无依赖且无需管理员权限）。
-  - `SSD`：实时读/写速度（PDH `PhysicalDisk`）及温度（NVMe/SATA IOCTL 低频采样，不可获取时显示 `N/A`）。
-  - `NET`：实时下载/上传速度（`GetIfTable2` 64 位物理网卡计数器）。
-  - `DEF`：独立监控 `MsMpEng.exe`（通过 `NtQuerySystemInformation` 无需管理员即可穿透 AM-PPL 读取 CPU、内存、磁盘 I/O）、24 小时平均/峰值 CPU、运行模式（Active/Passive/Disabled/Unknown）、实时保护状态与高占用告警日志（自动关联 Visual Studio / MSBuild / dotnet / NuGet）。
-  - `AV`：MinimalAD 自身（UI + Windows Service）CPU 与内存占用。
-- **三种显示模式与自定义配置**：支持 `Compact`（紧凑数字）、`Standard`（名称+数值+进度条）、`Graph`（名称+数值+微型实时曲线）；支持拖动调整指标顺序、自定义颜色/字体/间距、刷新频率（`500ms` / `1000ms` / `2000ms` / `5000ms`）、历史保留（`1h`–`24h`）、CSV 历史导出与恢复默认设置。详细实测数据请见 [docs/PERFORMANCE_MONITOR_TEST_REPORT.md](docs/PERFORMANCE_MONITOR_TEST_REPORT.md)。
+- **Native taskbar integration with zero injection**: a native Win32 layered window (`UpdateLayeredWindow` + DIB Section) is embedded to the left of the tray area in `Shell_TrayWnd`, without modifying the Explorer process or injecting DLLs. If the system does not allow this, it automatically falls back to a floating window docked to the taskbar (`FloatingDocked`) or to tray mode (`TrayOnly`).
+- **Seven types of real system metrics (only CPU / RAM / DEF shown by default)**:
+  - `CPU`: total usage (`GetSystemTimes`), live boost frequency (`CallNtPowerInformation` + PDH), temperature (low-frequency ACPI sensor, `N/A` when unavailable), and per-core usage in the detail panel (`NtQuerySystemInformation`).
+  - `RAM`: usage and used/total capacity (`GlobalMemoryStatusEx`).
+  - `GPU`: usage and video memory (Windows GPU PDH counters + DXGI, loaded on demand), and temperature (optional `nvml.dll` loaded dynamically; no dependency and no administrator rights needed).
+  - `SSD`: live read/write speed (PDH `PhysicalDisk`) and temperature (low-frequency NVMe/SATA IOCTL sampling, `N/A` when unavailable).
+  - `NET`: live download/upload speed (`GetIfTable2` 64-bit physical adapter counters).
+  - `DEF`: dedicated monitoring of `MsMpEng.exe` (CPU, memory and disk I/O read through `NtQuerySystemInformation`, which works on AM-PPL processes without administrator rights), 24-hour average/peak CPU, running mode (Active/Passive/Disabled/Unknown), real-time protection status, and a high-usage alert log (correlated with Visual Studio / MSBuild / dotnet / NuGet).
+  - `AV`: CPU and memory used by MinimalAD itself (UI + Windows Service).
+- **Three display modes and customization**: `Compact` (numbers only), `Standard` (name + value + progress bar) and `Graph` (name + value + mini live chart). You can drag to reorder metrics, customize colors, font and spacing, set the refresh interval (`500ms` / `1000ms` / `2000ms` / `5000ms`) and history retention (`1h`–`24h`), export history to CSV, and restore the defaults. For measured results, see [docs/PERFORMANCE_MONITOR_TEST_REPORT.md](docs/PERFORMANCE_MONITOR_TEST_REPORT.md).
 
-### 可选：使用 WiX v4 构建 `.msi` 安装包
+### Optional: Build an `.msi` Installer with WiX v4
 
 ```powershell
 wix build installer\MinimalAD.wxs -arch x64 -d ServiceDir=dist\service -d UiDir=dist\ui -o dist\MinimalAD-1.0.0-x64.msi
