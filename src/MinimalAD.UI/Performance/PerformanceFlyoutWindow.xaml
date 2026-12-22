@@ -252,16 +252,21 @@
                     <!-- 6. Top 10 Processes (CPU / RAM / Disk I/O) -->
                     <Border Style="{StaticResource FlyCardStyle}" Margin="0">
                         <StackPanel>
-                            <DockPanel LastChildFill="False" Margin="0,0,0,6">
-                                <TextBlock Text="{DynamicResource PerfTopProcsTitle}" Foreground="{DynamicResource FlyText}" VerticalAlignment="Center"/>
-                                <Border DockPanel.Dock="Right" Background="{DynamicResource FlyPillBg}" CornerRadius="6" Padding="2">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Button x:Name="ProcCpuTabBtn" Content="CPU" Style="{StaticResource SegBtn}" Click="OnProcTabClick" Tag="Cpu"/>
-                                        <Button x:Name="ProcRamTabBtn" Content="RAM" Style="{StaticResource SegBtn}" Click="OnProcTabClick" Tag="Ram"/>
-                                        <Button x:Name="ProcDiskTabBtn" Content="Disk I/O" Style="{StaticResource SegBtn}" Click="OnProcTabClick" Tag="Disk"/>
-                                    </StackPanel>
-                                </Border>
-                            </DockPanel>
+                            <!-- Sort buttons double as column headers: keep these widths equal to the row template's.
+                                 The negative right margins cancel the button padding so labels line up with the values. -->
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="52"/>
+                                    <ColumnDefinition Width="76"/>
+                                    <ColumnDefinition Width="80"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource PerfTopProcsTitle}" Foreground="{DynamicResource FlyText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <Border Grid.Column="1" Grid.ColumnSpan="3" Margin="18,0,-8,0" Background="{DynamicResource FlyPillBg}" CornerRadius="6"/>
+                                <Button Grid.Column="1" x:Name="ProcCpuTabBtn" Content="CPU" HorizontalAlignment="Right" Margin="0,2,-6,2" Style="{StaticResource SegBtn}" Click="OnProcTabClick" Tag="Cpu"/>
+                                <Button Grid.Column="2" x:Name="ProcRamTabBtn" Content="RAM" HorizontalAlignment="Right" Margin="0,2,-6,2" Style="{StaticResource SegBtn}" Click="OnProcTabClick" Tag="Ram"/>
+                                <Button Grid.Column="3" x:Name="ProcDiskTabBtn" Content="Disk I/O" HorizontalAlignment="Right" Margin="0,2,-6,2" Style="{StaticResource SegBtn}" Click="OnProcTabClick" Tag="Disk"/>
+                            </Grid>
 
                             <ItemsControl x:Name="TopProcessesList">
                                 <ItemsControl.ItemTemplate>
