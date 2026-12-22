@@ -12,7 +12,6 @@
         <Style TargetType="TabItem">
             <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
@@ -55,7 +54,6 @@
         <Style TargetType="DataGridColumnHeader">
             <Setter Property="Background" Value="{DynamicResource GridHeaderBg}"/>
             <Setter Property="Foreground" Value="{DynamicResource GridHeaderFg}"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="8,4"/>
             <Setter Property="BorderThickness" Value="0"/>
         </Style>
@@ -88,7 +86,6 @@
             <Setter Property="MinHeight" Value="32"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Foreground" Value="{DynamicResource SecondaryButtonFg}"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="ItemContainerStyle">
                 <Setter.Value>
@@ -359,14 +356,14 @@
                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Margin="56,0,8,0">
-                    <TextBlock Text="MinimalAD" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                    <TextBlock Text="MinimalAD" FontSize="20" Foreground="{DynamicResource TextPrimary}"/>
                     <TextBlock x:Name="HeaderSubtitleText" TextWrapping="Wrap"
                                Text="{DynamicResource HeaderSubtitle}"
                                FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Border x:Name="ServiceBadge" VerticalAlignment="Center" Background="{DynamicResource BadgeInfoBg}" CornerRadius="12" Padding="10,4" Margin="0,0,8,0">
-                        <TextBlock x:Name="ServiceBadgeText" Text="{DynamicResource ServiceChecking}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BadgeInfoFg}"/>
+                        <TextBlock x:Name="ServiceBadgeText" Text="{DynamicResource ServiceChecking}" FontSize="12" Foreground="{DynamicResource BadgeInfoFg}"/>
                     </Border>
                     <Button Content="{DynamicResource BtnRefresh}" Style="{StaticResource SecondaryButton}" Click="OnRefreshClick"/>
                     <ComboBox x:Name="ThemeCombo" Tag="Theme" Width="56" Margin="8,0,0,0"
@@ -408,9 +405,9 @@
                                     <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE945;" Foreground="{DynamicResource HeroIcon}"
                                                FontSize="19" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                     <TextBlock Text="{DynamicResource DefCardTitle}"
-                                               FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource HeroTitle}"/>
+                                               FontSize="18" Foreground="{DynamicResource HeroTitle}"/>
                                     <Border x:Name="DefenderOptBadge" DockPanel.Dock="Right" Background="{DynamicResource BadgeWarnBg}" CornerRadius="10" Padding="10,4">
-                                        <TextBlock x:Name="DefenderOptBadgeText" Text="{DynamicResource DefBadgeUnoptimized}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeWarnFg}"/>
+                                        <TextBlock x:Name="DefenderOptBadgeText" Text="{DynamicResource DefBadgeUnoptimized}" FontSize="11" Foreground="{DynamicResource BadgeWarnFg}"/>
                                     </Border>
                                 </DockPanel>
                                 <TextBlock Grid.Row="1" x:Name="DefenderOptStatusText"
@@ -450,7 +447,7 @@
                             <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0">
                                 <StackPanel>
                                     <TextBlock Text="{DynamicResource KpiRealTimeTitle}" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
-                                    <TextBlock x:Name="RtStatusText" Text="--" FontSize="17" FontWeight="SemiBold" Margin="0,6,0,8"/>
+                                    <TextBlock x:Name="RtStatusText" Text="--" FontSize="17" Margin="0,6,0,8"/>
                                     <Button x:Name="ToggleRtButton" Padding="10,5" Content="{DynamicResource BtnToggleRealTime}" Style="{StaticResource SecondaryButton}" Click="OnToggleRealTimeClick"/>
                                 </StackPanel>
                             </Border>
@@ -459,7 +456,7 @@
                                 <StackPanel>
                                     <TextBlock Text="{DynamicResource KpiResourceTitle}" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                                     <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,6,0,4">
-                                        <TextBlock x:Name="CpuRamText" Text="--" FontSize="17" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="CpuRamText" Text="--" FontSize="17"/>
                                     </Viewbox>
                                     <TextBlock x:Name="PrivateMemText" Text="--" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                                 </StackPanel>
@@ -468,7 +465,7 @@
                             <Border Style="{StaticResource CardStyle}" Margin="4,0,4,0">
                                 <StackPanel>
                                     <TextBlock Text="{DynamicResource KpiCacheTitle}" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
-                                    <TextBlock x:Name="CacheStatsText" Text="--" FontSize="17" FontWeight="SemiBold" Margin="0,6,0,4"/>
+                                    <TextBlock x:Name="CacheStatsText" Text="--" FontSize="17" Margin="0,6,0,4"/>
                                     <TextBlock x:Name="DevSkipText" Text="--" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                                 </StackPanel>
                             </Border>
@@ -476,7 +473,7 @@
                             <Border Style="{StaticResource CardStyle}" Margin="8,0,0,0">
                                 <StackPanel>
                                     <TextBlock Text="{DynamicResource KpiEngineTitle}" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
-                                    <TextBlock x:Name="SigVersionText" Text="--" FontSize="16" FontWeight="Bold" Margin="0,6,0,4"/>
+                                    <TextBlock x:Name="SigVersionText" Text="--" FontSize="16" Margin="0,6,0,4"/>
                                     <TextBlock x:Name="EngineNameText" Text="--" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </Border>
@@ -496,7 +493,7 @@
                         <!-- Recent Events -->
                         <Border Grid.Row="3" MinHeight="148" Style="{StaticResource CardStyle}">
                             <DockPanel>
-                                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource RecentEventsHeader}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource RecentEventsHeader}" FontSize="14" Margin="0,0,0,8"/>
                                 <Grid>
                                     <DataGrid x:Name="RecentEventsGrid" MaxHeight="{Binding ActualHeight, ElementName=MainTabControl}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
                                         <DataGrid.Columns>
@@ -562,7 +559,7 @@
                     <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,6,0">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-                                <TextBlock Text="{DynamicResource TrustedDevTitle}" FontSize="14" FontWeight="SemiBold"/>
+                                <TextBlock Text="{DynamicResource TrustedDevTitle}" FontSize="14"/>
                                 <TextBlock Text="{DynamicResource TrustedDevDesc}"
                                            FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,8"/>
                                 <DockPanel Margin="0,0,0,8">
@@ -583,7 +580,7 @@
                     <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="6,0,0,0">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-                                <TextBlock Text="{DynamicResource MonitoredDirsTitle}" FontSize="14" FontWeight="SemiBold"/>
+                                <TextBlock Text="{DynamicResource MonitoredDirsTitle}" FontSize="14"/>
                                 <TextBlock Text="{DynamicResource MonitoredDirsDesc}"
                                            FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,8"/>
                                 <StackPanel Orientation="Horizontal">
@@ -602,7 +599,7 @@
                 <Border Style="{StaticResource CardStyle}" Margin="0,10,0,0">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                            <TextBlock Text="{DynamicResource EngineConfigTitle}" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="{DynamicResource EngineConfigTitle}" FontSize="14"/>
                             <TextBlock Text="{DynamicResource EngineConfigDesc}"
                                        FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,10"/>
                             <Grid Margin="0,0,0,10">
@@ -658,22 +655,22 @@
                         <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10">
                             <StackPanel>
                                 <DockPanel LastChildFill="False" Margin="0,0,0,8">
-                                    <TextBlock Text="{DynamicResource WscTitle}" FontSize="14" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{DynamicResource WscTitle}" FontSize="14"/>
                                     <Button DockPanel.Dock="Right" Content="{DynamicResource BtnReinspectWsc}" Style="{StaticResource PrimaryButton}" Click="OnInspectWscClick"/>
                                 </DockPanel>
-                                <TextBlock x:Name="WscSummaryText" TextWrapping="Wrap" Foreground="{DynamicResource BadgeWarnFg}" Background="{DynamicResource BadgeWarnBg}" Padding="10" FontWeight="Medium"/>
+                                <TextBlock x:Name="WscSummaryText" TextWrapping="Wrap" Foreground="{DynamicResource BadgeWarnFg}" Background="{DynamicResource BadgeWarnBg}" Padding="10"/>
                                 <UniformGrid Columns="3" Margin="0,10,0,0">
                                     <StackPanel Margin="0,0,8,0">
                                         <TextBlock Text="{DynamicResource WscHealthLabel}" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
-                                        <TextBlock x:Name="WscHealthText" Text="--" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                        <TextBlock x:Name="WscHealthText" Text="--" Margin="0,2,0,0"/>
                                     </StackPanel>
                                     <StackPanel Margin="0,0,8,0">
                                         <TextBlock Text="{DynamicResource WscDefenderModeLabel}" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
-                                        <TextBlock x:Name="DefenderModeText" Text="--" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                        <TextBlock x:Name="DefenderModeText" Text="--" Margin="0,2,0,0"/>
                                     </StackPanel>
                                     <StackPanel>
                                         <TextBlock Text="{DynamicResource WscPplLabel}" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
-                                        <TextBlock x:Name="PplStatusText" Text="--" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                        <TextBlock x:Name="PplStatusText" Text="--" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </UniformGrid>
                             </StackPanel>
@@ -681,7 +678,7 @@
 
                         <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10">
                             <StackPanel>
-                                <TextBlock Text="{DynamicResource WscProvidersTitle}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                <TextBlock Text="{DynamicResource WscProvidersTitle}" FontSize="13" Margin="0,0,0,6"/>
                                 <DataGrid x:Name="WscProvidersGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="160">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn x:Name="ColWscProvider" Binding="{Binding DisplayName}" Width="200"/>
@@ -696,7 +693,7 @@
 
                         <Border Style="{StaticResource CardStyle}">
                             <StackPanel>
-                                <TextBlock Text="{DynamicResource WscBlockersTitle}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                <TextBlock Text="{DynamicResource WscBlockersTitle}" FontSize="13" Margin="0,0,0,6"/>
                                 <DataGrid x:Name="WscBlockersGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn x:Name="ColBlkReq" Binding="{Binding Requirement}" Width="220"/>
@@ -718,11 +715,11 @@
                         <!-- General & Placement Card -->
                         <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10">
                             <StackPanel>
-                                <TextBlock Text="{DynamicResource PerfSetTitle}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock Text="{DynamicResource PerfSetTitle}" FontSize="14" Foreground="{DynamicResource TextPrimary}"/>
                                 <TextBlock Text="{DynamicResource PerfSetDesc}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,10"/>
 
                                 <WrapPanel Margin="0,0,0,10">
-                                    <CheckBox x:Name="PerfEnabledCheck" Content="{DynamicResource PerfSetEnable}" FontWeight="SemiBold" Margin="0,0,18,6"/>
+                                    <CheckBox x:Name="PerfEnabledCheck" Content="{DynamicResource PerfSetEnable}" Margin="0,0,18,6"/>
                                     <CheckBox x:Name="PerfAutoStartCheck" Content="{DynamicResource PerfSetAutoStart}" Margin="0,0,18,6"/>
                                     <CheckBox x:Name="PerfMultiMonCheck" Content="{DynamicResource PerfSetMultiMon}" Margin="0,0,18,6"/>
                                 </WrapPanel>
@@ -772,7 +769,7 @@
                             <Border Grid.Column="0" Style="{StaticResource CardStyle}">
                                 <DockPanel>
                                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                                        <TextBlock Text="{DynamicResource PerfSetMetricsTitle}" FontSize="13" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{DynamicResource PerfSetMetricsTitle}" FontSize="13"/>
                                         <TextBlock Text="{DynamicResource PerfSetMetricsHint}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,6"/>
                                         <StackPanel Orientation="Horizontal">
                                             <Button Content="{DynamicResource PerfBtnMoveUp}" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" Padding="10,4" Click="OnPerfMoveUpClick"/>
@@ -791,7 +788,7 @@
                                                 <StackPanel Orientation="Horizontal" Margin="2,3">
                                                     <TextBlock Text="⋮⋮" Foreground="{DynamicResource TextMuted}" Margin="0,0,8,0" VerticalAlignment="Center" Cursor="SizeAll"/>
                                                     <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                                    <TextBlock Text="{Binding Code}" FontWeight="Bold" Width="42" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Code}" Width="42" VerticalAlignment="Center"/>
                                                     <TextBlock Text="{Binding Description}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
                                                 </StackPanel>
                                             </DataTemplate>
@@ -803,7 +800,7 @@
                             <!-- Right: Typography, Spacing & Threshold Colors -->
                             <Border Grid.Column="2" Style="{StaticResource CardStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="{DynamicResource PerfSetStyleTitle}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                    <TextBlock Text="{DynamicResource PerfSetStyleTitle}" FontSize="13" Margin="0,0,0,8"/>
 
                                     <Grid Margin="0,0,0,10">
                                         <Grid.ColumnDefinitions>
@@ -861,7 +858,7 @@
                         <!-- Defender High-CPU Alert & Spike Log Card -->
                         <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10">
                             <StackPanel>
-                                <TextBlock Text="{DynamicResource PerfSetDefAlertTitle}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <TextBlock Text="{DynamicResource PerfSetDefAlertTitle}" FontSize="13" Margin="0,0,0,8"/>
                                 <WrapPanel Margin="0,0,0,8">
                                     <CheckBox x:Name="PerfDefAlertEnableCheck" Content="{DynamicResource PerfSetDefAlertEnable}" VerticalAlignment="Center" Margin="0,0,16,4"/>
                                     <TextBlock Text="{DynamicResource PerfSetDefThresholdLabel}" VerticalAlignment="Center" Margin="0,0,6,4"/>

@@ -1204,7 +1204,7 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
         _cachedLabelFont?.Dispose();
         _cachedValueFont?.Dispose();
         _cachedLabelFont = CreateSafeFont(family, labelPx, FontStyle.Regular);
-        _cachedValueFont = CreateSafeFont(family, valuePx, FontStyle.Bold);
+        _cachedValueFont = CreateSafeFont(family, valuePx, FontStyle.Regular);
         _cachedFontKey = key;
     }
 

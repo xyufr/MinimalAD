@@ -309,8 +309,7 @@ public sealed partial class PerformanceFlyoutWindow : Window
             var pct = new TextBlock
             {
                 Text = "0%",
-                FontSize = 11,
-                FontWeight = FontWeights.SemiBold
+                FontSize = 11
             };
             pct.SetResourceReference(TextBlock.ForegroundProperty, "FlyText");
             DockPanel.SetDock(pct, Dock.Right);

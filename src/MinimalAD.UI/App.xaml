@@ -13,7 +13,6 @@
                 <Setter Property="Background" Value="{DynamicResource AccentPrimary}"/>
                 <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
                 <Setter Property="Padding" Value="14,7"/>
-                <Setter Property="FontWeight" Value="SemiBold"/>
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="Template">
                     <Setter.Value>
