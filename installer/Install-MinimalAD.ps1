@@ -27,18 +27,25 @@ if (-not (Test-IsAdmin)) {
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $DistDir = Join-Path $RepoRoot "dist"
 
+# global.json is resolved from the current directory, so always run dotnet from the repo root.
+# Otherwise a newer SDK may be picked up and publish a huge self-contained exe.
+function Invoke-RepoDotnet {
+    Push-Location $RepoRoot
+    try { & dotnet @args } finally { Pop-Location }
+}
+
 if (-not $SkipBuild) {
     Write-Host "=== Publishing MinimalAD (.NET 8 win-x64 Release) ===" -ForegroundColor Cyan
     if (Test-Path $DistDir) { Remove-Item -Recurse -Force $DistDir }
     New-Item -ItemType Directory -Path $DistDir | Out-Null
 
-    dotnet publish "$RepoRoot\src\MinimalAD.Service\MinimalAD.Service.csproj" -c Release -r win-x64 --self-contained false -o "$DistDir\service"
+    Invoke-RepoDotnet publish "$RepoRoot\src\MinimalAD.Service\MinimalAD.Service.csproj" -c Release -r win-x64 --self-contained false -o "$DistDir\service"
     if ($LASTEXITCODE -ne 0) { throw "Failed to publish MinimalAD.Service" }
 
-    dotnet publish "$RepoRoot\src\MinimalAD.UI\MinimalAD.UI.csproj" -c Release -r win-x64 --self-contained false -o "$DistDir\ui"
+    Invoke-RepoDotnet publish "$RepoRoot\src\MinimalAD.UI\MinimalAD.UI.csproj" -c Release -r win-x64 --self-contained false -o "$DistDir\ui"
     if ($LASTEXITCODE -ne 0) { throw "Failed to publish MinimalAD.UI" }
 
-    dotnet publish "$RepoRoot\src\MinimalAD.Installer\MinimalAD.Installer.csproj" -c Release -r win-x64 --self-contained false -o "$DistDir\setup"
+    Invoke-RepoDotnet publish "$RepoRoot\src\MinimalAD.Installer\MinimalAD.Installer.csproj" -c Release -r win-x64 --self-contained false -o "$DistDir\setup"
     if ($LASTEXITCODE -ne 0) { throw "Failed to publish MinimalAD.Installer" }
 }
 

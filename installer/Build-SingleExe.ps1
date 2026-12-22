@@ -21,9 +21,16 @@ $PayloadZip = Join-Path $PayloadDir "service-payload.zip"
 $SingleExeOut = Join-Path $DistDir "standalone"
 $SetupOut = Join-Path $DistDir "setup"
 
+# global.json is resolved from the current directory, so always run dotnet from the repo root.
+# Otherwise a newer SDK may be picked up and publish a huge self-contained exe.
+function Invoke-RepoDotnet {
+    Push-Location $RepoRoot
+    try { & dotnet @args } finally { Pop-Location }
+}
+
 Write-Host "=== [1/4] Publishing MinimalAD.Service (win-x64 Release) ===" -ForegroundColor Cyan
 if (Test-Path $ServiceOut) { Remove-Item -Recurse -Force $ServiceOut }
-dotnet publish "$RepoRoot\src\MinimalAD.Service\MinimalAD.Service.csproj" -c Release -r win-x64 --self-contained false -o $ServiceOut --nologo
+Invoke-RepoDotnet publish "$RepoRoot\src\MinimalAD.Service\MinimalAD.Service.csproj" -c Release -r win-x64 --self-contained false -o $ServiceOut --nologo
 if ($LASTEXITCODE -ne 0) { throw "Failed to publish MinimalAD.Service" }
 
 Write-Host "=== [2/4] Packing embedded service-payload.zip ===" -ForegroundColor Cyan
@@ -46,12 +53,12 @@ $publishArgs = @(
     "-o", $SingleExeOut, "--nologo"
 )
 if ($SelfContained) { $publishArgs += "-p:EnableCompressionInSingleFile=true" }
-& dotnet @publishArgs
+Invoke-RepoDotnet @publishArgs
 if ($LASTEXITCODE -ne 0) { throw "Failed to publish single-file MinimalAD.exe" }
 
 Write-Host "=== [4/4] Publishing MinimalAD.Setup.exe (audit/benchmark/perf-benchmark) ===" -ForegroundColor Cyan
 if (Test-Path $SetupOut) { Remove-Item -Recurse -Force $SetupOut }
-dotnet publish "$RepoRoot\src\MinimalAD.Installer\MinimalAD.Installer.csproj" -c Release -r win-x64 --self-contained false -o $SetupOut --nologo
+Invoke-RepoDotnet publish "$RepoRoot\src\MinimalAD.Installer\MinimalAD.Installer.csproj" -c Release -r win-x64 --self-contained false -o $SetupOut --nologo
 if ($LASTEXITCODE -ne 0) { throw "Failed to publish MinimalAD.Installer" }
 
 $TargetExe = Join-Path $DistDir "MinimalAD.exe"
