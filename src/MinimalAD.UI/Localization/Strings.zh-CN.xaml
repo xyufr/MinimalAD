@@ -3,24 +3,24 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- Window & Header -->
     <sys:String x:Key="AppTitle">MinimalAD — Windows 11 轻量级开发者防病毒与 Defender 降载工具</sys:String>
-    <sys:String x:Key="HeaderSubtitle">极简、低开销 Windows 11 防病毒与 Defender CPU 降载工具 — 专为 Visual Studio / MSBuild / .NET 优化</sys:String>
+    <sys:String x:Key="HeaderSubtitle">轻量防病毒与开发环境优化</sys:String>
     <sys:String x:Key="LanguageLabel">语言:</sys:String>
     <sys:String x:Key="BtnRefresh">刷新状态</sys:String>
     <sys:String x:Key="ServiceChecking">正在检测服务...</sys:String>
     <sys:String x:Key="ServiceConnected">Windows 服务已连接</sys:String>
-    <sys:String x:Key="ServiceStandalone">本地独立模式 (未安装服务)</sys:String>
+    <sys:String x:Key="ServiceStandalone">独立模式（未安装服务）</sys:String>
     <sys:String x:Key="FooterReady">就绪 — 零广告、零插件、零 VPN、绝不伪造 WSC 状态。</sys:String>
 
     <!-- Tabs -->
-    <sys:String x:Key="TabOverview">总览与性能</sys:String>
+    <sys:String x:Key="TabOverview">总览</sys:String>
     <sys:String x:Key="TabManualScan">手动扫描</sys:String>
-    <sys:String x:Key="TabDevOpt">可信开发目录优化</sys:String>
-    <sys:String x:Key="TabEngineSig">防病毒引擎与特征库</sys:String>
+    <sys:String x:Key="TabDevOpt">开发优化</sys:String>
+    <sys:String x:Key="TabEngineSig">引擎与特征库</sys:String>
     <sys:String x:Key="TabQuarantine">隔离区</sys:String>
-    <sys:String x:Key="TabWsc">WSC 合规与 Defender 状态</sys:String>
+    <sys:String x:Key="TabWsc">安全中心审计</sys:String>
 
     <!-- Defender CPU Optimization Card -->
-    <sys:String x:Key="DefCardTitle">Microsoft Defender CPU 降载优化（Visual Studio / MSBuild / .NET 专用）</sys:String>
+    <sys:String x:Key="DefCardTitle">Microsoft Defender 扫描优化</sys:String>
     <sys:String x:Key="DefBadgeUnoptimized">未优化</sys:String>
     <sys:String x:Key="DefBadgeAdminNeeded">需管理员查询</sys:String>
     <sys:String x:Key="DefBadgeFullOptimized">已全面降载 (&lt;=5% + VS排除)</sys:String>
@@ -33,8 +33,8 @@
     <sys:String x:Key="DefStatusSummary">当前扫描 CPU 上限: {0}%（{1}） | 低 CPU 优先级: {2} | VS/编译进程排除: {3}/{4} | 目录排除数: {5}</sys:String>
     <sys:String x:Key="StateOn">已开启</sys:String>
     <sys:String x:Key="StateOff">未开启</sys:String>
-    <sys:String x:Key="BtnOneClickDefOpt">一键降载：限制 Defender CPU &lt;= 5% + 排除 VS 编译实时 I/O</sys:String>
-    <sys:String x:Key="BtnCpuOnlyLimit">仅限制扫描 CPU &lt;= 5%</sys:String>
+    <sys:String x:Key="BtnOneClickDefOpt">限制 CPU 至 5% 并添加开发排除项</sys:String>
+    <sys:String x:Key="BtnCpuOnlyLimit">仅限制扫描 CPU 至 5%</sys:String>
     <sys:String x:Key="BtnRestoreDef">恢复 Defender 默认设置</sys:String>
     <sys:String x:Key="StatusApplyingDefFull">正在申请管理员权限以设置 Defender CPU &lt;= 5% 并添加 Visual Studio / MSBuild / 开发目录官方排除项...</sys:String>
     <sys:String x:Key="StatusApplyingDefCpuOnly">正在申请管理员权限以将 Defender 扫描 CPU 上限设置为 5%...</sys:String>
@@ -51,7 +51,7 @@
     <sys:String x:Key="KpiRunning">运行中</sys:String>
     <sys:String x:Key="KpiPaused">已暂停</sys:String>
     <sys:String x:Key="BtnToggleRealTime">切换实时保护</sys:String>
-    <sys:String x:Key="KpiResourceTitle">服务资源占用 (目标 CPU &lt; 0.1%)</sys:String>
+    <sys:String x:Key="KpiResourceTitle">服务资源占用</sys:String>
     <sys:String x:Key="KpiPrivateMemFmt">私有内存: {0:0.0} MB | 监控目录: {1}</sys:String>
     <sys:String x:Key="KpiCacheTitle">未变化文件缓存 (防重复扫描)</sys:String>
     <sys:String x:Key="KpiCacheFmt">{0} 条 ({1:0.0}% 命中)</sys:String>
@@ -65,6 +65,7 @@
     <sys:String x:Key="BtnQuickDownloads">快速扫描 Downloads</sys:String>
     <sys:String x:Key="BtnUpdateSig">更新特征库</sys:String>
     <sys:String x:Key="BtnClearCache">清空扫描缓存</sys:String>
+    <sys:String x:Key="NoRecentEvents">暂无近期事件</sys:String>
     <sys:String x:Key="RecentEventsHeader">最近扫描与拦截事件</sys:String>
     <sys:String x:Key="ColVerdict">结果</sys:String>
     <sys:String x:Key="ColThreat">威胁名称</sys:String>

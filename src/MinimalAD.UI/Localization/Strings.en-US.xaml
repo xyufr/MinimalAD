@@ -3,24 +3,24 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- Window & Header -->
     <sys:String x:Key="AppTitle">MinimalAD — Lightweight Antivirus &amp; Defender CPU Optimizer</sys:String>
-    <sys:String x:Key="HeaderSubtitle">Minimal, low-overhead Windows 11 antivirus &amp; Defender CPU optimizer for Visual Studio / MSBuild / .NET</sys:String>
+    <sys:String x:Key="HeaderSubtitle">Antivirus and developer tools</sys:String>
     <sys:String x:Key="LanguageLabel">Language:</sys:String>
     <sys:String x:Key="BtnRefresh">Refresh</sys:String>
     <sys:String x:Key="ServiceChecking">Checking service...</sys:String>
     <sys:String x:Key="ServiceConnected">Windows Service Connected</sys:String>
-    <sys:String x:Key="ServiceStandalone">Standalone Mode (Service Not Installed)</sys:String>
+    <sys:String x:Key="ServiceStandalone">Standalone · Service not installed</sys:String>
     <sys:String x:Key="FooterReady">Ready — Zero ads, zero browser plugins, zero VPN, and no WSC spoofing.</sys:String>
 
     <!-- Tabs -->
-    <sys:String x:Key="TabOverview">Overview &amp; Performance</sys:String>
-    <sys:String x:Key="TabManualScan">Manual Scan</sys:String>
-    <sys:String x:Key="TabDevOpt">Dev Optimization</sys:String>
-    <sys:String x:Key="TabEngineSig">Engine &amp; Signatures</sys:String>
+    <sys:String x:Key="TabOverview">Overview</sys:String>
+    <sys:String x:Key="TabManualScan">Scan</sys:String>
+    <sys:String x:Key="TabDevOpt">Dev tools</sys:String>
+    <sys:String x:Key="TabEngineSig">Engine &amp; signatures</sys:String>
     <sys:String x:Key="TabQuarantine">Quarantine</sys:String>
-    <sys:String x:Key="TabWsc">WSC &amp; Defender Audit</sys:String>
+    <sys:String x:Key="TabWsc">WSC audit</sys:String>
 
     <!-- Defender CPU Optimization Card -->
-    <sys:String x:Key="DefCardTitle">Microsoft Defender CPU Optimizer (For Visual Studio / MSBuild / .NET)</sys:String>
+    <sys:String x:Key="DefCardTitle">Microsoft Defender scan settings</sys:String>
     <sys:String x:Key="DefBadgeUnoptimized">Not Optimized</sys:String>
     <sys:String x:Key="DefBadgeAdminNeeded">Admin Query Needed</sys:String>
     <sys:String x:Key="DefBadgeFullOptimized">Optimized (&lt;=5% + VS Excluded)</sys:String>
@@ -33,9 +33,9 @@
     <sys:String x:Key="DefStatusSummary">Scan CPU Cap: {0}% ({1}) | Low CPU Priority: {2} | VS/Build Process Exclusions: {3}/{4} | Excluded Paths: {5}</sys:String>
     <sys:String x:Key="StateOn">On</sys:String>
     <sys:String x:Key="StateOff">Off</sys:String>
-    <sys:String x:Key="BtnOneClickDefOpt">One-Click Optimize: Cap Defender CPU &lt;= 5% + Exclude VS Build I/O</sys:String>
-    <sys:String x:Key="BtnCpuOnlyLimit">Cap Scan CPU &lt;= 5% Only</sys:String>
-    <sys:String x:Key="BtnRestoreDef">Restore Defender Defaults</sys:String>
+    <sys:String x:Key="BtnOneClickDefOpt">Set 5% CPU cap + add dev exclusions</sys:String>
+    <sys:String x:Key="BtnCpuOnlyLimit">Set 5% CPU cap only</sys:String>
+    <sys:String x:Key="BtnRestoreDef">Restore Defender defaults</sys:String>
     <sys:String x:Key="StatusApplyingDefFull">Requesting Administrator permission (UAC) to set Defender CPU &lt;= 5% and add official Visual Studio / MSBuild / Dev exclusions...</sys:String>
     <sys:String x:Key="StatusApplyingDefCpuOnly">Requesting Administrator permission (UAC) to cap Defender scan CPU to 5%...</sys:String>
     <sys:String x:Key="StatusRestoringDef">Restoring Microsoft Defender default CPU settings and removing dev exclusions...</sys:String>
@@ -51,7 +51,7 @@
     <sys:String x:Key="KpiRunning">Running</sys:String>
     <sys:String x:Key="KpiPaused">Paused</sys:String>
     <sys:String x:Key="BtnToggleRealTime">Toggle Real-Time</sys:String>
-    <sys:String x:Key="KpiResourceTitle">Service Usage (Target CPU &lt; 0.1%)</sys:String>
+    <sys:String x:Key="KpiResourceTitle">Service usage</sys:String>
     <sys:String x:Key="KpiPrivateMemFmt">Private RAM: {0:0.0} MB | Watched Dirs: {1}</sys:String>
     <sys:String x:Key="KpiCacheTitle">Unchanged File Cache</sys:String>
     <sys:String x:Key="KpiCacheFmt">{0} items ({1:0.0}% hit)</sys:String>
@@ -65,6 +65,7 @@
     <sys:String x:Key="BtnQuickDownloads">Quick Scan Downloads</sys:String>
     <sys:String x:Key="BtnUpdateSig">Update Signatures</sys:String>
     <sys:String x:Key="BtnClearCache">Clear Scan Cache</sys:String>
+    <sys:String x:Key="NoRecentEvents">No recent events</sys:String>
     <sys:String x:Key="RecentEventsHeader">Recent Scan &amp; Detection Events</sys:String>
     <sys:String x:Key="ColVerdict">Verdict</sys:String>
     <sys:String x:Key="ColThreat">Threat Name</sys:String>
@@ -165,7 +166,7 @@
     <sys:String x:Key="RefreshFailedFmt">Refresh failed: {0}</sys:String>
 
     <!-- Taskbar Performance Monitor -->
-    <sys:String x:Key="TabPerfMonitor">Performance Monitor</sys:String>
+    <sys:String x:Key="TabPerfMonitor">Performance</sys:String>
     <sys:String x:Key="PerfFlyoutTitle">System Performance Monitor</sys:String>
     <sys:String x:Key="PerfFlyoutPinTip">Pin panel open</sys:String>
     <sys:String x:Key="PerfPerCoreTitle">CPU Per-Core Utilization</sys:String>
