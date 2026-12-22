@@ -5,6 +5,7 @@ using MinimalAD.Core.Performance;
 using MinimalAD.UI.Localization;
 using MinimalAD.UI.Performance;
 using MinimalAD.UI.Services;
+using MinimalAD.UI.Themes;
 
 namespace MinimalAD.UI;
 
@@ -24,6 +25,7 @@ public partial class App : System.Windows.Application
         // Apply saved language (defaults to English "en-US")
         var initialConfig = new ConfigStore().Load();
         LocalizationManager.ApplyLanguage(initialConfig.Language);
+        ThemeManager.ApplyTheme(ThemeManager.LoadSavedTheme());
 
         // Run before single-instance mutex so elevated helper (--install-service-only / --uninstall / --check-service)
         // never collides with the parent GUI instance.

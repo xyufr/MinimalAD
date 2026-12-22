@@ -5,6 +5,10 @@
     <sys:String x:Key="AppTitle">MinimalAD — Windows 11 轻量级开发者防病毒与 Defender 降载工具</sys:String>
     <sys:String x:Key="HeaderSubtitle">轻量防病毒与开发环境优化</sys:String>
     <sys:String x:Key="LanguageLabel">语言:</sys:String>
+    <sys:String x:Key="ThemeLabel">主题</sys:String>
+    <sys:String x:Key="ThemeLight">浅色</sys:String>
+    <sys:String x:Key="ThemeSunny">暖阳</sys:String>
+    <sys:String x:Key="ThemeDark">深色</sys:String>
     <sys:String x:Key="BtnRefresh">刷新状态</sys:String>
     <sys:String x:Key="ServiceChecking">正在检测服务...</sys:String>
     <sys:String x:Key="ServiceConnected">Windows 服务已连接</sys:String>

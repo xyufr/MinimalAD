@@ -242,7 +242,7 @@ public sealed class TaskbarMonitorHost : IDisposable
     private void EnsureFlyoutCreated()
     {
         if (_flyout is not null) return;
-        _flyout = new PerformanceFlyoutWindow(_monitorService, _themeDetector);
+        _flyout = new PerformanceFlyoutWindow(_monitorService);
         _flyout.OpenSettingsRequested += () => _uiDispatcher.BeginInvoke(_onOpenSettings);
     }
 

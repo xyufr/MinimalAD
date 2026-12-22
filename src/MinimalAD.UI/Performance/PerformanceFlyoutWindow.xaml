@@ -18,14 +18,6 @@
         Height="680"
         MaxHeight="760">
     <Window.Resources>
-        <SolidColorBrush x:Key="FlyBg" Color="#F8FAFC"/>
-        <SolidColorBrush x:Key="FlyCard" Color="#FFFFFF"/>
-        <SolidColorBrush x:Key="FlyBorder" Color="#E2E8F0"/>
-        <SolidColorBrush x:Key="FlyText" Color="#0F172A"/>
-        <SolidColorBrush x:Key="FlySubText" Color="#475569"/>
-        <SolidColorBrush x:Key="FlyPillBg" Color="#E2E8F0"/>
-        <SolidColorBrush x:Key="FlyTrack" Color="#E2E8F0"/>
-
         <ControlTemplate x:Key="ScrollPage" TargetType="RepeatButton">
             <Border Background="Transparent"/>
         </ControlTemplate>
@@ -43,7 +35,7 @@
                 <Trigger Property="IsDragging" Value="True">
                     <Setter TargetName="Grip" Property="Width" Value="7"/>
                     <Setter TargetName="Grip" Property="Opacity" Value="1"/>
-                    <Setter TargetName="Grip" Property="Background" Value="{DynamicResource AccentBlue}"/>
+                    <Setter TargetName="Grip" Property="Background" Value="{DynamicResource AccentPrimary}"/>
                 </Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -238,8 +230,8 @@
                         <StackPanel>
                             <DockPanel LastChildFill="False" Margin="0,0,0,4">
                                 <TextBlock Text="Microsoft Defender (MsMpEng.exe)" FontWeight="Bold" Foreground="{DynamicResource FlyText}"/>
-                                <Border x:Name="DefModeBadge" DockPanel.Dock="Right" CornerRadius="8" Padding="7,2" Background="#DCFCE7">
-                                    <TextBlock x:Name="DefModeBadgeText" FontSize="11" Text="Unknown" FontWeight="Bold" Foreground="#166534"/>
+                                <Border x:Name="DefModeBadge" DockPanel.Dock="Right" CornerRadius="8" Padding="7,2" Background="{DynamicResource BadgeNeutralBg}">
+                                    <TextBlock x:Name="DefModeBadgeText" FontSize="11" Text="Unknown" FontWeight="Bold" Foreground="{DynamicResource BadgeNeutralFg}"/>
                                 </Border>
                             </DockPanel>
                             <TextBlock x:Name="DefLiveStatsText" TextWrapping="Wrap" Text="--" Foreground="{DynamicResource FlyText}" Margin="0,0,0,2"/>

@@ -301,6 +301,22 @@ public sealed class MinimalAdCoreTests : IDisposable
     }
 
     [Fact]
+    public void Themes_LightSunnyAndDark_DefineTheSameResourceKeys()
+    {
+        string themesDir = Path.GetFullPath(Path.Combine(FindRepoSignaturesDir(), "..", "src", "MinimalAD.UI", "Themes"));
+        string[] KeysOf(string theme) => System.Text.RegularExpressions.Regex
+            .Matches(File.ReadAllText(Path.Combine(themesDir, $"Theme.{theme}.xaml")), "x:Key=\"([^\"]+)\"")
+            .Select(m => m.Groups[1].Value)
+            .Order()
+            .ToArray();
+
+        var light = KeysOf("Light");
+        Assert.NotEmpty(light);
+        Assert.Equal(light, KeysOf("Sunny"));
+        Assert.Equal(light, KeysOf("Dark"));
+    }
+
+    [Fact]
     public void Localization_DefaultsToEnglish_AndHasFullKeyParityBetweenEnUsAndZhCn()
     {
         var defaultConfig = MinimalAdConfig.CreateDefault();

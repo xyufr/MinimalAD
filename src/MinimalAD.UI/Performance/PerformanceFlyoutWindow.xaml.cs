@@ -8,6 +8,7 @@ using System.Windows.Shapes;
 using MinimalAD.Core.Configuration;
 using MinimalAD.Core.Performance;
 using MinimalAD.UI.Localization;
+using MinimalAD.UI.Themes;
 using Drawing = System.Drawing;
 using WinForms = System.Windows.Forms;
 using Brush = System.Windows.Media.Brush;
@@ -23,7 +24,7 @@ namespace MinimalAD.UI.Performance;
 public sealed partial class PerformanceFlyoutWindow : Window
 {
     private readonly PerformanceMonitorService _monitorService;
-    private readonly ThemeDetector _themeDetector;
+    private ResourceDictionary? _palette;
     private HistoryTimeRange _selectedRange = HistoryTimeRange.Seconds60;
     private string _selectedProcTab = "Cpu";
     private bool _isPinned;
@@ -38,11 +39,10 @@ public sealed partial class PerformanceFlyoutWindow : Window
     private readonly ChartVisual _gpuChart;
     private readonly ChartVisual _defChart;
 
-    public PerformanceFlyoutWindow(PerformanceMonitorService monitorService, ThemeDetector themeDetector)
+    public PerformanceFlyoutWindow(PerformanceMonitorService monitorService)
     {
         InitializeComponent();
         _monitorService = monitorService;
-        _themeDetector = themeDetector;
 
         _cpuChart = new ChartVisual(CpuChartCanvas);
         _ramChart = new ChartVisual(RamChartCanvas);
@@ -50,6 +50,7 @@ public sealed partial class PerformanceFlyoutWindow : Window
         _defChart = new ChartVisual(DefChartCanvas);
 
         InitializePerCoreGrid(_monitorService.LogicalCoreCount);
+        ApplyTheme();
         UpdateSegmentButtonVisuals();
 
         KeyDown += (_, e) =>
@@ -68,10 +69,7 @@ public sealed partial class PerformanceFlyoutWindow : Window
             }
         };
 
-        _themeDetector.ThemeChanged += () =>
-        {
-            Dispatcher.BeginInvoke(ApplyTheme);
-        };
+        ThemeManager.ThemeChanged += _ => ApplyTheme();
     }
 
     public event Action? OpenSettingsRequested;
@@ -122,9 +120,7 @@ public sealed partial class PerformanceFlyoutWindow : Window
         Show();
         Activate();
 
-        var hwnd = new WindowInteropHelper(this).Handle;
-        bool isDark = !_themeDetector.ResolveIsLightTheme(_monitorService.GetConfigSnapshot().ThemeMode, forTaskbar: false);
-        TaskbarWin32.ApplyFluentRoundedCorners(hwnd, isDark);
+        ApplyWindowCorners();
 
         if (_monitorService.LatestSnapshot is not null)
         {
@@ -147,26 +143,31 @@ public sealed partial class PerformanceFlyoutWindow : Window
         Hide();
     }
 
+    /// <summary>
+    /// Follows the application theme unless the performance monitor explicitly overrides it with Light or Dark.
+    /// </summary>
+    private AppTheme ResolveTheme() => _monitorService.GetConfigSnapshot().ThemeMode switch
+    {
+        PerfThemeMode.Light => AppTheme.Light,
+        PerfThemeMode.Dark => AppTheme.Dark,
+        _ => ThemeManager.CurrentTheme
+    };
+
     public void ApplyTheme()
     {
-        var cfg = _monitorService.GetConfigSnapshot();
-        bool isLight = _themeDetector.ResolveIsLightTheme(cfg.ThemeMode, forTaskbar: false);
-
-        Resources["FlyBg"] = new SolidColorBrush(isLight ? Color.FromRgb(244, 247, 251) : Color.FromRgb(24, 26, 32));
-        Resources["FlyCard"] = new SolidColorBrush(isLight ? Color.FromRgb(255, 255, 255) : Color.FromRgb(34, 37, 46));
-        Resources["FlyBorder"] = new SolidColorBrush(isLight ? Color.FromRgb(226, 232, 240) : Color.FromRgb(54, 60, 74));
-        Resources["FlyText"] = new SolidColorBrush(isLight ? Color.FromRgb(15, 23, 42) : Color.FromRgb(241, 245, 249));
-        Resources["FlySubText"] = new SolidColorBrush(isLight ? Color.FromRgb(71, 85, 105) : Color.FromRgb(189, 201, 218));
-        Resources["FlyPillBg"] = new SolidColorBrush(isLight ? Color.FromRgb(226, 232, 240) : Color.FromRgb(48, 53, 66));
-        Resources["FlyTrack"] = new SolidColorBrush(isLight ? Color.FromRgb(226, 232, 240) : Color.FromRgb(54, 60, 74));
-
-        var hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd != IntPtr.Zero)
+        var palette = ThemeManager.LoadPalette(ResolveTheme());
+        Resources.MergedDictionaries.Add(palette);
+        if (_palette is not null)
         {
-            TaskbarWin32.ApplyFluentRoundedCorners(hwnd, !isLight);
+            Resources.MergedDictionaries.Remove(_palette);
         }
+        _palette = palette;
+        ApplyWindowCorners();
+    }
 
-        UpdateSegmentButtonVisuals();
+    private void ApplyWindowCorners()
+    {
+        TaskbarWin32.ApplyFluentRoundedCorners(new WindowInteropHelper(this).Handle, ResolveTheme() == AppTheme.Dark);
     }
 
     public void UpdateSnapshot(PerformanceSnapshot snap)
@@ -200,7 +201,7 @@ public sealed partial class PerformanceFlyoutWindow : Window
         GpuPctText.Text = snap.GpuPercent.HasValue ? $"{snap.GpuPercent.Value:0.0}%" : "N/A";
         GpuPctText.Foreground = snap.GpuPercent.HasValue
             ? BrushFromHex(MetricColorRules.GetGeneralColorHex(snap.GpuPercent.Value, cfg))
-            : (Brush)Resources["FlySubText"];
+            : (Brush)FindResource("FlySubText");
 
         string vramStr = snap.GpuVramPercent.HasValue
             ? $"VRAM {snap.GpuVramPercent.Value:0}% ({snap.GpuVramUsedMb:0}/{snap.GpuVramTotalMb:0} MB)"
@@ -276,15 +277,15 @@ public sealed partial class PerformanceFlyoutWindow : Window
         string rtpText = rtp.HasValue ? (rtp.Value ? "RTP On" : "RTP Off") : "RTP ?";
         DefModeBadgeText.Text = $"{mode} • {rtpText}";
 
-        (Color bg, Color fg) = mode switch
+        string kind = mode switch
         {
-            DefenderRunningMode.Active => (Color.FromRgb(220, 252, 231), Color.FromRgb(22, 101, 52)),
-            DefenderRunningMode.Passive => (Color.FromRgb(224, 242, 254), Color.FromRgb(7, 89, 133)),
-            DefenderRunningMode.Disabled => (Color.FromRgb(254, 243, 199), Color.FromRgb(146, 64, 14)),
-            _ => (Color.FromRgb(226, 232, 240), Color.FromRgb(71, 85, 105))
+            DefenderRunningMode.Active => "Ok",
+            DefenderRunningMode.Passive => "Info",
+            DefenderRunningMode.Disabled => "Warn",
+            _ => "Neutral"
         };
-        DefModeBadge.Background = new SolidColorBrush(bg);
-        DefModeBadgeText.Foreground = new SolidColorBrush(fg);
+        DefModeBadge.SetResourceReference(Border.BackgroundProperty, $"Badge{kind}Bg");
+        DefModeBadgeText.SetResourceReference(TextBlock.ForegroundProperty, $"Badge{kind}Fg");
     }
 
     private void InitializePerCoreGrid(int coreCount)
@@ -372,12 +373,8 @@ public sealed partial class PerformanceFlyoutWindow : Window
     private void OnPinToggleClick(object sender, RoutedEventArgs e)
     {
         _isPinned = !_isPinned;
-        PinBtn.Background = _isPinned
-            ? new SolidColorBrush(Color.FromRgb(15, 98, 254))
-            : (Brush)Resources["FlyPillBg"];
-        PinBtn.Foreground = _isPinned
-            ? Brushes.White
-            : (Brush)Resources["FlyText"];
+        PinBtn.SetResourceReference(BackgroundProperty, _isPinned ? "AccentPrimary" : "FlyPillBg");
+        PinBtn.SetResourceReference(ForegroundProperty, _isPinned ? "OnAccent" : "FlyText");
     }
 
     private void OnOpenTaskManagerClick(object sender, RoutedEventArgs e)
@@ -397,25 +394,29 @@ public sealed partial class PerformanceFlyoutWindow : Window
 
     private void UpdateSegmentButtonVisuals()
     {
-        var activeBg = new SolidColorBrush(Color.FromRgb(15, 98, 254));
-        var activeFg = Brushes.White;
-        var idleBg = Brushes.Transparent;
-        var idleFg = (Brush)Resources["FlySubText"];
+        SetSeg(Range60sBtn, _selectedRange == HistoryTimeRange.Seconds60);
+        SetSeg(Range5mBtn, _selectedRange == HistoryTimeRange.Minutes5);
+        SetSeg(Range30mBtn, _selectedRange == HistoryTimeRange.Minutes30);
+        SetSeg(Range24hBtn, _selectedRange == HistoryTimeRange.Hours24);
 
-        SetSeg(Range60sBtn, _selectedRange == HistoryTimeRange.Seconds60, activeBg, activeFg, idleBg, idleFg);
-        SetSeg(Range5mBtn, _selectedRange == HistoryTimeRange.Minutes5, activeBg, activeFg, idleBg, idleFg);
-        SetSeg(Range30mBtn, _selectedRange == HistoryTimeRange.Minutes30, activeBg, activeFg, idleBg, idleFg);
-        SetSeg(Range24hBtn, _selectedRange == HistoryTimeRange.Hours24, activeBg, activeFg, idleBg, idleFg);
-
-        SetSeg(ProcCpuTabBtn, _selectedProcTab == "Cpu", activeBg, activeFg, idleBg, idleFg);
-        SetSeg(ProcRamTabBtn, _selectedProcTab == "Ram", activeBg, activeFg, idleBg, idleFg);
-        SetSeg(ProcDiskTabBtn, _selectedProcTab == "Disk", activeBg, activeFg, idleBg, idleFg);
+        SetSeg(ProcCpuTabBtn, _selectedProcTab == "Cpu");
+        SetSeg(ProcRamTabBtn, _selectedProcTab == "Ram");
+        SetSeg(ProcDiskTabBtn, _selectedProcTab == "Disk");
     }
 
-    private static void SetSeg(Button btn, bool active, Brush aBg, Brush aFg, Brush iBg, Brush iFg)
+    private static void SetSeg(Button btn, bool active)
     {
-        btn.Background = active ? aBg : iBg;
-        btn.Foreground = active ? aFg : iFg;
+        if (active)
+        {
+            btn.SetResourceReference(BackgroundProperty, "AccentPrimary");
+            btn.SetResourceReference(ForegroundProperty, "OnAccent");
+        }
+        else
+        {
+            // Fall back to the SegBtn style's idle brushes
+            btn.ClearValue(BackgroundProperty);
+            btn.ClearValue(ForegroundProperty);
+        }
     }
 
     private static Color ParseColor(string hex)

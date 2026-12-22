@@ -47,6 +47,8 @@ internal static class TaskbarWin32
     internal const int PBT_POWERSETTINGCHANGE = 0x8013;
 
     internal const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+    internal const int DWMWA_CAPTION_COLOR = 35;
+    internal const int DWMWA_COLOR_DEFAULT = -1;
     internal const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
     internal const int DWMWCP_ROUND = 2;
 
@@ -252,6 +254,20 @@ internal static class TaskbarWin32
             DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref pref, sizeof(int));
             int dark = isDark ? 1 : 0;
             DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
+        }
+        catch { }
+    }
+
+    internal static void ApplyCaptionTheme(IntPtr hwnd, bool isDark, System.Windows.Media.Color? caption)
+    {
+        if (hwnd == IntPtr.Zero) return;
+        try
+        {
+            int dark = isDark ? 1 : 0;
+            DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
+            // COLORREF is 0x00BBGGRR
+            int color = caption is { } c ? c.R | (c.G << 8) | (c.B << 16) : DWMWA_COLOR_DEFAULT;
+            DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref color, sizeof(int));
         }
         catch { }
     }

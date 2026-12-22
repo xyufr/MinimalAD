@@ -1,0 +1,71 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Surfaces and text -->
+    <SolidColorBrush x:Key="BgPrimary" Color="#F3F6FA"/>
+    <SolidColorBrush x:Key="BgCard" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="BorderSubtle" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="TextPrimary" Color="#0F172A"/>
+    <SolidColorBrush x:Key="TextSecondary" Color="#475569"/>
+    <SolidColorBrush x:Key="TextMuted" Color="#94A3B8"/>
+
+    <!-- Accent and buttons -->
+    <SolidColorBrush x:Key="AccentPrimary" Color="#255ADA"/>
+    <SolidColorBrush x:Key="AccentText" Color="#255ADA"/>
+    <SolidColorBrush x:Key="AccentTeal" Color="#08796A"/>
+    <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ButtonHoverOverlay" Color="#180B2557"/>
+    <SolidColorBrush x:Key="ButtonPressedOverlay" Color="#300B2557"/>
+    <SolidColorBrush x:Key="SecondaryButtonBg" Color="#EAF0FA"/>
+    <SolidColorBrush x:Key="SecondaryButtonFg" Color="#254578"/>
+
+    <!-- Selection, tabs, inputs and grids -->
+    <SolidColorBrush x:Key="TabHoverBg" Color="#E6EDF7"/>
+    <SolidColorBrush x:Key="SelectedBg" Color="#DCE8FF"/>
+    <SolidColorBrush x:Key="SelectedFg" Color="#174FC3"/>
+    <SolidColorBrush x:Key="SelectedFocusBg" Color="#CADCFF"/>
+    <SolidColorBrush x:Key="HoverBg" Color="#EAF0FA"/>
+    <SolidColorBrush x:Key="InputBg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="InputBorder" Color="#C6D3E5"/>
+    <SolidColorBrush x:Key="InputHoverBorder" Color="#93B3F5"/>
+    <SolidColorBrush x:Key="PopupBg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="RowAltBg" Color="#F8FAFE"/>
+    <SolidColorBrush x:Key="GridLine" Color="#EDF1F7"/>
+    <SolidColorBrush x:Key="GridHeaderBg" Color="#EEF3FA"/>
+    <SolidColorBrush x:Key="GridHeaderFg" Color="#405576"/>
+    <SolidColorBrush x:Key="ScrollThumb" Color="#A9B7CB"/>
+
+    <!-- Status badges -->
+    <SolidColorBrush x:Key="BadgeWarnBg" Color="#FEF3C7"/>
+    <SolidColorBrush x:Key="BadgeWarnFg" Color="#92400E"/>
+    <SolidColorBrush x:Key="BadgeOkBg" Color="#D1FAE5"/>
+    <SolidColorBrush x:Key="BadgeOkFg" Color="#065F46"/>
+    <SolidColorBrush x:Key="BadgeInfoBg" Color="#E0F2FE"/>
+    <SolidColorBrush x:Key="BadgeInfoFg" Color="#0369A1"/>
+    <SolidColorBrush x:Key="BadgeNeutralBg" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="BadgeNeutralFg" Color="#475569"/>
+
+    <!-- Defender hero card -->
+    <SolidColorBrush x:Key="HeroIcon" Color="#75E6D1"/>
+    <SolidColorBrush x:Key="HeroTitle" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="HeroText" Color="#DDEBFF"/>
+    <SolidColorBrush x:Key="HeroPrimaryBg" Color="#74E5D2"/>
+    <SolidColorBrush x:Key="HeroPrimaryFg" Color="#083A42"/>
+    <SolidColorBrush x:Key="HeroSecondaryBg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="HeroSecondaryFg" Color="#153766"/>
+    <SolidColorBrush x:Key="HeroTertiaryBg" Color="#334F78"/>
+    <SolidColorBrush x:Key="HeroTertiaryFg" Color="#FFFFFF"/>
+    <LinearGradientBrush x:Key="HeroBackground" StartPoint="0,0" EndPoint="1,0.5">
+        <GradientStop Color="#112750" Offset="0"/>
+        <GradientStop Color="#1C4484" Offset="0.7"/>
+        <GradientStop Color="#145970" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Performance flyout -->
+    <SolidColorBrush x:Key="FlyBg" Color="#F4F7FB"/>
+    <SolidColorBrush x:Key="FlyCard" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="FlyBorder" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="FlyText" Color="#0F172A"/>
+    <SolidColorBrush x:Key="FlySubText" Color="#475569"/>
+    <SolidColorBrush x:Key="FlyPillBg" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="FlyTrack" Color="#E2E8F0"/>
+</ResourceDictionary>

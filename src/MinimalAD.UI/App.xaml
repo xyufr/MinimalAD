@@ -6,21 +6,12 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Localization/Strings.en-US.xaml"/>
+                <ResourceDictionary Source="Themes/Theme.Light.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
-            <SolidColorBrush x:Key="BgPrimary" Color="#F3F6FA"/>
-            <SolidColorBrush x:Key="BgCard" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="BorderSubtle" Color="#E2E8F0"/>
-            <SolidColorBrush x:Key="AccentBlue" Color="#255ADA"/>
-            <SolidColorBrush x:Key="AccentGreen" Color="#10B981"/>
-            <SolidColorBrush x:Key="AccentAmber" Color="#D97706"/>
-            <SolidColorBrush x:Key="AccentRed" Color="#DC2626"/>
-            <SolidColorBrush x:Key="TextPrimary" Color="#0F172A"/>
-            <SolidColorBrush x:Key="TextSecondary" Color="#475569"/>
-
             <Style x:Key="PrimaryButton" TargetType="Button">
-                <Setter Property="Background" Value="{StaticResource AccentBlue}"/>
-                <Setter Property="Foreground" Value="White"/>
+                <Setter Property="Background" Value="{DynamicResource AccentPrimary}"/>
+                <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
                 <Setter Property="Padding" Value="14,7"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
                 <Setter Property="Cursor" Value="Hand"/>
@@ -36,10 +27,10 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Overlay" Property="Background" Value="#180B2557"/>
+                                    <Setter TargetName="Overlay" Property="Background" Value="{DynamicResource ButtonHoverOverlay}"/>
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="Overlay" Property="Background" Value="#300B2557"/>
+                                    <Setter TargetName="Overlay" Property="Background" Value="{DynamicResource ButtonPressedOverlay}"/>
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
                                     <Setter TargetName="Surface" Property="Opacity" Value="0.5"/>
@@ -50,13 +41,13 @@
                 </Setter>
             </Style>
             <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-                <Setter Property="Background" Value="#EAF0FA"/>
-                <Setter Property="Foreground" Value="#254578"/>
+                <Setter Property="Background" Value="{DynamicResource SecondaryButtonBg}"/>
+                <Setter Property="Foreground" Value="{DynamicResource SecondaryButtonFg}"/>
             </Style>
 
             <Style TargetType="Border" x:Key="CardStyle">
-                <Setter Property="Background" Value="{StaticResource BgCard}"/>
-                <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+                <Setter Property="Background" Value="{DynamicResource BgCard}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}"/>
                 <Setter Property="BorderThickness" Value="1"/>
                 <Setter Property="CornerRadius" Value="12"/>
                 <Setter Property="Padding" Value="16"/>

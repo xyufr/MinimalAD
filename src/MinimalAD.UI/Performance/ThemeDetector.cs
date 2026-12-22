@@ -4,15 +4,14 @@ using MinimalAD.Core.Configuration;
 namespace MinimalAD.UI.Performance;
 
 /// <summary>
-/// Detects Windows 11 Light/Dark theme for both taskbar (SystemUsesLightTheme)
-/// and application surfaces (AppsUseLightTheme), and notifies listeners on live changes.
+/// Detects the Windows 11 Light/Dark taskbar theme (SystemUsesLightTheme) and notifies listeners
+/// on live changes. Application surfaces are themed by <see cref="Themes.ThemeManager"/> instead.
 /// </summary>
 public sealed class ThemeDetector : IDisposable
 {
     private const string PersonalizeRegPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 
     private bool _systemUsesLightTheme;
-    private bool _appsUseLightTheme;
     private bool _disposed;
 
     public ThemeDetector()
@@ -22,24 +21,22 @@ public sealed class ThemeDetector : IDisposable
     }
 
     public bool SystemUsesLightTheme => _systemUsesLightTheme;
-    public bool AppsUseLightTheme => _appsUseLightTheme;
 
     public event Action? ThemeChanged;
 
-    public bool ResolveIsLightTheme(PerfThemeMode mode, bool forTaskbar)
+    public bool ResolveIsLightTheme(PerfThemeMode mode)
     {
         return mode switch
         {
             PerfThemeMode.Light => true,
             PerfThemeMode.Dark => false,
-            _ => forTaskbar ? _systemUsesLightTheme : _appsUseLightTheme
+            _ => _systemUsesLightTheme
         };
     }
 
     public void RefreshFromRegistry()
     {
         bool prevSys = _systemUsesLightTheme;
-        bool prevApp = _appsUseLightTheme;
 
         try
         {
@@ -47,12 +44,11 @@ public sealed class ThemeDetector : IDisposable
             if (key is not null)
             {
                 _systemUsesLightTheme = key.GetValue("SystemUsesLightTheme") is int s && s != 0;
-                _appsUseLightTheme = key.GetValue("AppsUseLightTheme") is int a && a != 0;
             }
         }
         catch { }
 
-        if (prevSys != _systemUsesLightTheme || prevApp != _appsUseLightTheme)
+        if (prevSys != _systemUsesLightTheme)
         {
             ThemeChanged?.Invoke();
         }

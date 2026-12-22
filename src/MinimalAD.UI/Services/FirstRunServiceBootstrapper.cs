@@ -283,6 +283,7 @@ public static class FirstRunServiceBootstrapper
                 userRunKey?.DeleteValue("MinimalADMonitor", throwOnMissingValue: false);
             }
             Registry.LocalMachine.DeleteSubKeyTree(UninstallRegPath, throwOnMissingSubKey: false);
+            Registry.CurrentUser.DeleteSubKeyTree(Themes.ThemeManager.SettingsRegPath, throwOnMissingSubKey: false);
 
             TryDeleteDirectory(Path.Combine(installDir, "service"));
             TryDeleteDirectory(Path.Combine(installDir, "clamav"));

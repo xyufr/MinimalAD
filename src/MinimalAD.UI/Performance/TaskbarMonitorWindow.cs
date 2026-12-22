@@ -778,7 +778,7 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
 
         uint dpi = GetDpiSafe(_targetTaskbarHwnd != IntPtr.Zero ? _targetTaskbarHwnd : Handle);
         float scale = dpi / 96f;
-        bool isLight = _themeDetector.ResolveIsLightTheme(_config.ThemeMode, forTaskbar: true);
+        bool isLight = _themeDetector.ResolveIsLightTheme(_config.ThemeMode);
 
         var g = _surfaceGraphics;
         g.Clear(Color.Transparent);

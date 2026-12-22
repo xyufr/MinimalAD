@@ -5,6 +5,10 @@
     <sys:String x:Key="AppTitle">MinimalAD — Lightweight Antivirus &amp; Defender CPU Optimizer</sys:String>
     <sys:String x:Key="HeaderSubtitle">Antivirus and developer tools</sys:String>
     <sys:String x:Key="LanguageLabel">Language:</sys:String>
+    <sys:String x:Key="ThemeLabel">Theme</sys:String>
+    <sys:String x:Key="ThemeLight">Light</sys:String>
+    <sys:String x:Key="ThemeSunny">Sunny</sys:String>
+    <sys:String x:Key="ThemeDark">Dark</sys:String>
     <sys:String x:Key="BtnRefresh">Refresh</sys:String>
     <sys:String x:Key="ServiceChecking">Checking service...</sys:String>
     <sys:String x:Key="ServiceConnected">Windows Service Connected</sys:String>

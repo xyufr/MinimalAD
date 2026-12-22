@@ -14,6 +14,7 @@ using MinimalAD.Core.Performance;
 using MinimalAD.Core.Protection;
 using MinimalAD.UI.Localization;
 using MinimalAD.UI.Services;
+using MinimalAD.UI.Themes;
 using WinForms = System.Windows.Forms;
 
 namespace MinimalAD.UI;
@@ -28,6 +29,7 @@ public partial class MainWindow : Window
     private ServiceTelemetrySnapshot? _lastTelemetry;
     private DefenderOptimizationState? _lastDefenderState;
     private bool _suppressLanguageEvent;
+    private bool _suppressThemeEvent;
     private readonly ObservableCollection<PerfMetricOptionVm> _perfMetricsItems = new();
     private System.Windows.Point _dragStartPoint;
 
@@ -52,6 +54,7 @@ public partial class MainWindow : Window
         LanguageCombo.SelectedValue = LocalizationManager.CurrentLanguage;
         _suppressLanguageEvent = false;
 
+        BindThemeOptions();
         ApplyLocalizedColumnHeaders();
 
         if (!string.IsNullOrWhiteSpace(initialStatus))
@@ -60,6 +63,8 @@ public partial class MainWindow : Window
         }
 
         LocalizationManager.LanguageChanged += OnLanguageChanged;
+        ThemeManager.ThemeChanged += OnThemeChanged;
+        SourceInitialized += (_, _) => ThemeManager.ApplyWindowChrome(this);
 
         _refreshTimer = new DispatcherTimer
         {
@@ -98,12 +103,39 @@ public partial class MainWindow : Window
             return;
         }
         LocalizationManager.LanguageChanged -= OnLanguageChanged;
+        ThemeManager.ThemeChanged -= OnThemeChanged;
         _refreshTimer.Stop();
         base.OnClosing(e);
     }
 
+    private void BindThemeOptions()
+    {
+        _suppressThemeEvent = true;
+        ThemeCombo.ItemsSource = ThemeManager.GetOptions();
+        ThemeCombo.SelectedValue = ThemeManager.CurrentTheme;
+        _suppressThemeEvent = false;
+    }
+
+    private void OnThemeSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_suppressThemeEvent && ThemeCombo.SelectedValue is AppTheme theme)
+        {
+            ThemeManager.ApplyTheme(theme);
+            ThemeManager.SaveTheme(theme);
+        }
+    }
+
+    private void OnThemeChanged(AppTheme theme) => ThemeManager.ApplyWindowChrome(this);
+
+    private void SetDefenderBadgeStyle(string kind)
+    {
+        DefenderOptBadge.SetResourceReference(Border.BackgroundProperty, $"Badge{kind}Bg");
+        DefenderOptBadgeText.SetResourceReference(TextBlock.ForegroundProperty, $"Badge{kind}Fg");
+    }
+
     private void OnLanguageChanged(string lang)
     {
+        BindThemeOptions();
         ApplyLocalizedColumnHeaders();
         if (_lastTelemetry is not null)
         {
@@ -205,8 +237,7 @@ public partial class MainWindow : Window
         if (!state.QuerySucceeded)
         {
             DefenderOptBadgeText.Text = LocalizationManager.Get("DefBadgeAdminNeeded");
-            DefenderOptBadge.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 243, 199));
-            DefenderOptBadgeText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(146, 64, 14));
+            SetDefenderBadgeStyle("Warn");
             DefenderOptStatusText.Text = LocalizationManager.Format("DefStatusReadError", state.ErrorMessage ?? "");
             return;
         }
@@ -241,26 +272,22 @@ public partial class MainWindow : Window
         if (state.IsCpuLimitOptimized && state.AreDevProcessesOptimized)
         {
             DefenderOptBadgeText.Text = LocalizationManager.Get("DefBadgeFullOptimized");
-            DefenderOptBadge.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(209, 250, 229));
-            DefenderOptBadgeText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(6, 95, 70));
+            SetDefenderBadgeStyle("Ok");
         }
         else if (state.IsCpuLimitOptimized && state.ExclusionsRequireAdmin)
         {
             DefenderOptBadgeText.Text = LocalizationManager.Get("DefBadgeCpuAdminExcl");
-            DefenderOptBadge.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(224, 242, 254));
-            DefenderOptBadgeText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(3, 105, 161));
+            SetDefenderBadgeStyle("Info");
         }
         else if (state.IsCpuLimitOptimized)
         {
             DefenderOptBadgeText.Text = LocalizationManager.Get("DefBadgeCpuOnly");
-            DefenderOptBadge.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(224, 242, 254));
-            DefenderOptBadgeText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(3, 105, 161));
+            SetDefenderBadgeStyle("Info");
         }
         else
         {
             DefenderOptBadgeText.Text = LocalizationManager.Format("DefBadgeCurrentPct", state.ScanAvgCpuLoadFactor);
-            DefenderOptBadge.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 243, 199));
-            DefenderOptBadgeText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(146, 64, 14));
+            SetDefenderBadgeStyle("Warn");
         }
     }
 
