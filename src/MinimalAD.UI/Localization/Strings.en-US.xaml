@@ -163,4 +163,73 @@
     <sys:String x:Key="DialogImportSig">Import ClamAV Signature File</sys:String>
     <sys:String x:Key="DialogImportSigFilter">ClamAV Signatures (*.cvd;*.cld;*.hsb;*.hdb;*.ndb)|*.cvd;*.cld;*.hsb;*.hdb;*.ndb|All Files (*.*)|*.*</sys:String>
     <sys:String x:Key="RefreshFailedFmt">Refresh failed: {0}</sys:String>
+
+    <!-- Taskbar Performance Monitor -->
+    <sys:String x:Key="TabPerfMonitor">Performance Monitor</sys:String>
+    <sys:String x:Key="PerfFlyoutTitle">System Performance Monitor</sys:String>
+    <sys:String x:Key="PerfFlyoutPinTip">Pin panel open</sys:String>
+    <sys:String x:Key="PerfPerCoreTitle">CPU Per-Core Utilization</sys:String>
+    <sys:String x:Key="PerfTopProcsTitle">Top 10 Processes</sys:String>
+    <sys:String x:Key="PerfBtnTaskManager">Open Task Manager</sys:String>
+    <sys:String x:Key="PerfBtnOpenSettings">Monitor Settings</sys:String>
+    <sys:String x:Key="PerfMenuOpenDetail">Performance Detail Panel</sys:String>
+    <sys:String x:Key="PerfModeCompact">Display Mode: Compact</sys:String>
+    <sys:String x:Key="PerfModeStandard">Display Mode: Standard (Bars)</sys:String>
+    <sys:String x:Key="PerfModeGraph">Display Mode: Graph (Sparkline)</sys:String>
+    <sys:String x:Key="PerfPlaceEmbedded">Placement: Windows 11 Taskbar Embedded</sys:String>
+    <sys:String x:Key="PerfPlaceFloating">Placement: Floating Docked Window</sys:String>
+    <sys:String x:Key="PerfPlaceTrayOnly">Placement: System Tray Only</sys:String>
+    <sys:String x:Key="PerfMenuResetPos">Reset Floating Position</sys:String>
+    <sys:String x:Key="PerfMenuTaskMgr">Open Windows Task Manager</sys:String>
+    <sys:String x:Key="PerfMenuSettings">Performance Monitor Settings...</sys:String>
+    <sys:String x:Key="PerfDefNotRunning">MsMpEng.exe not detected (N/A)</sys:String>
+    <sys:String x:Key="PerfDef24hFmt">24h Avg CPU: {0:0.00}%  •  24h Peak CPU: {1:0.0}%</sys:String>
+    <sys:String x:Key="PerfDefNoSpikesFmt">No Defender high-CPU spikes recorded (Alert threshold: &gt;={0:0}% for {1}s).</sys:String>
+    <sys:String x:Key="PerfDefNoDevCorr">None detected</sys:String>
+    <sys:String x:Key="PerfDefLastSpikeFmt">Last spike {0}: {1:0.0}s (Peak {2:0.0}%) • Dev tools: {3}</sys:String>
+    <sys:String x:Key="PerfDefAlertTitle">Microsoft Defender High CPU Alert</sys:String>
+    <sys:String x:Key="PerfDefAlertBodyFmt">MsMpEng.exe sustained high CPU (Peak {0:0.0}%) for {1:0.0}s.</sys:String>
+    <sys:String x:Key="PerfDefAlertDevFmt">Active dev processes: {0}.</sys:String>
+
+    <!-- Performance Monitor Settings Tab -->
+    <sys:String x:Key="PerfSetTitle">Taskbar Performance Monitor (Independent of Antivirus Service)</sys:String>
+    <sys:String x:Key="PerfSetDesc">Native Windows 11 taskbar telemetry (CPU, RAM, GPU, SSD, NET, Defender, MinimalAD). Target overhead: &lt; 0.1% CPU, &lt; 15 MB RAM, zero admin required.</sys:String>
+    <sys:String x:Key="PerfSetEnable">Enable Taskbar Performance Monitor</sys:String>
+    <sys:String x:Key="PerfSetAutoStart">Start automatically with Windows</sys:String>
+    <sys:String x:Key="PerfSetMultiMon">Show on secondary monitor taskbars</sys:String>
+    <sys:String x:Key="PerfSetPlacementLabel">Placement Mode:</sys:String>
+    <sys:String x:Key="PerfSetDisplayModeLabel">Display Mode:</sys:String>
+    <sys:String x:Key="PerfSetThemeLabel">Theme:</sys:String>
+    <sys:String x:Key="PerfSetIntervalLabel">Refresh Interval:</sys:String>
+    <sys:String x:Key="PerfSetRetentionLabel">History Retention:</sys:String>
+    <sys:String x:Key="PerfSetMetricsTitle">Visible Metrics &amp; Display Order (Drag to Reorder)</sys:String>
+    <sys:String x:Key="PerfSetMetricsHint">Default shows CPU, RAM, and DEF only to conserve taskbar space.</sys:String>
+    <sys:String x:Key="PerfBtnMoveUp">Move Up</sys:String>
+    <sys:String x:Key="PerfBtnMoveDown">Move Down</sys:String>
+    <sys:String x:Key="PerfSetStyleTitle">Appearance &amp; Threshold Colors</sys:String>
+    <sys:String x:Key="PerfSetFontLabel">Font:</sys:String>
+    <sys:String x:Key="PerfSetFontSizeLabel">Size:</sys:String>
+    <sys:String x:Key="PerfSetSpacingLabel">Spacing:</sys:String>
+    <sys:String x:Key="PerfSetColorLow">Green (0-49% / DEF &lt;5%):</sys:String>
+    <sys:String x:Key="PerfSetColorMed">Yellow (50-69% / DEF 5-15%):</sys:String>
+    <sys:String x:Key="PerfSetColorHigh">Orange (70-89% / DEF 15-30%):</sys:String>
+    <sys:String x:Key="PerfSetColorCrit">Red (90-100% / DEF &gt;=30%):</sys:String>
+    <sys:String x:Key="PerfSetDefAlertTitle">Microsoft Defender (MsMpEng.exe) High-CPU Alert &amp; Incident Log</sys:String>
+    <sys:String x:Key="PerfSetDefAlertEnable">Send Windows notification when Defender CPU stays high</sys:String>
+    <sys:String x:Key="PerfSetDefThresholdLabel">CPU Threshold (%):</sys:String>
+    <sys:String x:Key="PerfSetDefDurationLabel">Sustained Duration (s):</sys:String>
+    <sys:String x:Key="PerfColSpikeStart">Time</sys:String>
+    <sys:String x:Key="PerfColSpikeDur">Duration</sys:String>
+    <sys:String x:Key="PerfColSpikePeak">Peak CPU</sys:String>
+    <sys:String x:Key="PerfColSpikeDev">Correlated Dev Tools</sys:String>
+    <sys:String x:Key="PerfColSpikeTop">Active Top Processes</sys:String>
+    <sys:String x:Key="PerfBtnSave">Save &amp; Apply Monitor Settings</sys:String>
+    <sys:String x:Key="PerfBtnOpenPanel">Open Detail Panel</sys:String>
+    <sys:String x:Key="PerfBtnExportCsv">Export History CSV</sys:String>
+    <sys:String x:Key="PerfBtnRestoreDefault">Restore Defaults</sys:String>
+    <sys:String x:Key="PerfBtnClearSpikes">Clear Spike Log</sys:String>
+    <sys:String x:Key="PerfSavedMsg">Taskbar Performance Monitor settings saved and applied.</sys:String>
+    <sys:String x:Key="PerfRestoredMsg">Taskbar Performance Monitor defaults restored.</sys:String>
+    <sys:String x:Key="PerfExportedCsvFmt">Performance history exported to: {0}</sys:String>
+    <sys:String x:Key="PerfExportCsvTitle">Export Performance History CSV</sys:String>
 </ResourceDictionary>

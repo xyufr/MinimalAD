@@ -7,6 +7,7 @@ using MinimalAD.Core.Caching;
 using MinimalAD.Core.Configuration;
 using MinimalAD.Core.Engine;
 using MinimalAD.Core.Ipc;
+using MinimalAD.Core.Performance;
 using MinimalAD.Core.Protection;
 using MinimalAD.Core.SecurityCenter;
 
@@ -35,6 +36,7 @@ internal static class Program
             "uninstall" => Uninstall(args),
             "audit" => AuditWsc(),
             "benchmark" => await RunBenchmarkAsync(args),
+            "perf-benchmark" => await RunPerfMonitorBenchmarkAsync(args),
             "eicar-test" => await RunEicarSelfTestAsync(),
             _ => PrintUnknown(command)
         };
@@ -56,6 +58,7 @@ internal static class Program
               MinimalAD.Setup.exe uninstall [--install-dir <targetDir>] [--purge-data]
               MinimalAD.Setup.exe audit          Inspect Windows Security Center & Microsoft Defender (read-only)
               MinimalAD.Setup.exe benchmark      Measure idle CPU, RAM, disk footprint, cache & dev-filter speedup
+              MinimalAD.Setup.exe perf-benchmark [--seconds <N>] [--out <jsonPath>]  Measure Performance Monitor overhead, accuracy & stability
               MinimalAD.Setup.exe eicar-test     Verify EICAR detection (in-memory stream + signature DB)
             """);
     }
@@ -185,6 +188,10 @@ internal static class Program
         using (var runKey = Registry.LocalMachine.OpenSubKey(RunRegPath, writable: true))
         {
             runKey?.DeleteValue(RunValueName, throwOnMissingValue: false);
+        }
+        using (var userRunKey = Registry.CurrentUser.OpenSubKey(RunRegPath, writable: true))
+        {
+            userRunKey?.DeleteValue("MinimalADMonitor", throwOnMissingValue: false);
         }
         Registry.LocalMachine.DeleteSubKeyTree(UninstallRegPath, throwOnMissingSubKey: false);
 
@@ -362,6 +369,159 @@ internal static class Program
         {
             TryDeleteDirectory(tempRoot);
         }
+    }
+
+    private static async Task<int> RunPerfMonitorBenchmarkAsync(string[] args)
+    {
+        int durationSec = 30;
+        if (int.TryParse(GetArgValue(args, "--seconds"), out int parsedSec) && parsedSec > 0)
+        {
+            durationSec = parsedSec;
+        }
+        string? outPath = GetArgValue(args, "--out");
+
+        using var proc = Process.GetCurrentProcess();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        proc.Refresh();
+
+        double baselinePrivateMb = proc.PrivateMemorySize64 / (1024.0 * 1024.0);
+        double baselineWsMb = proc.WorkingSet64 / (1024.0 * 1024.0);
+        int baselineHandles = proc.HandleCount;
+
+        string tempSpikeLog = Path.Combine(Path.GetTempPath(), $"minimalad-perfbench-{Guid.NewGuid():N}.jsonl");
+        var cfg = PerformanceMonitorConfig.CreateDefault(); // Default: CPU, RAM, DEF @ 1000ms
+
+        using var service = new PerformanceMonitorService(cfg, tempSpikeLog);
+        var samples = new List<object>();
+
+        // Warmup 3 seconds
+        service.Start();
+        await Task.Delay(3000);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        proc.Refresh();
+
+        double postInitPrivateMb = proc.PrivateMemorySize64 / (1024.0 * 1024.0);
+        double postInitWsMb = proc.WorkingSet64 / (1024.0 * 1024.0);
+        int postInitHandles = proc.HandleCount;
+        var cpuStart = proc.TotalProcessorTime;
+        var sw = Stopwatch.StartNew();
+
+        int sampleEverySec = durationSec >= 600 ? 60 : Math.Max(5, durationSec / 6);
+        int elapsedSec = 0;
+
+        while (elapsedSec < durationSec)
+        {
+            int step = Math.Min(sampleEverySec, durationSec - elapsedSec);
+            await Task.Delay(step * 1000);
+            elapsedSec += step;
+            proc.Refresh();
+
+            double curCpuPct = ((proc.TotalProcessorTime - cpuStart).TotalMilliseconds /
+                                (sw.Elapsed.TotalMilliseconds * Environment.ProcessorCount)) * 100.0;
+            double curPrivMb = proc.PrivateMemorySize64 / (1024.0 * 1024.0);
+            double curWsMb = proc.WorkingSet64 / (1024.0 * 1024.0);
+            var snap = service.LatestSnapshot;
+
+            samples.Add(new
+            {
+                ElapsedSeconds = elapsedSec,
+                CumulativeAvgCpuPercent = Math.Round(curCpuPct, 4),
+                PrivateMemoryMb = Math.Round(curPrivMb, 2),
+                WorkingSetMb = Math.Round(curWsMb, 2),
+                HandleCount = proc.HandleCount,
+                SystemCpuPercent = snap?.CpuPercent ?? 0,
+                SystemRamPercent = snap?.RamPercent ?? 0,
+                DefenderCpuPercent = snap?.DefenderCpuPercent ?? 0,
+                DefenderMemoryMb = snap?.DefenderMemoryMb ?? 0
+            });
+        }
+
+        sw.Stop();
+        proc.Refresh();
+        var cpuEnd = proc.TotalProcessorTime;
+
+        double avgCpuPct = ((cpuEnd - cpuStart).TotalMilliseconds /
+                            (sw.Elapsed.TotalMilliseconds * Environment.ProcessorCount)) * 100.0;
+        double finalPrivateMb = proc.PrivateMemorySize64 / (1024.0 * 1024.0);
+        double finalWsMb = proc.WorkingSet64 / (1024.0 * 1024.0);
+        int finalHandles = proc.HandleCount;
+
+        // Capture a rich snapshot with DetailPanelOpen=true to verify all metrics & Task Manager parity
+        service.DetailPanelOpen = true;
+        await Task.Delay(1200);
+        var richSnap = service.SampleOnce();
+        service.Stop();
+
+        try { if (File.Exists(tempSpikeLog)) File.Delete(tempSpikeLog); } catch { }
+
+        var report = new
+        {
+            CapturedUtc = DateTimeOffset.UtcNow,
+            DurationSeconds = Math.Round(sw.Elapsed.TotalSeconds, 1),
+            RefreshIntervalMs = cfg.RefreshIntervalMs,
+            DefaultMetrics = cfg.GetOrderedEnabledMetrics().Select(m => m.ToString()).ToArray(),
+            AverageCpuPercent = Math.Round(avgCpuPct, 4),
+            CpuTargetUnder0Point1Met = avgCpuPct < 0.1,
+            BaselinePrivateMb = Math.Round(baselinePrivateMb, 2),
+            PostInitPrivateMb = Math.Round(postInitPrivateMb, 2),
+            FinalPrivateMb = Math.Round(finalPrivateMb, 2),
+            IncrementalPrivateMb = Math.Round(finalPrivateMb - baselinePrivateMb, 2),
+            MemoryDriftDuringRunMb = Math.Round(finalPrivateMb - postInitPrivateMb, 2),
+            IncrementalMemoryTargetUnder15MbMet = (finalPrivateMb - baselinePrivateMb) < 15.0,
+            BaselineWorkingSetMb = Math.Round(baselineWsMb, 2),
+            FinalWorkingSetMb = Math.Round(finalWsMb, 2),
+            BaselineHandles = baselineHandles,
+            PostInitHandles = postInitHandles,
+            FinalHandles = finalHandles,
+            HandleDriftDuringRun = finalHandles - postInitHandles,
+            LatestRichSnapshot = new
+            {
+                richSnap.CpuPercent,
+                richSnap.CpuFrequencyMhz,
+                richSnap.CpuTemperatureC,
+                PerCoreCount = richSnap.PerCoreCpuPercent.Length,
+                richSnap.RamPercent,
+                richSnap.RamUsedGb,
+                richSnap.RamTotalGb,
+                richSnap.GpuName,
+                richSnap.GpuPercent,
+                richSnap.GpuTemperatureC,
+                richSnap.GpuVramPercent,
+                richSnap.GpuVramUsedMb,
+                richSnap.GpuVramTotalMb,
+                richSnap.DiskReadBytesPerSec,
+                richSnap.DiskWriteBytesPerSec,
+                richSnap.SsdTemperatureC,
+                richSnap.NetDownloadBytesPerSec,
+                richSnap.NetUploadBytesPerSec,
+                richSnap.DefenderProcessFound,
+                richSnap.DefenderCpuPercent,
+                richSnap.DefenderMemoryMb,
+                DefenderMode = richSnap.DefenderMode.ToString(),
+                richSnap.DefenderRealTimeProtectionEnabled,
+                richSnap.Defender24hAvgCpu,
+                richSnap.Defender24hPeakCpu,
+                TopCpuCount = richSnap.TopCpuProcesses.Count,
+                TopMemCount = richSnap.TopMemoryProcesses.Count,
+                TopDiskCount = richSnap.TopDiskProcesses.Count
+            },
+            TimeSeries = samples
+        };
+
+        string json = JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true });
+        if (!string.IsNullOrWhiteSpace(outPath))
+        {
+            var dir = Path.GetDirectoryName(outPath);
+            if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
+            await File.WriteAllTextAsync(outPath, json);
+        }
+        Console.WriteLine(json);
+        return 0;
     }
 
     private static string FindSignaturesDirectory()

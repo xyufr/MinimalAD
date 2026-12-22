@@ -41,7 +41,7 @@
         </Border>
 
         <!-- Main Tabs -->
-        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0">
+        <TabControl x:Name="MainTabControl" Grid.Row="1" Background="Transparent" BorderThickness="0">
             <!-- Tab 1: Overview -->
             <TabItem Header="{DynamicResource TabOverview}">
                 <Grid Margin="0,10,0,0">
@@ -330,6 +330,191 @@
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 7: Performance Monitor Settings -->
+            <TabItem x:Name="PerfMonitorTab" Header="{DynamicResource TabPerfMonitor}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                    <StackPanel>
+                        <!-- General & Placement Card -->
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource PerfSetTitle}" FontSize="14" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
+                                <TextBlock Text="{DynamicResource PerfSetDesc}" FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,10"/>
+
+                                <WrapPanel Margin="0,0,0,10">
+                                    <CheckBox x:Name="PerfEnabledCheck" Content="{DynamicResource PerfSetEnable}" FontWeight="SemiBold" Margin="0,0,18,6"/>
+                                    <CheckBox x:Name="PerfAutoStartCheck" Content="{DynamicResource PerfSetAutoStart}" Margin="0,0,18,6"/>
+                                    <CheckBox x:Name="PerfMultiMonCheck" Content="{DynamicResource PerfSetMultiMon}" Margin="0,0,18,6"/>
+                                </WrapPanel>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="175"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="140"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="120"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="8"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource PerfSetPlacementLabel}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <ComboBox x:Name="PerfPlacementCombo" Grid.Row="0" Grid.Column="1" Margin="0,0,14,0"/>
+
+                                    <TextBlock Grid.Row="0" Grid.Column="2" Text="{DynamicResource PerfSetDisplayModeLabel}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <ComboBox x:Name="PerfDisplayModeCombo" Grid.Row="0" Grid.Column="3" Margin="0,0,14,0"/>
+
+                                    <TextBlock Grid.Row="0" Grid.Column="4" Text="{DynamicResource PerfSetThemeLabel}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <ComboBox x:Name="PerfThemeCombo" Grid.Row="0" Grid.Column="5"/>
+
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource PerfSetIntervalLabel}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <ComboBox x:Name="PerfIntervalCombo" Grid.Row="2" Grid.Column="1" Margin="0,0,14,0"/>
+
+                                    <TextBlock Grid.Row="2" Grid.Column="2" Text="{DynamicResource PerfSetRetentionLabel}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <ComboBox x:Name="PerfRetentionCombo" Grid.Row="2" Grid.Column="3"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Metrics Order + Appearance Grid -->
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Left: Visible Metrics & Drag-to-Reorder -->
+                            <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                        <TextBlock Text="{DynamicResource PerfSetMetricsTitle}" FontSize="13" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{DynamicResource PerfSetMetricsHint}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,6"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="{DynamicResource PerfBtnMoveUp}" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" Padding="10,4" Click="OnPerfMoveUpClick"/>
+                                            <Button Content="{DynamicResource PerfBtnMoveDown}" Style="{StaticResource SecondaryButton}" Padding="10,4" Click="OnPerfMoveDownClick"/>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <ListBox x:Name="PerfMetricsList"
+                                             AllowDrop="True"
+                                             Height="188"
+                                             PreviewMouseLeftButtonDown="OnPerfMetricsPreviewMouseDown"
+                                             MouseMove="OnPerfMetricsMouseMove"
+                                             Drop="OnPerfMetricsDrop">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" Margin="2,3">
+                                                    <TextBlock Text="⋮⋮" Foreground="#94A3B8" Margin="0,0,8,0" VerticalAlignment="Center" Cursor="SizeAll"/>
+                                                    <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                    <TextBlock Text="{Binding Code}" FontWeight="Bold" Width="42" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Description}" Foreground="#475569" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Right: Typography, Spacing & Threshold Colors -->
+                            <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PerfSetStyleTitle}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8"/>
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="56"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="56"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{DynamicResource PerfSetFontLabel}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <ComboBox x:Name="PerfFontCombo" Grid.Column="1" IsEditable="True" Margin="0,0,8,0"/>
+                                        <TextBlock Grid.Column="2" Text="{DynamicResource PerfSetFontSizeLabel}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                        <TextBox x:Name="PerfFontSizeBox" Grid.Column="3" Padding="4,3" Margin="0,0,8,0"/>
+                                        <TextBlock Grid.Column="4" Text="{DynamicResource PerfSetSpacingLabel}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                        <TextBox x:Name="PerfSpacingBox" Grid.Column="5" Padding="4,3"/>
+                                    </Grid>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="84"/>
+                                            <ColumnDefinition Width="22"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="6"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="6"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="6"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource PerfSetColorLow}" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="PerfColorLowBox" Grid.Row="0" Grid.Column="1" Padding="4,2" TextChanged="OnPerfColorBoxChanged"/>
+                                        <Border x:Name="PerfColorLowSwatch" Grid.Row="0" Grid.Column="2" Width="16" Height="16" CornerRadius="4" Margin="6,0,0,0"/>
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource PerfSetColorMed}" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="PerfColorMedBox" Grid.Row="2" Grid.Column="1" Padding="4,2" TextChanged="OnPerfColorBoxChanged"/>
+                                        <Border x:Name="PerfColorMedSwatch" Grid.Row="2" Grid.Column="2" Width="16" Height="16" CornerRadius="4" Margin="6,0,0,0"/>
+
+                                        <TextBlock Grid.Row="4" Grid.Column="0" Text="{DynamicResource PerfSetColorHigh}" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="PerfColorHighBox" Grid.Row="4" Grid.Column="1" Padding="4,2" TextChanged="OnPerfColorBoxChanged"/>
+                                        <Border x:Name="PerfColorHighSwatch" Grid.Row="4" Grid.Column="2" Width="16" Height="16" CornerRadius="4" Margin="6,0,0,0"/>
+
+                                        <TextBlock Grid.Row="6" Grid.Column="0" Text="{DynamicResource PerfSetColorCrit}" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="PerfColorCritBox" Grid.Row="6" Grid.Column="1" Padding="4,2" TextChanged="OnPerfColorBoxChanged"/>
+                                        <Border x:Name="PerfColorCritSwatch" Grid.Row="6" Grid.Column="2" Width="16" Height="16" CornerRadius="4" Margin="6,0,0,0"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Defender High-CPU Alert & Spike Log Card -->
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource PerfSetDefAlertTitle}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <WrapPanel Margin="0,0,0,8">
+                                    <CheckBox x:Name="PerfDefAlertEnableCheck" Content="{DynamicResource PerfSetDefAlertEnable}" VerticalAlignment="Center" Margin="0,0,16,4"/>
+                                    <TextBlock Text="{DynamicResource PerfSetDefThresholdLabel}" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                    <TextBox x:Name="PerfDefThresholdBox" Width="54" Padding="4,2" Margin="0,0,14,4"/>
+                                    <TextBlock Text="{DynamicResource PerfSetDefDurationLabel}" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                    <TextBox x:Name="PerfDefDurationBox" Width="54" Padding="4,2" Margin="0,0,14,4"/>
+                                    <Button Content="{DynamicResource PerfBtnClearSpikes}" Style="{StaticResource SecondaryButton}" Padding="10,4" Click="OnPerfClearSpikesClick"/>
+                                </WrapPanel>
+
+                                <DataGrid x:Name="PerfSpikesGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="135">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn x:Name="ColSpikeStart" Binding="{Binding TimeText}" Width="145"/>
+                                        <DataGridTextColumn x:Name="ColSpikeDur" Binding="{Binding DurationText}" Width="75"/>
+                                        <DataGridTextColumn x:Name="ColSpikePeak" Binding="{Binding PeakText}" Width="80"/>
+                                        <DataGridTextColumn x:Name="ColSpikeDev" Binding="{Binding DevToolsText}" Width="180"/>
+                                        <DataGridTextColumn x:Name="ColSpikeTop" Binding="{Binding TopProcsText}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Action Bar -->
+                        <Border Style="{StaticResource CardStyle}" Padding="12">
+                            <WrapPanel>
+                                <Button Content="{DynamicResource PerfBtnSave}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="OnPerfSaveSettingsClick"/>
+                                <Button Content="{DynamicResource PerfBtnOpenPanel}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnPerfOpenDetailClick"/>
+                                <Button Content="{DynamicResource PerfBtnExportCsv}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnPerfExportCsvClick"/>
+                                <Button Content="{DynamicResource PerfBtnRestoreDefault}" Style="{StaticResource SecondaryButton}" Click="OnPerfRestoreDefaultsClick"/>
+                            </WrapPanel>
                         </Border>
                     </StackPanel>
                 </ScrollViewer>

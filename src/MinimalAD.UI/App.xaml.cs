@@ -1,7 +1,9 @@
 using System.Threading;
 using System.Windows;
 using MinimalAD.Core.Configuration;
+using MinimalAD.Core.Performance;
 using MinimalAD.UI.Localization;
+using MinimalAD.UI.Performance;
 using MinimalAD.UI.Services;
 
 namespace MinimalAD.UI;
@@ -12,6 +14,8 @@ public partial class App : System.Windows.Application
     private MinimalAdClient? _client;
     private TrayIconManager? _trayIcon;
     private MainWindow? _mainWindow;
+    private PerformanceMonitorService? _perfService;
+    private TaskbarMonitorHost? _taskbarHost;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -45,26 +49,33 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        _singleInstanceMutex = new Mutex(true, @"Global\MinimalAD.UI.SingleInstance", out bool createdNew);
-        if (!createdNew)
+        bool allowMultiple = e.Args.Any(a => a.Equals("--test-instance", StringComparison.OrdinalIgnoreCase));
+        if (!allowMultiple)
         {
-            System.Windows.MessageBox.Show(
-                LocalizationManager.Get("AlreadyRunningMsg"),
-                "MinimalAD",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
-            Shutdown();
-            return;
+            _singleInstanceMutex = new Mutex(true, @"Global\MinimalAD.UI.SingleInstance", out bool createdNew);
+            if (!createdNew)
+            {
+                System.Windows.MessageBox.Show(
+                    LocalizationManager.Get("AlreadyRunningMsg"),
+                    "MinimalAD",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+                Shutdown();
+                return;
+            }
         }
 
         _client = new MinimalAdClient();
+        _perfService = new PerformanceMonitorService(initialConfig.PerformanceMonitor);
+
         string? initialStatus = bootstrap.PerformedFirstRunInstall
             ? LocalizationManager.Get("FirstRunInstallBalloonBody")
             : null;
-        _mainWindow = new MainWindow(_client, initialStatus);
+        _mainWindow = new MainWindow(_client, _perfService, () => _taskbarHost?.OpenDetailFlyout(), initialStatus);
 
         _trayIcon = new TrayIconManager(
             onOpenWindow: ShowMainWindow,
+            onOpenPerfDetail: () => _taskbarHost?.OpenDetailFlyout(),
             onOptimizeDefender: () =>
             {
                 ShowMainWindow();
@@ -82,6 +93,40 @@ public partial class App : System.Windows.Application
                 _ = _mainWindow.UpdateSignaturesAsync();
             },
             onExitApp: ExitApplication);
+
+        _taskbarHost = new TaskbarMonitorHost(
+            monitorService: _perfService,
+            uiDispatcher: Dispatcher,
+            trayIcon: _trayIcon,
+            onPersistConfig: perfCfg =>
+            {
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        var cfg = await _client.GetConfigAsync();
+                        cfg.PerformanceMonitor = perfCfg.Clone();
+                        await _client.SaveConfigAsync(cfg);
+                    }
+                    catch
+                    {
+                        try
+                        {
+                            var store = new ConfigStore();
+                            var cfg = store.Load();
+                            cfg.PerformanceMonitor = perfCfg.Clone();
+                            store.Save(cfg);
+                        }
+                        catch { }
+                    }
+                });
+            },
+            onOpenSettings: () =>
+            {
+                ShowMainWindow();
+                _mainWindow.SelectPerformanceMonitorTab();
+            },
+            onOpenMainWindow: ShowMainWindow);
 
         _mainWindow.TelemetryUpdated += snap =>
         {
@@ -122,6 +167,8 @@ public partial class App : System.Windows.Application
 
     private void ExitApplication()
     {
+        _taskbarHost?.Dispose();
+        _perfService?.Dispose();
         if (_mainWindow is not null)
         {
             _mainWindow.AllowClose = true;

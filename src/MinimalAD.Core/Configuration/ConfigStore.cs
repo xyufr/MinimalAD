@@ -76,6 +76,8 @@ public sealed class ConfigStore
                     var loaded = JsonSerializer.Deserialize<MinimalAdConfig>(json, JsonOptions);
                     if (loaded is not null)
                     {
+                        loaded.PerformanceMonitor ??= PerformanceMonitorConfig.CreateDefault();
+                        loaded.PerformanceMonitor.Normalize();
                         _cachedConfig = loaded;
                         _cachedFileWriteTicks = writeTicks;
                         _cachedLastCheckTicks = now;

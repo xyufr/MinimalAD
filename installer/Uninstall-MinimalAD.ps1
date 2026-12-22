@@ -38,6 +38,7 @@ else {
     sc.exe delete MinimalADService | Out-Null
     Get-Process MinimalAD, MinimalAD.UI, MinimalAD.Service -ErrorAction SilentlyContinue | Stop-Process -Force
     Remove-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" -Name "MinimalADTray" -ErrorAction SilentlyContinue
+    Remove-ItemProperty -Path "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" -Name "MinimalADMonitor" -ErrorAction SilentlyContinue
     Remove-Item -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MinimalAD" -Recurse -Force -ErrorAction SilentlyContinue
     if (Test-Path $InstallDir) { Remove-Item -Path $InstallDir -Recurse -Force }
     if ($PurgeData -and (Test-Path "$env:ProgramData\MinimalAD")) {

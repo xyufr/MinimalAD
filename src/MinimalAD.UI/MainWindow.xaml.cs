@@ -1,12 +1,16 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using MinimalAD.Core.Configuration;
 using MinimalAD.Core.Ipc;
 using MinimalAD.Core.Optimization;
+using MinimalAD.Core.Performance;
 using MinimalAD.Core.Protection;
 using MinimalAD.UI.Localization;
 using MinimalAD.UI.Services;
@@ -17,19 +21,31 @@ namespace MinimalAD.UI;
 public partial class MainWindow : Window
 {
     private readonly MinimalAdClient _client;
+    private readonly PerformanceMonitorService _perfService;
+    private readonly Action _openPerfDetailAction;
     private readonly DispatcherTimer _refreshTimer;
     private MinimalAdConfig _currentConfig = MinimalAdConfig.CreateDefault();
     private ServiceTelemetrySnapshot? _lastTelemetry;
     private DefenderOptimizationState? _lastDefenderState;
     private bool _suppressLanguageEvent;
+    private readonly ObservableCollection<PerfMetricOptionVm> _perfMetricsItems = new();
+    private System.Windows.Point _dragStartPoint;
 
-    public MainWindow(MinimalAdClient client, string? initialStatus = null)
+    public MainWindow(
+        MinimalAdClient client,
+        PerformanceMonitorService perfService,
+        Action openPerfDetailAction,
+        string? initialStatus = null)
     {
         InitializeComponent();
         _client = client;
+        _perfService = perfService;
+        _openPerfDetailAction = openPerfDetailAction;
 
         DevPolicyCombo.ItemsSource = Enum.GetValues<DevOptimizationPolicy>();
         EngineModeCombo.ItemsSource = Enum.GetValues<EngineBackendMode>();
+
+        InitializePerformanceSettingsControls();
 
         _suppressLanguageEvent = true;
         LanguageCombo.ItemsSource = LocalizationManager.SupportedLanguages;
@@ -66,6 +82,12 @@ public partial class MainWindow : Window
 
     public bool AllowClose { get; set; }
     public event Action<ServiceTelemetrySnapshot>? TelemetryUpdated;
+
+    public void SelectPerformanceMonitorTab()
+    {
+        MainTabControl.SelectedItem = PerfMonitorTab;
+        RefreshDefenderSpikesGrid();
+    }
 
     protected override void OnClosing(CancelEventArgs e)
     {
@@ -124,6 +146,12 @@ public partial class MainWindow : Window
         ColBlkMet.Header = LocalizationManager.Get("ColIsMet");
         ColBlkCur.Header = LocalizationManager.Get("ColCurrentStatus");
         ColBlkDetail.Header = LocalizationManager.Get("ColOfficialDetail");
+
+        ColSpikeStart.Header = LocalizationManager.Get("PerfColSpikeStart");
+        ColSpikeDur.Header = LocalizationManager.Get("PerfColSpikeDur");
+        ColSpikePeak.Header = LocalizationManager.Get("PerfColSpikePeak");
+        ColSpikeDev.Header = LocalizationManager.Get("PerfColSpikeDev");
+        ColSpikeTop.Header = LocalizationManager.Get("PerfColSpikeTop");
     }
 
     private async void OnLanguageSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -348,6 +376,8 @@ public partial class MainWindow : Window
         _suppressLanguageEvent = false;
 
         BindDirectoryLists();
+        BindPerformanceConfigToUi(_currentConfig.PerformanceMonitor);
+        RefreshDefenderSpikesGrid();
     }
 
     private void BindDirectoryLists()
@@ -571,4 +601,308 @@ public partial class MainWindow : Window
         await RefreshQuarantineAsync();
         await RefreshTelemetryAsync();
     }
+
+    // ── Performance Monitor Settings Tab Logic ──────────────────────────────────
+
+    private void InitializePerformanceSettingsControls()
+    {
+        PerfPlacementCombo.ItemsSource = Enum.GetValues<TaskbarPlacementMode>();
+        PerfDisplayModeCombo.ItemsSource = Enum.GetValues<TaskbarDisplayMode>();
+        PerfThemeCombo.ItemsSource = Enum.GetValues<PerfThemeMode>();
+        PerfIntervalCombo.ItemsSource = new[] { 500, 1000, 2000, 5000 };
+        PerfRetentionCombo.ItemsSource = new[] { 1, 6, 12, 24 };
+        PerfFontCombo.ItemsSource = new[] { "Segoe UI", "Segoe UI Variable Text", "Consolas", "Cascadia Mono", "Arial" };
+        PerfMetricsList.ItemsSource = _perfMetricsItems;
+
+        _perfService.DefenderAlertRaised += _ => Dispatcher.BeginInvoke(RefreshDefenderSpikesGrid);
+        _perfService.ConfigUpdated += cfg => Dispatcher.BeginInvoke(() => BindPerformanceConfigToUi(cfg));
+    }
+
+    private void BindPerformanceConfigToUi(PerformanceMonitorConfig? rawCfg)
+    {
+        var cfg = (rawCfg ?? PerformanceMonitorConfig.CreateDefault()).Clone();
+        cfg.Normalize();
+
+        PerfEnabledCheck.IsChecked = cfg.Enabled;
+        PerfAutoStartCheck.IsChecked = PerformanceMonitorService.IsWindowsAutoStartEnabled() || cfg.AutoStartWithWindows;
+        PerfMultiMonCheck.IsChecked = cfg.ShowOnSecondaryTaskbars;
+
+        PerfPlacementCombo.SelectedItem = cfg.PlacementMode;
+        PerfDisplayModeCombo.SelectedItem = cfg.DisplayMode;
+        PerfThemeCombo.SelectedItem = cfg.ThemeMode;
+        PerfIntervalCombo.SelectedItem = cfg.RefreshIntervalMs;
+        PerfRetentionCombo.SelectedItem = cfg.HistoryRetentionHours;
+
+        PerfFontCombo.Text = cfg.FontFamily;
+        PerfFontSizeBox.Text = cfg.FontSize.ToString("0.#", CultureInfo.InvariantCulture);
+        PerfSpacingBox.Text = cfg.ItemSpacing.ToString(CultureInfo.InvariantCulture);
+
+        PerfColorLowBox.Text = cfg.ColorLow;
+        PerfColorMedBox.Text = cfg.ColorMedium;
+        PerfColorHighBox.Text = cfg.ColorHigh;
+        PerfColorCritBox.Text = cfg.ColorCritical;
+        UpdateColorSwatches();
+
+        PerfDefAlertEnableCheck.IsChecked = cfg.DefenderAlertEnabled;
+        PerfDefThresholdBox.Text = cfg.DefenderAlertCpuThreshold.ToString("0.#", CultureInfo.InvariantCulture);
+        PerfDefDurationBox.Text = cfg.DefenderAlertDurationSeconds.ToString(CultureInfo.InvariantCulture);
+
+        _perfMetricsItems.Clear();
+        var enabledSet = cfg.EnabledMetrics.ToHashSet();
+        foreach (var kind in cfg.MetricOrder)
+        {
+            _perfMetricsItems.Add(new PerfMetricOptionVm(
+                kind,
+                kind.ToString().ToUpperInvariant(),
+                GetMetricDescription(kind),
+                enabledSet.Contains(kind)));
+        }
+    }
+
+    private static string GetMetricDescription(PerfMetricKind kind) => kind switch
+    {
+        PerfMetricKind.Cpu => "CPU Usage, Frequency & Temp",
+        PerfMetricKind.Ram => "RAM Usage, Used / Total GB",
+        PerfMetricKind.Gpu => "GPU Usage, VRAM & Temp",
+        PerfMetricKind.Ssd => "SSD Read / Write Speed & Temp",
+        PerfMetricKind.Net => "Network Download / Upload Speed",
+        PerfMetricKind.Def => "Microsoft Defender (MsMpEng.exe)",
+        PerfMetricKind.Av => "MinimalAD Self CPU & RAM",
+        _ => kind.ToString()
+    };
+
+    private PerformanceMonitorConfig ReadPerformanceConfigFromUi()
+    {
+        var cfg = (_currentConfig.PerformanceMonitor ?? PerformanceMonitorConfig.CreateDefault()).Clone();
+        cfg.Enabled = PerfEnabledCheck.IsChecked == true;
+        cfg.AutoStartWithWindows = PerfAutoStartCheck.IsChecked == true;
+        cfg.ShowOnSecondaryTaskbars = PerfMultiMonCheck.IsChecked == true;
+
+        if (PerfPlacementCombo.SelectedItem is TaskbarPlacementMode pm) cfg.PlacementMode = pm;
+        if (PerfDisplayModeCombo.SelectedItem is TaskbarDisplayMode dm) cfg.DisplayMode = dm;
+        if (PerfThemeCombo.SelectedItem is PerfThemeMode tm) cfg.ThemeMode = tm;
+        if (PerfIntervalCombo.SelectedItem is int intervalMs) cfg.RefreshIntervalMs = intervalMs;
+        if (PerfRetentionCombo.SelectedItem is int retentionHrs) cfg.HistoryRetentionHours = retentionHrs;
+
+        cfg.FontFamily = string.IsNullOrWhiteSpace(PerfFontCombo.Text) ? "Segoe UI" : PerfFontCombo.Text.Trim();
+        if (double.TryParse(PerfFontSizeBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double fs))
+            cfg.FontSize = fs;
+        if (int.TryParse(PerfSpacingBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int sp))
+            cfg.ItemSpacing = sp;
+
+        cfg.ColorLow = PerfColorLowBox.Text.Trim();
+        cfg.ColorMedium = PerfColorMedBox.Text.Trim();
+        cfg.ColorHigh = PerfColorHighBox.Text.Trim();
+        cfg.ColorCritical = PerfColorCritBox.Text.Trim();
+
+        cfg.DefenderAlertEnabled = PerfDefAlertEnableCheck.IsChecked == true;
+        if (double.TryParse(PerfDefThresholdBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double th))
+            cfg.DefenderAlertCpuThreshold = th;
+        if (int.TryParse(PerfDefDurationBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int dur))
+            cfg.DefenderAlertDurationSeconds = dur;
+
+        cfg.MetricOrder = _perfMetricsItems.Select(m => m.Kind).ToList();
+        cfg.EnabledMetrics = _perfMetricsItems.Where(m => m.IsEnabled).Select(m => m.Kind).ToList();
+
+        cfg.Normalize();
+        return cfg;
+    }
+
+    private void RefreshDefenderSpikesGrid()
+    {
+        var incidents = _perfService.SpikeTracker.GetRecentIncidents(50);
+        PerfSpikesGrid.ItemsSource = incidents.Select(i => new SpikeRowVm(
+            TimeText: i.StartedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"),
+            DurationText: $"{i.DurationSeconds:0.0}s",
+            PeakText: $"{i.PeakCpuPercent:0.0}%",
+            DevToolsText: i.CorrelatedDevProcesses.Count > 0 ? string.Join(", ", i.CorrelatedDevProcesses) : "-",
+            TopProcsText: string.Join(", ", i.TopProcesses)
+        )).ToList();
+    }
+
+    private async void OnPerfSaveSettingsClick(object sender, RoutedEventArgs e)
+    {
+        var perfCfg = ReadPerformanceConfigFromUi();
+        PerformanceMonitorService.SetWindowsAutoStart(perfCfg.AutoStartWithWindows);
+
+        _currentConfig.PerformanceMonitor = perfCfg;
+        _perfService.UpdateConfig(perfCfg);
+
+        try
+        {
+            await _client.SaveConfigAsync(_currentConfig);
+        }
+        catch
+        {
+            // Keep performance monitor independent even if antivirus service pipe is unavailable
+            new ConfigStore().Save(_currentConfig);
+        }
+
+        BindPerformanceConfigToUi(perfCfg);
+        FooterStatusText.Text = LocalizationManager.Get("PerfSavedMsg");
+    }
+
+    private void OnPerfOpenDetailClick(object sender, RoutedEventArgs e)
+    {
+        _openPerfDetailAction();
+    }
+
+    private void OnPerfExportCsvClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = LocalizationManager.Get("PerfExportCsvTitle"),
+            Filter = "CSV (*.csv)|*.csv|All Files (*.*)|*.*",
+            FileName = $"MinimalAD-PerfHistory-{DateTime.Now:yyyyMMdd-HHmmss}.csv"
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        _perfService.History.ExportCsv(dialog.FileName, HistoryTimeRange.Hours24);
+        FooterStatusText.Text = LocalizationManager.Format("PerfExportedCsvFmt", dialog.FileName);
+    }
+
+    private async void OnPerfRestoreDefaultsClick(object sender, RoutedEventArgs e)
+    {
+        var defaults = PerformanceMonitorConfig.CreateDefault();
+        _currentConfig.PerformanceMonitor = defaults;
+        PerformanceMonitorService.SetWindowsAutoStart(defaults.AutoStartWithWindows);
+        _perfService.UpdateConfig(defaults);
+
+        try
+        {
+            await _client.SaveConfigAsync(_currentConfig);
+        }
+        catch
+        {
+            new ConfigStore().Save(_currentConfig);
+        }
+
+        BindPerformanceConfigToUi(defaults);
+        FooterStatusText.Text = LocalizationManager.Get("PerfRestoredMsg");
+    }
+
+    private void OnPerfClearSpikesClick(object sender, RoutedEventArgs e)
+    {
+        _perfService.SpikeTracker.ClearHistory();
+        RefreshDefenderSpikesGrid();
+    }
+
+    private void OnPerfMoveUpClick(object sender, RoutedEventArgs e)
+    {
+        int idx = PerfMetricsList.SelectedIndex;
+        if (idx > 0)
+        {
+            _perfMetricsItems.Move(idx, idx - 1);
+            PerfMetricsList.SelectedIndex = idx - 1;
+        }
+    }
+
+    private void OnPerfMoveDownClick(object sender, RoutedEventArgs e)
+    {
+        int idx = PerfMetricsList.SelectedIndex;
+        if (idx >= 0 && idx < _perfMetricsItems.Count - 1)
+        {
+            _perfMetricsItems.Move(idx, idx + 1);
+            PerfMetricsList.SelectedIndex = idx + 1;
+        }
+    }
+
+    private void OnPerfMetricsPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _dragStartPoint = e.GetPosition(null);
+    }
+
+    private void OnPerfMetricsMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed) return;
+        var diff = _dragStartPoint - e.GetPosition(null);
+        if (Math.Abs(diff.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(diff.Y) < SystemParameters.MinimumVerticalDragDistance)
+        {
+            return;
+        }
+
+        if (FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource) is { DataContext: PerfMetricOptionVm item })
+        {
+            DragDrop.DoDragDrop(PerfMetricsList, item, System.Windows.DragDropEffects.Move);
+        }
+    }
+
+    private void OnPerfMetricsDrop(object sender, System.Windows.DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(typeof(PerfMetricOptionVm))) return;
+        var source = (PerfMetricOptionVm)e.Data.GetData(typeof(PerfMetricOptionVm));
+        var targetItem = FindAncestor<ListBoxItem>((DependencyObject)e.OriginalSource);
+        if (targetItem?.DataContext is not PerfMetricOptionVm target || ReferenceEquals(source, target))
+        {
+            return;
+        }
+
+        int oldIdx = _perfMetricsItems.IndexOf(source);
+        int newIdx = _perfMetricsItems.IndexOf(target);
+        if (oldIdx >= 0 && newIdx >= 0)
+        {
+            _perfMetricsItems.Move(oldIdx, newIdx);
+            PerfMetricsList.SelectedIndex = newIdx;
+        }
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? current) where T : DependencyObject
+    {
+        while (current is not null)
+        {
+            if (current is T match) return match;
+            current = VisualTreeHelper.GetParent(current);
+        }
+        return null;
+    }
+
+    private void OnPerfColorBoxChanged(object sender, TextChangedEventArgs e)
+    {
+        UpdateColorSwatches();
+    }
+
+    private void UpdateColorSwatches()
+    {
+        if (PerfColorLowBox is null || PerfColorMedBox is null || PerfColorHighBox is null || PerfColorCritBox is null)
+            return;
+        SetSwatch(PerfColorLowSwatch, PerfColorLowBox.Text, "#10B981");
+        SetSwatch(PerfColorMedSwatch, PerfColorMedBox.Text, "#EAB308");
+        SetSwatch(PerfColorHighSwatch, PerfColorHighBox.Text, "#F97316");
+        SetSwatch(PerfColorCritSwatch, PerfColorCritBox.Text, "#EF4444");
+    }
+
+    private static void SetSwatch(Border? swatch, string? hex, string fallback)
+    {
+        if (swatch is null) return;
+        try
+        {
+            swatch.Background = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex ?? fallback));
+        }
+        catch
+        {
+            swatch.Background = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(fallback));
+        }
+    }
+
+    private sealed class PerfMetricOptionVm
+    {
+        public PerfMetricOptionVm(PerfMetricKind kind, string code, string description, bool isEnabled)
+        {
+            Kind = kind;
+            Code = code;
+            Description = description;
+            IsEnabled = isEnabled;
+        }
+
+        public PerfMetricKind Kind { get; }
+        public string Code { get; }
+        public string Description { get; }
+        public bool IsEnabled { get; set; }
+    }
+
+    private sealed record SpikeRowVm(string TimeText, string DurationText, string PeakText, string DevToolsText, string TopProcsText);
 }

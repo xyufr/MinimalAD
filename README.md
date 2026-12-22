@@ -1,9 +1,13 @@
-# MinimalAD — Windows 11 轻量级开发者防病毒软件
+# MinimalAD — Windows 11 轻量级开发者防病毒与任务栏性能监控工具
 
-**MinimalAD** 是一款使用 **C# + .NET 8 + WPF + Windows Service** 开发的 Windows 11 Pro x64 极简轻量级防病毒软件，专为 **Visual Studio、MSBuild、.NET** 等软件开发工作流优化设计。
+**MinimalAD** 是一款使用 **C# + .NET 8 + WPF + Windows Service + 原生 Win32/PDH/NT API** 开发的 Windows 11 Pro x64 极简轻量级防病毒与系统性能监控工具，专为 **Visual Studio、MSBuild、.NET** 等软件开发工作流优化设计。
 
-- **零膨胀**：无广告、无浏览器插件、无 VPN、无弹窗推广。
-- **极低开销**：实测后台服务稳态空闲 CPU **`0.0000%`**（目标 `< 0.1%`），私有内存 **`9.51 MB`**，全套发行包仅 **`4.37 MB`**。
+- **零膨胀**：无广告、无浏览器插件、无 VPN、无弹窗推广，不使用 Electron 或 WebView2。
+- **极低开销**：后台防病毒服务稳态空闲 CPU **`0.0000%`**（私有内存 **`9.51 MB`**）；新增 **Taskbar Performance Monitor** 性能监控模块平均 CPU 占用 **`< 0.1%`**，增量内存远低于 **`15 MB`**。
+- **Windows 11 原生任务栏实时监控（Taskbar Performance Monitor）**：参考 TrafficMonitor / TaskbarMonitor / macOS Stats 设计，无需 DLL 注入或修改 Explorer 进程，直接在 Windows 11 任务栏右侧显示实时性能指标（默认精简显示 **CPU / RAM / DEF**），支持 **Compact / Standard / Graph** 三种显示模式、浅色/深色主题自动切换、每显示器 DPI 缩放、多显示器副屏任务栏及 Explorer 重启自动恢复，并提供浮动停靠窗口和系统托盘两种兼容备选模式。
+- **Microsoft Defender (`MsMpEng.exe`) 专项监控与告警**：基于原生 `NtQuerySystemInformation` 无需管理员权限即可实时读取 `MsMpEng.exe` 的 CPU、内存与磁盘读写速度，统计 24 小时平均/峰值 CPU、运行模式（`Active` / `Passive` / `Disabled` / `Unknown`）与实时保护状态；当 Defender CPU 持续超限（默认 `>= 30%` 持续 `10s`）时自动发送 Windows 通知并记录同期活跃开发进程（Visual Studio / MSBuild / dotnet / NuGet）。
+- **macOS Stats 风格点击展开详细面板**：点击任务栏监控条即可展开 Fluent Design 详细面板，展示 CPU 各逻辑核心使用率、CPU/RAM/GPU/DEF 实时历史曲线（支持 `60s` / `5m` / `30m` / `24h`）、CPU/内存/磁盘 I/O 前 10 进程排名、Defender 状态、MinimalAD 自身资源占用以及 Windows 任务管理器快捷入口。
+- **完全解耦独立运行**：性能监控模块完全独立于防病毒服务，即使未安装或未启动 `MinimalADService`，性能监控功能仍可独立正常运行。
 - **开发者友好**：内置未变化文件扫描缓存（`6.9x` 提速）与可信开发目录构建产物智能过滤（自动跳过 `bin/`、`obj/`、`.vs/`、`.git/`、`.pdb`、`.ilk`、`.nupkg` 等编译中间文件）。
 - **真实防病毒引擎**：支持集成官方 **Cisco Talos ClamAV Windows x64**（`clamscan.exe` / `freshclam.exe`，按需调用零常驻内存）并内置高性能 **ClamAV 兼容格式引擎**（`.hsb` SHA-256、`.hdb` MD5、`.ndb` Hex 字节模式、`.cvd`/`.cld` 容器解析）。
 - **严格合规、绝不伪造 WSC 状态**：内置只读 Windows Security Center 合规审计器，明确报告微软 MVI / ELAM / AM-PPL 官方门槛，绝不使用未公开接口或非法篡改 Microsoft Defender。
@@ -30,19 +34,21 @@ MinimalAD/
 ├── global.json                          # .NET 8 SDK 版本配置
 ├── signatures/                          # 基础 ClamAV 兼容特征库 (.hsb/.hdb/.ndb/manifest.json)
 ├── src/
-│   ├── MinimalAD.Core/                  # 核心引擎、特征库解析与更新、扫描缓存、开发目录过滤、隔离区、只读 WSC 审计
+│   ├── MinimalAD.Core/                  # 核心引擎、特征库解析与更新、扫描缓存、开发目录过滤、隔离区、只读 WSC 审计、原生性能采集器与环形缓冲区 (Performance/)
 │   ├── MinimalAD.Service/               # Windows Service 后台服务 (MinimalADService) + Named Pipe IPC
-│   ├── MinimalAD.UI/                    # WPF 图形界面 + 系统托盘图标 (NotifyIcon)
-│   └── MinimalAD.Installer/             # 安装程序 / 卸载程序 / WSC 审计 / EICAR 测试 / 性能基准工具 (MinimalAD.Setup.exe)
+│   ├── MinimalAD.UI/                    # WPF 图形界面 + 系统托盘图标 (NotifyIcon) + Windows 11 任务栏性能监控组件与 Fluent 详细面板 (Performance/)
+│   └── MinimalAD.Installer/             # 安装程序 / 卸载程序 / WSC 审计 / EICAR 测试 / 性能与稳定性基准工具 (MinimalAD.Setup.exe)
 ├── installer/
+│   ├── Build-SingleExe.ps1              # 一键构建单文件 MinimalAD.exe（内置服务载荷）
 │   ├── Install-MinimalAD.ps1            # 一键构建与安装脚本（支持可选集成官方 ClamAV x64 ZIP）
 │   ├── Uninstall-MinimalAD.ps1          # 完整清理卸载与 Defender 复核脚本
 │   └── MinimalAD.wxs                    # WiX Toolset v4 MSI 安装包定义文件
 ├── tests/
-│   └── MinimalAD.Tests/                 # xUnit 自动化单元与集成测试
+│   └── MinimalAD.Tests/                 # xUnit 自动化单元与集成测试（含防病毒核心与性能监控测试）
 └── docs/
     ├── WSC_INTEGRATION_RESEARCH.md      # 微软 WSC / MVI / ELAM / AM-PPL 官方机制与技术阻碍报告
-    └── ACCEPTANCE_TEST_REPORT.md        # 验收测试与 CPU/内存/磁盘对比报告
+    ├── ACCEPTANCE_TEST_REPORT.md        # 防病毒核心验收测试与 CPU/内存/磁盘对比报告
+    └── PERFORMANCE_MONITOR_TEST_REPORT.md # Taskbar Performance Monitor 性能测试与 30 分钟长稳验证报告
 ```
 
 ---
@@ -70,7 +76,23 @@ dotnet test tests\MinimalAD.Tests\MinimalAD.Tests.csproj -c Release
 .\dist\setup\MinimalAD.Setup.exe audit
 .\dist\setup\MinimalAD.Setup.exe eicar-test
 .\dist\setup\MinimalAD.Setup.exe benchmark
+.\dist\setup\MinimalAD.Setup.exe perf-benchmark --seconds 60   # 性能监控模块 CPU/内存/句柄/真实指标基准测试
 ```
+
+---
+
+## Taskbar Performance Monitor（Windows 11 任务栏实时性能监控）
+
+- **原生零注入任务栏集成**：使用原生 Win32 分层窗口 (`UpdateLayeredWindow` + DIB Section) 嵌入 `Shell_TrayWnd` 托盘左侧区域，不修改 Explorer 进程、不使用 DLL 注入；如系统环境受限，自动无缝回退至任务栏停靠浮动窗口 (`FloatingDocked`) 或系统托盘模式 (`TrayOnly`)。
+- **7 类真实系统指标（默认仅显示 CPU / RAM / DEF）**：
+  - `CPU`：总使用率（`GetSystemTimes`）、实时睿频频率（`CallNtPowerInformation` + PDH）、温度（低频 ACPI 传感器，不可获取时显示 `N/A`）及详细面板各核心使用率（`NtQuerySystemInformation`）。
+  - `RAM`：使用率、已用/总容量（`GlobalMemoryStatusEx`）。
+  - `GPU`：使用率、显存占用（Windows GPU PDH 计数器 + DXGI，按需加载）及温度（可选 `nvml.dll` 动态加载，无依赖且无需管理员权限）。
+  - `SSD`：实时读/写速度（PDH `PhysicalDisk`）及温度（NVMe/SATA IOCTL 低频采样，不可获取时显示 `N/A`）。
+  - `NET`：实时下载/上传速度（`GetIfTable2` 64 位物理网卡计数器）。
+  - `DEF`：独立监控 `MsMpEng.exe`（通过 `NtQuerySystemInformation` 无需管理员即可穿透 AM-PPL 读取 CPU、内存、磁盘 I/O）、24 小时平均/峰值 CPU、运行模式（Active/Passive/Disabled/Unknown）、实时保护状态与高占用告警日志（自动关联 Visual Studio / MSBuild / dotnet / NuGet）。
+  - `AV`：MinimalAD 自身（UI + Windows Service）CPU 与内存占用。
+- **三种显示模式与自定义配置**：支持 `Compact`（紧凑数字）、`Standard`（名称+数值+进度条）、`Graph`（名称+数值+微型实时曲线）；支持拖动调整指标顺序、自定义颜色/字体/间距、刷新频率（`500ms` / `1000ms` / `2000ms` / `5000ms`）、历史保留（`1h`–`24h`）、CSV 历史导出与恢复默认设置。详细实测数据请见 [docs/PERFORMANCE_MONITOR_TEST_REPORT.md](docs/PERFORMANCE_MONITOR_TEST_REPORT.md)。
 
 ### 可选：使用 WiX v4 构建 `.msi` 安装包
 

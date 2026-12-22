@@ -4,9 +4,9 @@
     wix build installer\MinimalAD.wxs -arch x64 -d ServiceDir=dist\service -d UiDir=dist\ui -o dist\MinimalAD-1.0.0-x64.msi
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="MinimalAD Lightweight Antivirus"
+  <Package Name="MinimalAD Lightweight Antivirus &amp; Taskbar Performance Monitor"
            Manufacturer="MinimalAD Project"
-           Version="1.0.0.0"
+           Version="1.1.0.0"
            UpgradeCode="{E1B8E204-8F6D-4B53-B6D0-1A50E8A42026}"
            Scope="perMachine">
     <MajorUpgrade DowngradeErrorMessage="A newer version of MinimalAD is already installed." />

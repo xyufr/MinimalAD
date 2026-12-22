@@ -113,6 +113,11 @@ public sealed class MinimalAdConfig
         ".zip", ".7z", ".rar", ".cab", ".txt", ".doc", ".docx", ".xls", ".xlsx", ".pdf"
     };
 
+    /// <summary>
+    /// Taskbar Performance Monitor configuration (completely independent of antivirus service).
+    /// </summary>
+    public PerformanceMonitorConfig PerformanceMonitor { get; set; } = PerformanceMonitorConfig.CreateDefault();
+
     public static MinimalAdConfig CreateDefault()
     {
         var config = new MinimalAdConfig();

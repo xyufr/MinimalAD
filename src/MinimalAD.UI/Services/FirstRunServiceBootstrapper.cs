@@ -278,6 +278,10 @@ public static class FirstRunServiceBootstrapper
             {
                 runKey?.DeleteValue(RunValueName, throwOnMissingValue: false);
             }
+            using (var userRunKey = Registry.CurrentUser.OpenSubKey(RunRegPath, writable: true))
+            {
+                userRunKey?.DeleteValue("MinimalADMonitor", throwOnMissingValue: false);
+            }
             Registry.LocalMachine.DeleteSubKeyTree(UninstallRegPath, throwOnMissingSubKey: false);
 
             TryDeleteDirectory(Path.Combine(installDir, "service"));

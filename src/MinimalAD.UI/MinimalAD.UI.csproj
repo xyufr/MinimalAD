@@ -5,6 +5,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>MinimalAD.UI</RootNamespace>
     <AssemblyName>MinimalAD</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\MinimalAD.Core\MinimalAD.Core.csproj" />
