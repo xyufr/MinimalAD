@@ -15,6 +15,46 @@
 
 ---
 
+## 下载与安装
+
+系统要求：Windows 11 x64，以及 **.NET 8 桌面运行时**（程序不自带运行时）：
+
+```powershell
+winget install Microsoft.DotNet.DesktopRuntime.8
+```
+
+1. 从 [Releases](https://github.com/xyufr/MinimalAD/releases/latest) 下载 `MinimalAD.exe`。仓库为私有时，需要先登录有访问权限的 GitHub 账号。
+2. 双击运行并同意管理员授权。程序会自动安装到 `C:\Program Files\MinimalAD`，注册后台服务 `MinimalADService`，并设置登录后自动启动、最小化到托盘。拒绝授权时以独立模式运行，不安装后台服务。
+3. 以后从 `C:\Program Files\MinimalAD\MinimalAD.exe` 打开；安装程序不会创建快捷方式，下载的文件可以删除。
+
+程序没有数字签名，Windows 可能显示 SmartScreen 提示。运行前可以用发布页上的 SHA-256 核对文件：
+
+```powershell
+Get-FileHash .\MinimalAD.exe
+```
+
+> **请保持 Microsoft Defender 开启。** 内置特征库目前只有 16 条基础条目，不能代替 Defender。
+
+### 界面语言与主题
+
+主界面右上角的地球图标切换语言（English / 简体中文，默认英文），调色板图标切换主题（Light / Sunny / Dark，默认 Light）。两项都会立即生效并自动保存。
+
+### 更新
+
+先从托盘退出 MinimalAD，再用新版 `MinimalAD.exe` 以管理员身份重新安装，这会同时更新界面程序和后台服务，已有配置会保留：
+
+```powershell
+Start-Process .\MinimalAD.exe -ArgumentList '--install-service-only' -Verb RunAs
+```
+
+直接双击新版只会打开新界面，不会更新已安装的后台服务。
+
+### 卸载
+
+在 Windows“设置 → 应用 → 已安装的应用”中卸载 MinimalAD，或运行 `MinimalAD.exe --uninstall`。配置、特征库和隔离区默认保留在 `C:\ProgramData\MinimalAD`；加上 `--purge-data` 会一并删除。
+
+---
+
 ## 重要技术声明：Windows Security Center (WSC) 与 Microsoft Defender Disabled Mode
 
 经过对微软官方文档与本机 Windows 11 Pro Build 26200 环境的核查，**独立/开源项目无法满足微软官方强制的 WSC 第三方防病毒注册门槛**：
@@ -37,7 +77,7 @@ MinimalAD/
 ├── src/
 │   ├── MinimalAD.Core/                  # 核心引擎、特征库解析与更新、扫描缓存、开发目录过滤、隔离区、只读 WSC 审计、原生性能采集器与环形缓冲区 (Performance/)
 │   ├── MinimalAD.Service/               # Windows Service 后台服务 (MinimalADService) + Named Pipe IPC
-│   ├── MinimalAD.UI/                    # WPF 图形界面 + 系统托盘图标 (NotifyIcon) + Windows 11 任务栏性能监控组件与 Fluent 详细面板 (Performance/)
+│   ├── MinimalAD.UI/                    # WPF 图形界面 + 系统托盘图标 (NotifyIcon) + Windows 11 任务栏性能监控组件与 Fluent 详细面板 (Performance/) + 界面主题 (Themes/) + 中英文资源 (Localization/)
 │   └── MinimalAD.Installer/             # 安装程序 / 卸载程序 / WSC 审计 / EICAR 测试 / 性能与稳定性基准工具 (MinimalAD.Setup.exe)
 ├── installer/
 │   ├── Build-SingleExe.ps1              # 一键构建单文件 MinimalAD.exe（内置服务载荷）
@@ -54,14 +94,14 @@ MinimalAD/
 
 ---
 
-## 快速构建与测试
+## 从源码构建与测试
 
-前置环境：Windows 11 Pro x64 + .NET 8 SDK（或 Visual Studio 2022 17.8+）。
+前置环境：Windows 11 x64 + .NET 8 SDK（或 Visual Studio 2022 17.8+）。
 
 ```powershell
 # 1. 一键生成单文件 MinimalAD.exe（内置 Windows Service 载荷，首次双击自动 UAC 提权安装并注册服务）
 .\installer\Build-SingleExe.ps1
-# 生成路径：dist\MinimalAD.exe（约 1.61 MB）
+# 生成路径：dist\MinimalAD.exe（约 1.9 MB）
 
 # 2. 构建完整解决方案与单元测试
 dotnet build MinimalAD.sln -c Release
@@ -71,7 +111,9 @@ dotnet test tests\MinimalAD.Tests\MinimalAD.Tests.csproj -c Release
 .\dist\MinimalAD.exe                     # 首次运行自动安装并注册 MinimalADService，随后打开 WPF 主界面与托盘
 .\dist\MinimalAD.exe --minimized         # 静默最小化到系统托盘
 .\dist\MinimalAD.exe --no-auto-install   # 跳过首次自动服务安装，以独立模式打开
+.\dist\MinimalAD.exe --install-service-only   # 安装或更新程序与后台服务后退出（须在管理员终端中运行）
 .\dist\MinimalAD.exe --uninstall         # 完整卸载服务、开机启动项与程序文件（自动申请 UAC 提权）
+.\dist\MinimalAD.exe --uninstall --purge-data   # 卸载并删除配置、特征库和隔离区
 
 # 4. 运行自检与基准
 .\dist\setup\MinimalAD.Setup.exe audit
