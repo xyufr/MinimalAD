@@ -32,7 +32,7 @@ internal static class ScreenshotOutput
         }
     }
 
-    public static bool CopyText(Window owner, string text)
+    public static bool CopyText(Window owner, string text, string errorKey)
     {
         try
         {
@@ -41,7 +41,7 @@ internal static class ScreenshotOutput
         }
         catch (ExternalException ex)
         {
-            ShowError(owner, LocalizationManager.Format("ShotCopyColorFailedFmt", ex.Message));
+            ShowError(owner, LocalizationManager.Format(errorKey, ex.Message));
             return false;
         }
     }

@@ -298,4 +298,15 @@
     <sys:String x:Key="ShotPicker">取色器（单击复制色值）</sys:String>
     <sys:String x:Key="ShotColorCopied">已复制</sys:String>
     <sys:String x:Key="ShotCopyColorFailedFmt">无法复制色值：{0}</sys:String>
+    <sys:String x:Key="ShotOcr">识别文字</sys:String>
+    <sys:String x:Key="ShotOcrHint">识别文字 (Ctrl+T)</sys:String>
+    <sys:String x:Key="ShotOcrTitle">识别结果</sys:String>
+    <sys:String x:Key="ShotOcrLanguage">识别语言</sys:String>
+    <sys:String x:Key="ShotOcrLanguageHint">如需添加语言，请打开 Windows 设置 → 时间和语言 → 语言和区域</sys:String>
+    <sys:String x:Key="ShotOcrRunning">正在识别文字...</sys:String>
+    <sys:String x:Key="ShotOcrEmpty">没有识别到文字。可以换一种语言，或选择更大的区域。</sys:String>
+    <sys:String x:Key="ShotOcrNoLanguage">Windows 尚未安装文字识别语言。请在 Windows 设置 → 时间和语言 → 语言和区域 中添加语言，然后重试。</sys:String>
+    <sys:String x:Key="ShotOcrFailedFmt">无法识别文字：{0}</sys:String>
+    <sys:String x:Key="ShotOcrCopyAll">复制全部</sys:String>
+    <sys:String x:Key="ShotOcrCopyFailedFmt">无法复制文字：{0}</sys:String>
 </ResourceDictionary>

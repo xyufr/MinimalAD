@@ -1,0 +1,33 @@
+<Window x:Class="MinimalAD.UI.Screenshot.TextResultWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource ShotOcrTitle}"
+        Width="520" Height="400" MinWidth="380" MinHeight="260" ShowInTaskbar="True" Topmost="True"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
+        FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13"
+        Foreground="{DynamicResource TextPrimary}" Background="{DynamicResource BgPrimary}">
+    <Window.Resources>
+        <ResourceDictionary Source="../Themes/Controls.xaml"/>
+    </Window.Resources>
+    <DockPanel Margin="16" TextOptions.TextFormattingMode="Display">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Text="{DynamicResource ShotOcrLanguage}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <ComboBox x:Name="LanguageCombo" MinWidth="190" HorizontalAlignment="Left" ToolTip="{DynamicResource ShotOcrLanguageHint}"
+                      AutomationProperties.Name="{DynamicResource ShotOcrLanguage}" SelectionChanged="OnLanguageChanged"/>
+        </DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
+            <TextBlock x:Name="StatusText" DockPanel.Dock="Left" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+            <Button DockPanel.Dock="Right" MinWidth="84" Content="{DynamicResource ShotClose}" Style="{StaticResource SecondaryButton}" Click="OnCloseClick"/>
+            <Button x:Name="CopyButton" DockPanel.Dock="Right" MinWidth="84" Margin="0,0,8,0" Content="{DynamicResource ShotOcrCopyAll}"
+                    Style="{StaticResource PrimaryButton}" IsEnabled="False" Click="OnCopyClick"/>
+        </DockPanel>
+        <Grid>
+            <TextBox x:Name="ResultBox" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                     VerticalScrollBarVisibility="Auto" Padding="8" FontSize="14"
+                     AutomationProperties.Name="{DynamicResource ShotOcrTitle}" TextChanged="OnTextChanged"/>
+            <TextBlock x:Name="MessageText" TextWrapping="Wrap" TextAlignment="Center" Margin="24" IsHitTestVisible="False"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}"/>
+        </Grid>
+    </DockPanel>
+</Window>

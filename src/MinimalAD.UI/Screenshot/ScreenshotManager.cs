@@ -6,7 +6,7 @@ using MinimalAD.UI.Localization;
 
 namespace MinimalAD.UI.Screenshot;
 
-/// <summary>Owns the global hotkey, the capture overlay and pinned pictures.</summary>
+/// <summary>Owns the global hotkey, the capture overlay, pinned pictures and recognized text.</summary>
 internal sealed class ScreenshotManager : IDisposable
 {
     private const int HotkeyId = 0x4D41;
@@ -14,7 +14,7 @@ internal sealed class ScreenshotManager : IDisposable
 
     private readonly HwndSource _hotkeyWindow;
     private readonly Action<string> _onError;
-    private readonly List<PinnedImageWindow> _pinned = new();
+    private readonly List<Window> _results = new();
     private ScreenshotOverlayWindow? _overlay;
     private bool _starting;
 
@@ -98,6 +98,7 @@ internal sealed class ScreenshotManager : IDisposable
             }
             _overlay = new ScreenshotOverlayWindow(ScreenCapture.TakeDesktop());
             _overlay.PinRequested += (image, x, y) => Pin(image, x, y);
+            _overlay.TextRequested += ReadText;
             _overlay.Closed += (_, _) =>
             {
                 _overlay = null;
@@ -123,8 +124,22 @@ internal sealed class ScreenshotManager : IDisposable
     private void Pin(System.Windows.Media.Imaging.BitmapSource image, int x, int y)
     {
         var window = PinnedImageWindow.Open(image, x, y);
-        _pinned.Add(window);
-        window.Closed += (_, _) => _pinned.Remove(window);
+        window.TextRequested += ReadText;
+        Track(window);
+    }
+
+    private void ReadText(System.Windows.Media.Imaging.BitmapSource image)
+    {
+        var window = new TextResultWindow(image);
+        Track(window);
+        window.Show();
+        window.Activate();
+    }
+
+    private void Track(Window window)
+    {
+        _results.Add(window);
+        window.Closed += (_, _) => _results.Remove(window);
     }
 
     private IntPtr OnMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -142,7 +157,7 @@ internal sealed class ScreenshotManager : IDisposable
         Unregister();
         _hotkeyWindow.Dispose();
         _overlay?.Close();
-        foreach (var window in _pinned.ToArray())
+        foreach (var window in _results.ToArray())
         {
             window.Close();
         }

@@ -162,6 +162,9 @@ internal partial class ScreenshotOverlayWindow : Window
     /// <summary>Raised with the picture and its top-left corner in physical screen pixels.</summary>
     public event Action<BitmapSource, int, int>? PinRequested;
 
+    /// <summary>Raised with the picture whose text the user wants to read.</summary>
+    public event Action<BitmapSource>? TextRequested;
+
     public void Open()
     {
         using (ScreenshotWin32.UsePhysicalPixels())
@@ -485,7 +488,7 @@ internal partial class ScreenshotOverlayWindow : Window
             _styles[tool].Color = color;
         }
 
-        if (ScreenshotOutput.CopyText(this, ToHex(color)))
+        if (ScreenshotOutput.CopyText(this, ToHex(color), "ShotCopyColorFailedFmt"))
         {
             _copiedPixel = pixel;
         }
@@ -988,10 +991,20 @@ internal partial class ScreenshotOverlayWindow : Window
     private void OnSaveClick(object sender, RoutedEventArgs e) => SaveAndClose();
     private void OnCopyClick(object sender, RoutedEventArgs e) => CopyAndClose();
 
+    private void OnReadTextClick(object sender, RoutedEventArgs e) => ReadTextAndClose();
+
     private void OnPinClick(object sender, RoutedEventArgs e)
     {
         CommitPending();
         PinRequested?.Invoke(RenderResult(), _capture.Bounds.X + _selection.X, _capture.Bounds.Y + _selection.Y);
+        Close();
+    }
+
+    private void ReadTextAndClose()
+    {
+        CommitPending();
+        // Includes the annotations, so covered text stays covered.
+        TextRequested?.Invoke(RenderResult());
         Close();
     }
 
@@ -1106,6 +1119,7 @@ internal partial class ScreenshotOverlayWindow : Window
             Key.Enter => CopyAndClose,
             Key.C when ctrl => CopyAndClose,
             Key.S when ctrl => SaveAndClose,
+            Key.T when ctrl => ReadTextAndClose,
             Key.Z when ctrl && shift => Redo,
             Key.Z when ctrl => Undo,
             Key.Y when ctrl => Redo,

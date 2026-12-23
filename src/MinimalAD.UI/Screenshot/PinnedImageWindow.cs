@@ -11,7 +11,7 @@ namespace MinimalAD.UI.Screenshot;
 
 /// <summary>
 /// Screenshot kept on top of other windows. Drag to move, mouse wheel to zoom, double-click or Esc to close,
-/// right-click for copy and save.
+/// right-click for copy, save and text recognition.
 /// </summary>
 internal sealed class PinnedImageWindow : Window
 {
@@ -47,11 +47,15 @@ internal sealed class PinnedImageWindow : Window
             {
                 CreateMenuItem("ShotCopy", () => ScreenshotOutput.Copy(this, _image)),
                 CreateMenuItem("ShotSave", () => ScreenshotOutput.Save(this, _image)),
+                CreateMenuItem("ShotOcr", () => TextRequested?.Invoke(_image)),
                 new Separator(),
                 CreateMenuItem("ShotClose", Close)
             }
         };
     }
+
+    /// <summary>Raised with the picture whose text the user wants to read.</summary>
+    public event Action<BitmapSource>? TextRequested;
 
     /// <summary>Opens the picture at its original place on screen, given in physical pixels.</summary>
     public static PinnedImageWindow Open(BitmapSource image, int screenX, int screenY)

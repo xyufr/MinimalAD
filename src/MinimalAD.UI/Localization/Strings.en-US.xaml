@@ -298,4 +298,15 @@
     <sys:String x:Key="ShotPicker">Color picker (click to copy the color code)</sys:String>
     <sys:String x:Key="ShotColorCopied">Copied</sys:String>
     <sys:String x:Key="ShotCopyColorFailedFmt">Could not copy the color code: {0}</sys:String>
+    <sys:String x:Key="ShotOcr">Recognize Text</sys:String>
+    <sys:String x:Key="ShotOcrHint">Recognize text (Ctrl+T)</sys:String>
+    <sys:String x:Key="ShotOcrTitle">Recognized Text</sys:String>
+    <sys:String x:Key="ShotOcrLanguage">Language</sys:String>
+    <sys:String x:Key="ShotOcrLanguageHint">To add a language, open Windows Settings → Time &amp; language → Language &amp; region</sys:String>
+    <sys:String x:Key="ShotOcrRunning">Recognizing text...</sys:String>
+    <sys:String x:Key="ShotOcrEmpty">No text found. Try another language or select a larger area.</sys:String>
+    <sys:String x:Key="ShotOcrNoLanguage">Windows has no text recognition language installed. Add a language in Windows Settings → Time &amp; language → Language &amp; region, then try again.</sys:String>
+    <sys:String x:Key="ShotOcrFailedFmt">Could not recognize the text: {0}</sys:String>
+    <sys:String x:Key="ShotOcrCopyAll">Copy All</sys:String>
+    <sys:String x:Key="ShotOcrCopyFailedFmt">Could not copy the text: {0}</sys:String>
 </ResourceDictionary>

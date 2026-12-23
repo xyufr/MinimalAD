@@ -66,4 +66,25 @@ public sealed class ScreenshotTests
         Assert.False(history.CanRedo);
         Assert.Equal(new[] { "a", "c" }, history.Items);
     }
+
+    [Theory]
+    [InlineData("使 用 C# 开 发 ， 共 3 项", "使用 C# 开发，共 3 项")]
+    [InlineData("错 误 代 码 ： 0x80 （ 拒 绝 ）", "错误代码：0x80（拒绝）")]
+    [InlineData("ひ ら が な", "ひらがな")]
+    [InlineData("Hello big world", "Hello big world")]
+    [InlineData("안녕 하세요", "안녕 하세요")]
+    [InlineData("", "")]
+    public void OcrText_CleanLine_RemovesOnlySpacesBetweenCjkCharacters(string line, string expected) =>
+        Assert.Equal(expected, OcrText.CleanLine(line));
+
+    [Fact]
+    public void OcrText_ChooseLanguage_PrefersSaved_ThenChinese()
+    {
+        string[] installed = { "en-US", "fr-FR", "zh-Hans-CN" };
+        Assert.Equal("fr-FR", OcrText.ChooseLanguage(installed, "fr-fr"));
+        Assert.Equal("zh-Hans-CN", OcrText.ChooseLanguage(installed, null));
+        Assert.Equal("zh-Hans-CN", OcrText.ChooseLanguage(installed, "de-DE"));
+        Assert.Equal("en-US", OcrText.ChooseLanguage(new[] { "en-US" }, null));
+        Assert.Null(OcrText.ChooseLanguage(Array.Empty<string>(), "en-US"));
+    }
 }

@@ -31,6 +31,7 @@
         <Geometry x:Key="IconPickerFill">M12.8,8.2 L16.6,4.4 C17.6,3.4 19.2,3.4 20,4.4 C20.8,5.2 20.7,6.6 19.7,7.5 L15.9,11.3 Z</Geometry>
         <Geometry x:Key="IconUndoFill">M10,5 V9 C17,9.5 20,13 21,19 C18,15.5 15,14 10,14 V18 L3,11.5 Z</Geometry>
         <Geometry x:Key="IconRedoFill">M14,5 V9 C7,9.5 4,13 3,19 C6,15.5 9,14 14,14 V18 L21,11.5 Z</Geometry>
+        <Geometry x:Key="IconReadText">M4,8 V4 H8 M16,4 H20 V8 M20,16 V20 H16 M8,20 H4 V16 M8.5,10 V8.5 H15.5 V10 M12,8.5 V16</Geometry>
         <Geometry x:Key="IconClose">M5,5 L19,19 M19,5 L5,19</Geometry>
         <Geometry x:Key="IconPin">M9,15 L4,20</Geometry>
         <Geometry x:Key="IconPinFill">M14,3 L21,10 L19.5,11.5 L18.5,11 L15,14.5 L14.8,18 L13.3,19.5 L4.5,10.7 L6,9.2 L9.5,9 L13,5.5 L12.5,4.5 Z</Geometry>
@@ -42,8 +43,8 @@
         <Geometry x:Key="IconStraight">M4,20 L20,4</Geometry>
 
         <Style x:Key="IconButtonBase" TargetType="ButtonBase">
-            <Setter Property="Width" Value="34"/>
-            <Setter Property="Height" Value="34"/>
+            <Setter Property="Width" Value="27"/>
+            <Setter Property="Height" Value="27"/>
             <Setter Property="Margin" Value="1,0"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -54,13 +55,15 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ButtonBase">
                         <Grid x:Name="Surface">
-                            <Border Background="{TemplateBinding Background}" CornerRadius="8"/>
-                            <Border x:Name="Hover" CornerRadius="8"/>
-                            <Canvas Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Fill="{TemplateBinding Foreground}"/>
-                                <Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{TemplateBinding Foreground}"
-                                      StrokeThickness="1.6" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                            </Canvas>
+                            <Border Background="{TemplateBinding Background}" CornerRadius="6"/>
+                            <Border x:Name="Hover" CornerRadius="6"/>
+                            <Viewbox Width="19" Height="19">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Fill="{TemplateBinding Foreground}"/>
+                                    <Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{TemplateBinding Foreground}"
+                                          StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Canvas>
+                            </Viewbox>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -86,14 +89,14 @@
 
         <!-- Size and colour choices: Background is the swatch, Tag its diameter. -->
         <Style x:Key="SwatchButton" TargetType="ToggleButton">
-            <Setter Property="Width" Value="28"/>
-            <Setter Property="Height" Value="28"/>
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="Ring" Background="Transparent" BorderBrush="Transparent" BorderThickness="2" CornerRadius="14">
+                        <Border x:Name="Ring" Background="Transparent" BorderBrush="Transparent" BorderThickness="2" CornerRadius="12">
                             <Ellipse Width="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                                      Height="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                                      Fill="{TemplateBinding Background}" Stroke="{DynamicResource InputBorder}" StrokeThickness="1"/>
@@ -113,8 +116,8 @@
 
         <Style x:Key="BarSeparator" TargetType="Border">
             <Setter Property="Width" Value="1"/>
-            <Setter Property="Height" Value="20"/>
-            <Setter Property="Margin" Value="5,0,6,0"/>
+            <Setter Property="Height" Value="16"/>
+            <Setter Property="Margin" Value="4,0"/>
             <Setter Property="Background" Value="{DynamicResource InputBorder}"/>
         </Style>
         <Style x:Key="Bar" TargetType="Border">
@@ -122,8 +125,8 @@
             <Setter Property="Background" Value="{DynamicResource PopupBg}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Padding" Value="5"/>
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Padding" Value="3"/>
             <Setter Property="Cursor" Value="Arrow"/>
             <Setter Property="Visibility" Value="Collapsed"/>
         </Style>
@@ -168,6 +171,7 @@
                     <ToggleButton x:Name="EraserButton" Tag="{StaticResource IconEraser}" Content="{StaticResource IconEraserFill}" ToolTip="{DynamicResource ShotEraser}"/>
                     <ToggleButton x:Name="PickerButton" Tag="{StaticResource IconPicker}" Content="{StaticResource IconPickerFill}" ToolTip="{DynamicResource ShotPicker}"/>
                 </StackPanel>
+                <Button x:Name="ReadTextButton" Tag="{StaticResource IconReadText}" ToolTip="{DynamicResource ShotOcrHint}" Click="OnReadTextClick"/>
                 <Border Style="{StaticResource BarSeparator}"/>
                 <Button x:Name="UndoButton" Content="{StaticResource IconUndoFill}" ToolTip="{DynamicResource ShotUndo}" Click="OnUndoClick"/>
                 <Button x:Name="RedoButton" Content="{StaticResource IconRedoFill}" ToolTip="{DynamicResource ShotRedo}" Click="OnRedoClick"/>
