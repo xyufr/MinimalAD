@@ -138,7 +138,12 @@
                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Margin="56,0,8,0">
-                    <TextBlock Text="MinimalAD" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                    <TextBlock Foreground="{DynamicResource TextPrimary}">
+                        <Run Text="MinimalAD" FontSize="20" FontWeight="SemiBold"/>
+                        <Run x:Name="VersionText" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                        <Hyperlink x:Name="UpdateLink" FontSize="12" Foreground="{DynamicResource AccentText}" TextDecorations="{x:Null}"
+                                   Click="OnUpdateClick"><Run x:Name="UpdateText"/></Hyperlink>
+                    </TextBlock>
                     <TextBlock x:Name="HeaderSubtitleText" TextWrapping="Wrap"
                                Text="{DynamicResource HeaderSubtitle}"
                                FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
@@ -278,7 +283,9 @@
                                 <Button Content="{DynamicResource BtnQuickDownloads}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnQuickDownloadsClick"/>
                                 <Button Content="{DynamicResource BtnUpdateSig}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnUpdateSignaturesClick"/>
                                 <Button Content="{DynamicResource BtnClearCache}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnClearCacheClick"/>
-                                <Button Content="{DynamicResource BtnScreenshotSettings}" Style="{StaticResource SecondaryButton}" Click="OnScreenshotSettingsClick"/>
+                                <Button Content="{DynamicResource BtnScreenshotSettings}" Style="{StaticResource SecondaryButton}" Margin="0,0,14,0" Click="OnScreenshotSettingsClick"/>
+                                <CheckBox x:Name="AutoUpdateCheck" Content="{DynamicResource UpdateAutoCheck}" ToolTip="{DynamicResource UpdateAutoCheckHint}"
+                                          VerticalAlignment="Center" Click="OnAutoUpdateClick"/>
                             </WrapPanel>
                         </Border>
 

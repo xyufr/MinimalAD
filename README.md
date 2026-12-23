@@ -46,7 +46,9 @@ In the top-right corner of the main window, the globe icon switches the language
 
 ### Update
 
-Exit MinimalAD from the tray, then reinstall as administrator using the new `MinimalAD.exe`. This updates both the app and the background service, and keeps your existing settings:
+Click **Check for updates** next to the version number at the top of the main window. MinimalAD also asks GitHub for the latest version shortly after it starts and then once a day, and shows a notification when there is a new one; clear **Overview → Check for updates automatically** to turn this off. Nothing is downloaded until you click **Update** and confirm. The download is checked against the SHA-256 published on GitHub, then Windows asks for administrator approval and MinimalAD restarts with your settings kept.
+
+Version 1.0.2 and earlier have no update button. To update those, or to update by hand, exit MinimalAD from the tray, then reinstall as administrator using the new `MinimalAD.exe`. This updates both the app and the background service, and keeps your existing settings:
 
 ```powershell
 Start-Process .\MinimalAD.exe -ArgumentList '--install-service-only' -Verb RunAs

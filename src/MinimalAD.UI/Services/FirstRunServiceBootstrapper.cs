@@ -7,6 +7,7 @@ using System.Security.Principal;
 using Microsoft.Win32;
 using MinimalAD.Core.Configuration;
 using MinimalAD.Core.Ipc;
+using MinimalAD.UI.Localization;
 
 namespace MinimalAD.UI.Services;
 
@@ -117,6 +118,25 @@ public static class FirstRunServiceBootstrapper
             return new BootstrapOutcome(true, ok ? 0 : 1, ok, msg);
         }
 
+        // Started by the previous version, which exits once the administrator prompt is accepted
+        if (args.Any(a => a.Equals("--update", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (!IsAdministrator())
+            {
+                return new BootstrapOutcome(true, 5, false, "需要管理员权限以安装并注册 Windows Service。");
+            }
+
+            WaitForExit(GetArgValue(args, "--wait-pid"));
+            var (ok, msg) = InstallAndRegisterService(installDir);
+            if (!ok)
+            {
+                System.Windows.MessageBox.Show(LocalizationManager.Format("UpdateFailedFmt", msg), "MinimalAD",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+            }
+            StartUnelevated(Path.Combine(installDir, "MinimalAD.exe"));
+            return new BootstrapOutcome(true, ok ? 0 : 1, ok, msg);
+        }
+
         // 4. Normal startup: First-Run automatic Windows Service installation & registration
         if (noAutoInstall || IsServiceInstalled())
         {
@@ -158,7 +178,7 @@ public static class FirstRunServiceBootstrapper
 
             // Stop any prior service before updating binaries
             RunSc($"stop \"{PipeConstants.ServiceName}\"");
-            Thread.Sleep(500);
+            WaitForServiceStop();
 
             // 1. Deploy MinimalAD.Service payload (prefer embedded zip in single-file MinimalAD.exe, else local sibling directory)
             if (!TryExtractEmbeddedServicePayload(serviceDir))
@@ -233,7 +253,7 @@ public static class FirstRunServiceBootstrapper
             using (var arpKey = Registry.LocalMachine.CreateSubKey(UninstallRegPath))
             {
                 arpKey.SetValue("DisplayName", "MinimalAD Lightweight Antivirus");
-                arpKey.SetValue("DisplayVersion", "1.0.2");
+                arpKey.SetValue("DisplayVersion", Assembly.GetExecutingAssembly().GetName().Version!.ToString(3));
                 arpKey.SetValue("Publisher", "MinimalAD Project");
                 arpKey.SetValue("InstallLocation", installDir);
                 arpKey.SetValue("DisplayIcon", exeForReg);
@@ -247,7 +267,9 @@ public static class FirstRunServiceBootstrapper
         }
         catch (Exception ex)
         {
-            return (false, $"首次安装异常: {ex.Message}");
+            // Do not leave the previous version's service stopped.
+            RunSc($"start \"{PipeConstants.ServiceName}\"");
+            return (false, $"安装异常: {ex.Message}");
         }
     }
 
@@ -350,6 +372,48 @@ public static class FirstRunServiceBootstrapper
             }
         }
         return null;
+    }
+
+    /// <summary>The service's files stay locked until it has really stopped.</summary>
+    private static void WaitForServiceStop()
+    {
+        for (int i = 0; i < 60; i++)
+        {
+            var (exitCode, output) = RunSc($"query \"{PipeConstants.ServiceName}\"");
+            if (exitCode != 0 || output.Contains("STOPPED", StringComparison.OrdinalIgnoreCase))
+            {
+                break;
+            }
+            Thread.Sleep(250);
+        }
+        // The process ends slightly after the service reports that it stopped.
+        Thread.Sleep(500);
+    }
+
+    /// <summary>Waits for the program that started the update, whose file is about to be replaced.</summary>
+    private static void WaitForExit(string? processId)
+    {
+        try
+        {
+            if (int.TryParse(processId, out int id))
+            {
+                using var process = Process.GetProcessById(id);
+                process.WaitForExit(30_000);
+            }
+        }
+        catch (ArgumentException)
+        {
+            // Already gone.
+        }
+    }
+
+    /// <summary>Explorer starts the program with the user's normal rights instead of this process's.</summary>
+    private static void StartUnelevated(string exe)
+    {
+        if (File.Exists(exe))
+        {
+            Process.Start("explorer.exe", $"\"{exe}\"")?.Dispose();
+        }
     }
 
     private static int ElevateSelfAndWait(string arguments)

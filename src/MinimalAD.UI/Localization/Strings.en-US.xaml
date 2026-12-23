@@ -309,4 +309,17 @@
     <sys:String x:Key="ShotOcrFailedFmt">Could not recognize the text: {0}</sys:String>
     <sys:String x:Key="ShotOcrCopyAll">Copy All</sys:String>
     <sys:String x:Key="ShotOcrCopyFailedFmt">Could not copy the text: {0}</sys:String>
+
+    <!-- Update -->
+    <sys:String x:Key="UpdateCheck">Check for updates</sys:String>
+    <sys:String x:Key="UpdateChecking">Checking for updates...</sys:String>
+    <sys:String x:Key="UpdateLatest">Up to date</sys:String>
+    <sys:String x:Key="UpdateInstallFmt">Update to v{0}</sys:String>
+    <sys:String x:Key="UpdateConfirmFmt" xml:space="preserve">Update MinimalAD to v{0} now?&#10;&#10;The new version is downloaded from GitHub and verified. Windows then asks for administrator approval, and MinimalAD restarts. Your settings are kept.</sys:String>
+    <sys:String x:Key="UpdateDownloadingFmt">Downloading {0}%</sys:String>
+    <sys:String x:Key="UpdateApproving">Waiting for administrator approval...</sys:String>
+    <sys:String x:Key="UpdateFailedFmt">The update failed: {0}</sys:String>
+    <sys:String x:Key="UpdateBalloonFmt">MinimalAD v{0} is available. Open the main window to update.</sys:String>
+    <sys:String x:Key="UpdateAutoCheck">Check for updates automatically</sys:String>
+    <sys:String x:Key="UpdateAutoCheckHint">Asks GitHub for the latest version after startup and then once a day. When off, use the link next to the version number.</sys:String>
 </ResourceDictionary>

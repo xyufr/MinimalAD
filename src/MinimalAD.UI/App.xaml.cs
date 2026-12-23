@@ -153,6 +153,9 @@ public partial class App : System.Windows.Application
                 LocalizationManager.Get("FirstRunInstallBalloonBody"));
         }
 
+        _mainWindow.UpdateStarted += ExitApplication;
+        StartUpdateChecks();
+
         bool startMinimized = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
         if (!startMinimized)
         {
@@ -162,6 +165,21 @@ public partial class App : System.Windows.Application
         {
             _taskbarHost.OpenDetailFlyout();
         }
+    }
+
+    /// <summary>Looks for a new version shortly after startup, then once a day.</summary>
+    private void StartUpdateChecks()
+    {
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        timer.Tick += async (_, _) =>
+        {
+            timer.Interval = TimeSpan.FromDays(1);
+            if (_mainWindow is not null && await _mainWindow.CheckForUpdateInBackgroundAsync() is { } version)
+            {
+                _trayIcon?.ShowBalloon("MinimalAD", LocalizationManager.Format("UpdateBalloonFmt", version));
+            }
+        };
+        timer.Start();
     }
 
     private void ShowMainWindow()

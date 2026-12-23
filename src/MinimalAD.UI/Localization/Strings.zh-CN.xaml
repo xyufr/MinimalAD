@@ -309,4 +309,17 @@
     <sys:String x:Key="ShotOcrFailedFmt">无法识别文字：{0}</sys:String>
     <sys:String x:Key="ShotOcrCopyAll">复制全部</sys:String>
     <sys:String x:Key="ShotOcrCopyFailedFmt">无法复制文字：{0}</sys:String>
+
+    <!-- Update -->
+    <sys:String x:Key="UpdateCheck">检查更新</sys:String>
+    <sys:String x:Key="UpdateChecking">正在检查更新...</sys:String>
+    <sys:String x:Key="UpdateLatest">已是最新版本</sys:String>
+    <sys:String x:Key="UpdateInstallFmt">升级到 v{0}</sys:String>
+    <sys:String x:Key="UpdateConfirmFmt" xml:space="preserve">现在将 MinimalAD 升级到 v{0} 吗？&#10;&#10;程序会从 GitHub 下载新版并校验，然后由 Windows 请求管理员授权，完成后自动重启 MinimalAD。设置会保留。</sys:String>
+    <sys:String x:Key="UpdateDownloadingFmt">正在下载 {0}%</sys:String>
+    <sys:String x:Key="UpdateApproving">等待管理员授权...</sys:String>
+    <sys:String x:Key="UpdateFailedFmt">升级失败：{0}</sys:String>
+    <sys:String x:Key="UpdateBalloonFmt">MinimalAD v{0} 已发布，打开主窗口即可升级。</sys:String>
+    <sys:String x:Key="UpdateAutoCheck">自动检查更新</sys:String>
+    <sys:String x:Key="UpdateAutoCheckHint">启动后向 GitHub 查询最新版本，之后每天一次。关闭后，可点击版本号旁的链接手动检查。</sys:String>
 </ResourceDictionary>

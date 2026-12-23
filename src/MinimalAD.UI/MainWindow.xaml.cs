@@ -44,6 +44,7 @@ public partial class MainWindow : Window
         string? initialStatus = null)
     {
         InitializeComponent();
+        InitializeUpdate();
         _client = client;
         _perfService = perfService;
         _openPerfDetailAction = openPerfDetailAction;
