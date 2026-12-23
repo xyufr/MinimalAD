@@ -10,9 +10,10 @@
 - **Dedicated Microsoft Defender (`MsMpEng.exe`) monitoring and alerts**: reads the CPU, memory and disk throughput of `MsMpEng.exe` in real time through native `NtQuerySystemInformation`, without administrator rights. It tracks 24-hour average and peak CPU, the running mode (`Active` / `Passive` / `Disabled` / `Unknown`) and real-time protection status. When Defender CPU stays above the limit (`>= 30%` for `10s` by default), it sends a Windows notification and records which development processes were active (Visual Studio / MSBuild / dotnet / NuGet).
 - **Click-to-expand detail panel in the style of macOS Stats**: click the taskbar monitor to open a Fluent Design panel with per-core CPU usage, live CPU/RAM/GPU/DEF history charts (`60s` / `5m` / `30m` / `24h`), the top 10 processes by CPU, memory and disk I/O, Defender status, MinimalAD's own resource usage and a Task Manager shortcut.
 - **Three UI themes**: use the palette icon in the top-right corner of the main window to switch instantly between `Light` (default), `Sunny` (warm cream) and `Dark`. The choice is saved per user. The detail panel follows the UI theme when its own theme is set to `Auto`; the taskbar monitor still follows the Windows taskbar's light or dark mode.
-- **Screenshot and annotation**: press `F1` (change it under **Overview → Screenshot Settings**), or use the tray menu or the **Screenshot** button. Drag to select an area and annotate it with shapes, arrows, pencil, highlighter, mosaic, text and eraser (with undo and redo), or read a color code with the color picker, then copy it, save it or pin it on top of other windows. Everything stays on your PC.
-  - Click **Recognize text** (`Ctrl+T`) to turn the text in the selected area into editable text you can copy. This also works from the right-click menu of a pinned picture. It uses the offline text recognition built into Windows; add languages in Windows **Settings → Time & language → Language & region**.
+- **Screenshot and annotation**: press `F1` (change it under **Overview → Screenshot Settings**), or use the tray menu or the **Screenshot** button. Drag to select an area and annotate it with shapes, arrows, pencil, highlighter, mosaic, text and eraser (with undo and redo), or read a color code with the color picker, then copy it, save it or pin it on top of other windows. Screenshots stay on your PC.
+  - Click **Recognize text** (`Ctrl+T`) to turn the text in the selected area into editable text you can copy. This also works from the right-click menu of a pinned picture. It uses the offline text recognition built into Windows; add languages in Windows **Settings → Time & language → Language & region**. Small text, digits and punctuation can be misread, so check version numbers and error codes.
   - Select Mosaic to paint or drag a rectangle or ellipse. Hold `Shift` for a square or circle. The grid buttons set pixel size and the dots set brush width. For sensitive text, use the solid black box and check coverage before exporting. You can also blur a rectangle at three strengths or fill rectangles and ellipses with a palette or sampled color.
+- **Built-in updates**: the main window shows the version and tells you when a new one is on GitHub. After you confirm, MinimalAD downloads it, checks its SHA-256, installs it and restarts. The automatic check can be turned off; see [Update](#update).
 - **Fully decoupled**: the performance monitor is independent of the antivirus service and works even if `MinimalADService` is not installed or not running.
 - **Developer friendly**: a built-in cache for unchanged files (`6.9x` faster) and smart filtering of build artifacts in trusted development directories (skips `bin/`, `obj/`, `.vs/`, `.git/`, `.pdb`, `.ilk`, `.nupkg` and other intermediate files).
 - **Real antivirus engines**: supports the official **Cisco Talos ClamAV Windows x64** (`clamscan.exe` / `freshclam.exe`, run on demand with no resident memory) and includes a fast **ClamAV-compatible format engine** (`.hsb` SHA-256, `.hdb` MD5, `.ndb` hex byte patterns, `.cvd`/`.cld` container parsing).
@@ -46,7 +47,7 @@ In the top-right corner of the main window, the globe icon switches the language
 
 ### Update
 
-Click **Check for updates** next to the version number at the top of the main window. MinimalAD also asks GitHub for the latest version shortly after it starts and then once a day, and shows a notification when there is a new one; clear **Overview → Check for updates automatically** to turn this off. Nothing is downloaded until you click **Update** and confirm. The download is checked against the SHA-256 published on GitHub, then Windows asks for administrator approval and MinimalAD restarts with your settings kept.
+Click **Check for updates** next to the version number at the top of the main window. MinimalAD also asks GitHub for the latest version shortly after it starts and then once a day, and shows a notification when there is a new one; clear **Overview → Check for updates automatically** to turn this off. Nothing is downloaded until you click **Update to v…** and confirm. The download is checked against the SHA-256 published on GitHub, then Windows asks for administrator approval, and MinimalAD updates the app and the background service and restarts with your settings kept. If you decline the prompt, the current version keeps running.
 
 Version 1.0.2 and earlier have no update button. To update those, or to update by hand, exit MinimalAD from the tray, then reinstall as administrator using the new `MinimalAD.exe`. This updates both the app and the background service, and keeps your existing settings:
 
@@ -83,17 +84,18 @@ MinimalAD/
 ├── global.json                          # .NET 8 SDK version
 ├── signatures/                          # Basic ClamAV-compatible signatures (.hsb/.hdb/.ndb/manifest.json)
 ├── src/
-│   ├── MinimalAD.Core/                  # Engines, signature parsing and updates, scan cache, dev directory filtering, quarantine, read-only WSC audit, native performance collectors and ring buffers (Performance/), screenshot selection and undo logic (Screenshot/)
+│   ├── MinimalAD.Core/                  # Engines, signature parsing and updates, scan cache, dev directory filtering, quarantine, read-only WSC audit, native performance collectors and ring buffers (Performance/), screenshot selection, undo and recognized-text logic (Screenshot/), update check and download (Update/)
 │   ├── MinimalAD.Service/               # Windows Service (MinimalADService) + Named Pipe IPC
-│   ├── MinimalAD.UI/                    # WPF UI + tray icon (NotifyIcon) + Windows 11 taskbar monitor and Fluent detail panel (Performance/) + screenshot overlay (Screenshot/) + UI themes (Themes/) + English and Chinese strings (Localization/)
+│   ├── MinimalAD.UI/                    # WPF UI + tray icon (NotifyIcon) + Windows 11 taskbar monitor and Fluent detail panel (Performance/) + screenshot overlay and text recognition (Screenshot/) + UI themes (Themes/) + English and Chinese strings (Localization/)
 │   └── MinimalAD.Installer/             # Install / uninstall / WSC audit / EICAR test / performance and stability benchmarks (MinimalAD.Setup.exe)
 ├── installer/
 │   ├── Build-SingleExe.ps1              # Builds the single-file MinimalAD.exe with the embedded service payload
 │   ├── Install-MinimalAD.ps1            # Builds and installs (optionally with the official ClamAV x64 ZIP)
 │   ├── Uninstall-MinimalAD.ps1          # Full cleanup and Defender re-check
+│   ├── Set-DefenderCpuLimit5.ps1        # Limits Microsoft Defender scan CPU to 5%
 │   └── MinimalAD.wxs                    # WiX Toolset v4 MSI definition
 ├── tests/
-│   └── MinimalAD.Tests/                 # xUnit unit and integration tests (antivirus core, performance monitor and screenshot logic)
+│   └── MinimalAD.Tests/                 # xUnit unit and integration tests (antivirus core, performance monitor, screenshot and update logic)
 └── docs/
     ├── WSC_INTEGRATION_RESEARCH.md      # Microsoft WSC / MVI / ELAM / AM-PPL requirements and technical blockers
     ├── ACCEPTANCE_TEST_REPORT.md        # Antivirus acceptance tests with CPU/memory/disk comparison

@@ -9,10 +9,11 @@
 - **Windows 11 原生任务栏实时监控（Taskbar Performance Monitor）**：参考 TrafficMonitor / TaskbarMonitor / macOS Stats 设计，无需 DLL 注入或修改 Explorer 进程，直接在 Windows 11 任务栏右侧显示实时性能指标（默认精简显示 **CPU / RAM / DEF**），支持 **Compact / Standard / Graph** 三种显示模式、浅色/深色主题自动切换、每显示器 DPI 缩放、多显示器副屏任务栏及 Explorer 重启自动恢复，并提供浮动停靠窗口和系统托盘两种兼容备选模式。
 - **Microsoft Defender (`MsMpEng.exe`) 专项监控与告警**：基于原生 `NtQuerySystemInformation` 无需管理员权限即可实时读取 `MsMpEng.exe` 的 CPU、内存与磁盘读写速度，统计 24 小时平均/峰值 CPU、运行模式（`Active` / `Passive` / `Disabled` / `Unknown`）与实时保护状态；当 Defender CPU 持续超限（默认 `>= 30%` 持续 `10s`）时自动发送 Windows 通知并记录同期活跃开发进程（Visual Studio / MSBuild / dotnet / NuGet）。
 - **macOS Stats 风格点击展开详细面板**：点击任务栏监控条即可展开 Fluent Design 详细面板，展示 CPU 各逻辑核心使用率、CPU/RAM/GPU/DEF 实时历史曲线（支持 `60s` / `5m` / `30m` / `24h`）、CPU/内存/磁盘 I/O 前 10 进程排名、Defender 状态、MinimalAD 自身资源占用以及 Windows 任务管理器快捷入口。
-- **截图与标注**：按 `F1`（可在“总览”页的“截图设置”中更改），或使用托盘菜单、主界面的“截图”按钮。拖动选择区域后，可用形状、箭头/折线、画笔、荧光笔、马赛克、文字和橡皮擦标注（支持撤销/重做），也可用取色器复制色值，再复制、保存或钉在屏幕上。所有内容只保留在本机。
-  - 点击**识别文字**（`Ctrl+T`），可把选区中的文字转成可编辑、可复制的文本；钉在屏幕上的图片也可通过右键菜单识别。识别使用 Windows 自带的离线 OCR，可在 Windows **设置 → 时间和语言 → 语言和区域**中添加语言。
+- **截图与标注**：按 `F1`（可在“总览”页的“截图设置”中更改），或使用托盘菜单、主界面的“截图”按钮。拖动选择区域后，可用形状、箭头/折线、画笔、荧光笔、马赛克、文字和橡皮擦标注（支持撤销/重做），也可用取色器复制色值，再复制、保存或钉在屏幕上。截图只保留在本机。
+  - 点击**识别文字**（`Ctrl+T`），可把选区中的文字转成可编辑、可复制的文本；钉在屏幕上的图片也可通过右键菜单识别。识别使用 Windows 自带的离线 OCR，可在 Windows **设置 → 时间和语言 → 语言和区域**中添加语言。小字、数字和标点可能识别错，版本号和错误代码请核对后再用。
   - 选择马赛克后，可自由涂抹或拖出矩形、椭圆。按住 `Shift` 可画正方形或圆形。网格按钮调节颗粒大小，圆点调节画笔粗细。遮挡敏感文字建议使用实心黑块，导出前检查遮挡范围。还可以选择三档柔化模糊，或用调色板和取色器绘制纯色矩形、椭圆。
 - **三种界面主题**：主界面右上角调色板图标可即时切换 `Light`（默认）/ `Sunny`（暖米色）/ `Dark`，按用户保存；性能详细面板在主题为 `Auto` 时跟随界面主题，任务栏监控条仍跟随 Windows 任务栏深浅色。
+- **应用内升级**：主窗口显示当前版本，GitHub 上有新版时会提示。确认后自动下载、核对 SHA-256、安装并重启。自动检查可以关闭，详见[更新](#更新)。
 - **完全解耦独立运行**：性能监控模块完全独立于防病毒服务，即使未安装或未启动 `MinimalADService`，性能监控功能仍可独立正常运行。
 - **开发者友好**：内置未变化文件扫描缓存（`6.9x` 提速）与可信开发目录构建产物智能过滤（自动跳过 `bin/`、`obj/`、`.vs/`、`.git/`、`.pdb`、`.ilk`、`.nupkg` 等编译中间文件）。
 - **真实防病毒引擎**：支持集成官方 **Cisco Talos ClamAV Windows x64**（`clamscan.exe` / `freshclam.exe`，按需调用零常驻内存）并内置高性能 **ClamAV 兼容格式引擎**（`.hsb` SHA-256、`.hdb` MD5、`.ndb` Hex 字节模式、`.cvd`/`.cld` 容器解析）。
@@ -46,7 +47,7 @@ Get-FileHash .\MinimalAD.exe
 
 ### 更新
 
-点击主窗口顶部版本号旁的**检查更新**。MinimalAD 启动后不久会向 GitHub 查询最新版本，之后每天查询一次，有新版时会弹出通知；取消勾选“总览”页的**自动检查更新**即可关闭。在你点击**升级**并确认之前，不会下载任何文件。下载的文件会与 GitHub 公布的 SHA-256 核对，再由 Windows 请求管理员授权，完成后自动重启，已有配置会保留。
+点击主窗口顶部版本号旁的**检查更新**。MinimalAD 启动后不久会向 GitHub 查询最新版本，之后每天查询一次，有新版时会弹出通知；取消勾选“总览”页的**自动检查更新**即可关闭。在你点击**升级到 v…**并确认之前，不会下载任何文件。下载的文件会与 GitHub 公布的 SHA-256 核对，再由 Windows 请求管理员授权，然后更新界面程序和后台服务并自动重启，已有配置会保留。如果拒绝授权，当前版本会继续运行。
 
 1.0.2 及更早版本没有升级按钮。这些版本或需要手动更新时，请先从托盘退出 MinimalAD，再用新版 `MinimalAD.exe` 以管理员身份重新安装，这会同时更新界面程序和后台服务，已有配置会保留：
 
@@ -82,17 +83,18 @@ MinimalAD/
 ├── global.json                          # .NET 8 SDK 版本配置
 ├── signatures/                          # 基础 ClamAV 兼容特征库 (.hsb/.hdb/.ndb/manifest.json)
 ├── src/
-│   ├── MinimalAD.Core/                  # 核心引擎、特征库解析与更新、扫描缓存、开发目录过滤、隔离区、只读 WSC 审计、原生性能采集器与环形缓冲区 (Performance/)、截图选区与撤销逻辑 (Screenshot/)
+│   ├── MinimalAD.Core/                  # 核心引擎、特征库解析与更新、扫描缓存、开发目录过滤、隔离区、只读 WSC 审计、原生性能采集器与环形缓冲区 (Performance/)、截图选区、撤销与识别文本处理 (Screenshot/)、更新检查与下载 (Update/)
 │   ├── MinimalAD.Service/               # Windows Service 后台服务 (MinimalADService) + Named Pipe IPC
-│   ├── MinimalAD.UI/                    # WPF 图形界面 + 系统托盘图标 (NotifyIcon) + Windows 11 任务栏性能监控组件与 Fluent 详细面板 (Performance/) + 截图标注 (Screenshot/) + 界面主题 (Themes/) + 中英文资源 (Localization/)
+│   ├── MinimalAD.UI/                    # WPF 图形界面 + 系统托盘图标 (NotifyIcon) + Windows 11 任务栏性能监控组件与 Fluent 详细面板 (Performance/) + 截图标注与文字识别 (Screenshot/) + 界面主题 (Themes/) + 中英文资源 (Localization/)
 │   └── MinimalAD.Installer/             # 安装程序 / 卸载程序 / WSC 审计 / EICAR 测试 / 性能与稳定性基准工具 (MinimalAD.Setup.exe)
 ├── installer/
 │   ├── Build-SingleExe.ps1              # 一键构建单文件 MinimalAD.exe（内置服务载荷）
 │   ├── Install-MinimalAD.ps1            # 一键构建与安装脚本（支持可选集成官方 ClamAV x64 ZIP）
 │   ├── Uninstall-MinimalAD.ps1          # 完整清理卸载与 Defender 复核脚本
+│   ├── Set-DefenderCpuLimit5.ps1        # 将 Microsoft Defender 扫描 CPU 上限设为 5%
 │   └── MinimalAD.wxs                    # WiX Toolset v4 MSI 安装包定义文件
 ├── tests/
-│   └── MinimalAD.Tests/                 # xUnit 自动化单元与集成测试（含防病毒核心、性能监控与截图逻辑测试）
+│   └── MinimalAD.Tests/                 # xUnit 自动化单元与集成测试（含防病毒核心、性能监控、截图与更新逻辑测试）
 └── docs/
     ├── WSC_INTEGRATION_RESEARCH.md      # 微软 WSC / MVI / ELAM / AM-PPL 官方机制与技术阻碍报告
     ├── ACCEPTANCE_TEST_REPORT.md        # 防病毒核心验收测试与 CPU/内存/磁盘对比报告
