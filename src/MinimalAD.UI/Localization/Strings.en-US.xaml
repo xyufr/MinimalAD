@@ -309,6 +309,30 @@
     <sys:String x:Key="ShotOcrFailedFmt">Could not recognize the text: {0}</sys:String>
     <sys:String x:Key="ShotOcrCopyAll">Copy All</sys:String>
     <sys:String x:Key="ShotOcrCopyFailedFmt">Could not copy the text: {0}</sys:String>
+    <sys:String x:Key="ShotScroll">Scrolling Screenshot</sys:String>
+    <sys:String x:Key="ShotScrollHint">Scrolling screenshot · Scrolls down and joins one tall picture (not available after annotating)</sys:String>
+    <sys:String x:Key="ShotScrollInnerHint">Only a part inside the page scrolled. Not added.</sys:String>
+    <sys:String x:Key="ShotScrollPdfHint">Too long for an image. It will be saved as PDF.</sys:String>
+    <sys:String x:Key="ShotScrollPdfOnly">This is too long for an image file, so it is saved as PDF.</sys:String>
+    <sys:String x:Key="ShotSaving">Saving...</sys:String>
+    <sys:String x:Key="ShotScrollDone">Done (Esc)</sys:String>
+    <sys:String x:Key="ShotScrollContinue">Keep Scrolling</sys:String>
+    <sys:String x:Key="ShotScrollRunning">Scrolling</sys:String>
+    <sys:String x:Key="ShotScrollRunningHint">Keep the pointer in the area. It stops at the end.</sys:String>
+    <sys:String x:Key="ShotScrollPaused">Paused. Move the pointer back into the area.</sys:String>
+    <sys:String x:Key="ShotScrollAtEnd">Reached the end</sys:String>
+    <sys:String x:Key="ShotScrollStopped">Captured</sys:String>
+    <sys:String x:Key="ShotScrollFull">Maximum length</sys:String>
+    <sys:String x:Key="ShotScrollBroken">Stopped, no match</sys:String>
+    <sys:String x:Key="ShotScrollStill">Did not scroll</sys:String>
+    <sys:String x:Key="ShotScrollAdjustHint">Drag the handle below, or scroll down yourself</sys:String>
+    <sys:String x:Key="ShotScrollBackHint">No match here. Scroll back to the last part.</sys:String>
+    <sys:String x:Key="ShotScrollStop">Stop (Esc)</sys:String>
+    <sys:String x:Key="ShotScrollLimit">The maximum length was reached. The content after it is missing.</sys:String>
+    <sys:String x:Key="ShotScrollLost">The content changed too much to continue, so the picture ends here. Try a taller area, or one without animations.</sys:String>
+    <sys:String x:Key="ShotScrollNotMoved">The selected area did not scroll. Select content that scrolls up and down. Programs that run as administrator cannot be scrolled automatically.</sys:String>
+    <sys:String x:Key="ShotSaveImage">Save Image</sys:String>
+    <sys:String x:Key="ShotSavePdf">Save PDF</sys:String>
 
     <!-- Update -->
     <sys:String x:Key="UpdateCheck">Check for updates</sys:String>

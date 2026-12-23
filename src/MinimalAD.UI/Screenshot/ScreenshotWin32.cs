@@ -12,6 +12,13 @@ internal static class ScreenshotWin32
     internal const int WM_DPICHANGED = 0x02E0;
     internal const uint MOD_NOREPEAT = 0x4000;
 
+    internal const int WS_EX_TRANSPARENT = 0x00000020;
+    internal const int WS_EX_NOACTIVATE = 0x08000000;
+
+    private const int GWL_EXSTYLE = -20;
+    private const uint GA_ROOT = 2;
+    private const uint MOUSEEVENTF_WHEEL = 0x0800;
+    private const uint WDA_EXCLUDEFROMCAPTURE = 0x11;
     private const uint SWP_NOACTIVATE = 0x0010;
     private const int SM_XVIRTUALSCREEN = 76;
     private const int SM_YVIRTUALSCREEN = 77;
@@ -48,6 +55,26 @@ internal static class ScreenshotWin32
     }
 
     internal static BitmapSource CaptureScreenBgr32(PixelRect bounds)
+    {
+        BitmapSource? image = null;
+        CaptureScreen(bounds, (bits, size) =>
+        {
+            image = BitmapSource.Create(bounds.Width, bounds.Height, 96, 96, PixelFormats.Bgr32, null, bits, size, bounds.Width * 4);
+            image.Freeze();
+        });
+        return image!;
+    }
+
+    /// <summary>Copies physical screen pixels as 32-bit BGR rows from top to bottom.</summary>
+    internal static byte[] CapturePixels(PixelRect bounds, byte[]? buffer = null)
+    {
+        buffer ??= new byte[bounds.Width * bounds.Height * 4];
+        using var _ = UsePhysicalPixels();
+        CaptureScreen(bounds, (bits, size) => Marshal.Copy(bits, buffer, 0, size));
+        return buffer;
+    }
+
+    private static void CaptureScreen(PixelRect bounds, Action<IntPtr, int> read)
     {
         IntPtr screenDc = GetDC(IntPtr.Zero);
         if (screenDc == IntPtr.Zero)
@@ -88,11 +115,7 @@ internal static class ScreenshotWin32
                 throw new Win32Exception(Marshal.GetLastWin32Error());
             }
 
-            int stride = bounds.Width * 4;
-            var image = BitmapSource.Create(bounds.Width, bounds.Height, 96, 96, PixelFormats.Bgr32, null,
-                bits, stride * bounds.Height, stride);
-            image.Freeze();
-            return image;
+            read(bits, bounds.Width * 4 * bounds.Height);
         }
         finally
         {
@@ -111,6 +134,66 @@ internal static class ScreenshotWin32
         using var _ = UsePhysicalPixels();
         SetWindowPos(hwnd, HWND_TOPMOST, r.X, r.Y, r.Width, r.Height, SWP_NOACTIVATE);
     }
+
+    internal static void AddExtendedStyle(IntPtr hwnd, int style) =>
+        SetWindowLongPtr(hwnd, GWL_EXSTYLE, GetWindowLongPtr(hwnd, GWL_EXSTYLE) | style);
+
+    /// <summary>The window stays visible on the monitor but is missing in screen copies.</summary>
+    internal static void ExcludeFromCapture(IntPtr hwnd) => SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE);
+
+    internal static void GetCursor(out int x, out int y)
+    {
+        using var _ = UsePhysicalPixels();
+        GetCursorPos(out var point);
+        (x, y) = (point.X, point.Y);
+    }
+
+    internal static void MoveCursor(int x, int y)
+    {
+        using var _ = UsePhysicalPixels();
+        SetCursorPos(x, y);
+    }
+
+    /// <summary>Some programs only scroll while they are active.</summary>
+    internal static void ActivateWindowAt(int x, int y)
+    {
+        using var _ = UsePhysicalPixels();
+        IntPtr window = WindowFromPoint(new POINT { X = x, Y = y });
+        if (window != IntPtr.Zero)
+        {
+            SetForegroundWindow(GetAncestor(window, GA_ROOT));
+        }
+    }
+
+    /// <summary>Turns the mouse wheel at the pointer position; negative scrolls down.</summary>
+    internal static void Wheel(int delta) => mouse_event(MOUSEEVENTF_WHEEL, 0, 0, delta, IntPtr.Zero);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static extern nint GetWindowLongPtr(IntPtr hWnd, int nIndex);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    private static extern nint SetWindowLongPtr(IntPtr hWnd, int nIndex, nint dwNewLong);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint dwAffinity);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out POINT lpPoint);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetCursorPos(int x, int y);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr WindowFromPoint(POINT point);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetAncestor(IntPtr hwnd, uint gaFlags);
+
+    [DllImport("user32.dll")]
+    private static extern void mouse_event(uint dwFlags, int dx, int dy, int dwData, IntPtr dwExtraInfo);
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -185,6 +268,13 @@ internal static class ScreenshotWin32
         public int biYPelsPerMeter;
         public uint biClrUsed;
         public uint biClrImportant;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT
+    {
+        public int X;
+        public int Y;
     }
 
     [StructLayout(LayoutKind.Sequential)]

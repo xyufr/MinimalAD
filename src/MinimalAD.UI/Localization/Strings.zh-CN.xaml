@@ -309,6 +309,30 @@
     <sys:String x:Key="ShotOcrFailedFmt">无法识别文字：{0}</sys:String>
     <sys:String x:Key="ShotOcrCopyAll">复制全部</sys:String>
     <sys:String x:Key="ShotOcrCopyFailedFmt">无法复制文字：{0}</sys:String>
+    <sys:String x:Key="ShotScroll">滚动截屏</sys:String>
+    <sys:String x:Key="ShotScrollHint">滚动截屏 · 自动向下滚动并拼成长图（添加标注后不可用）</sys:String>
+    <sys:String x:Key="ShotScrollInnerHint">只有页面里的一小块在滚动，没有截取</sys:String>
+    <sys:String x:Key="ShotScrollPdfHint">内容较长，将保存为 PDF</sys:String>
+    <sys:String x:Key="ShotScrollPdfOnly">内容超过图片的最大长度，已转为 PDF。</sys:String>
+    <sys:String x:Key="ShotSaving">正在保存...</sys:String>
+    <sys:String x:Key="ShotScrollDone">完成 (Esc)</sys:String>
+    <sys:String x:Key="ShotScrollContinue">继续自动滚动</sys:String>
+    <sys:String x:Key="ShotScrollRunning">正在滚动截屏</sys:String>
+    <sys:String x:Key="ShotScrollRunningHint">请把鼠标留在选区内，到底后会自动停下</sys:String>
+    <sys:String x:Key="ShotScrollPaused">已暂停，把鼠标移回选区继续</sys:String>
+    <sys:String x:Key="ShotScrollAtEnd">已到底</sys:String>
+    <sys:String x:Key="ShotScrollStopped">已截取</sys:String>
+    <sys:String x:Key="ShotScrollFull">已达到最大长度</sys:String>
+    <sys:String x:Key="ShotScrollBroken">内容接不上，已停下</sys:String>
+    <sys:String x:Key="ShotScrollStill">选区没有滚动</sys:String>
+    <sys:String x:Key="ShotScrollAdjustHint">可拖动下边缘的手柄调整，或自己向下滚动</sys:String>
+    <sys:String x:Key="ShotScrollBackHint">这里接不上，请滚回刚才截到的位置</sys:String>
+    <sys:String x:Key="ShotScrollStop">停止 (Esc)</sys:String>
+    <sys:String x:Key="ShotScrollLimit">已达到最大长度，后面的内容没有截取。</sys:String>
+    <sys:String x:Key="ShotScrollLost">内容变化太大，无法继续拼接，图片只到这里为止。可以选择更高的区域，或避开动画后重试。</sys:String>
+    <sys:String x:Key="ShotScrollNotMoved">选中的区域没有滚动。请选择可以上下滚动的内容。以管理员身份运行的程序无法自动滚动。</sys:String>
+    <sys:String x:Key="ShotSaveImage">保存图片</sys:String>
+    <sys:String x:Key="ShotSavePdf">保存 PDF</sys:String>
 
     <!-- Update -->
     <sys:String x:Key="UpdateCheck">检查更新</sys:String>

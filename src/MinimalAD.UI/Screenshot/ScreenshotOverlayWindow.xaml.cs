@@ -165,6 +165,9 @@ internal partial class ScreenshotOverlayWindow : Window
     /// <summary>Raised with the picture whose text the user wants to read.</summary>
     public event Action<BitmapSource>? TextRequested;
 
+    /// <summary>Raised just before closing, with the area to scroll in physical screen pixels and its monitor.</summary>
+    public event Action<PixelRect, ScreenshotWin32.MonitorArea>? ScrollRequested;
+
     public void Open()
     {
         using (ScreenshotWin32.UsePhysicalPixels())
@@ -711,6 +714,8 @@ internal partial class ScreenshotOverlayWindow : Window
     private void UpdateHistoryButtons()
     {
         UndoButton.IsEnabled = _history.CanUndo;
+        // The live content is captured again, so annotations would be lost.
+        ScrollButton.IsEnabled = _history.Items.Count == 0;
         RedoButton.IsEnabled = _history.CanRedo;
     }
 
@@ -992,6 +997,19 @@ internal partial class ScreenshotOverlayWindow : Window
     private void OnCopyClick(object sender, RoutedEventArgs e) => CopyAndClose();
 
     private void OnReadTextClick(object sender, RoutedEventArgs e) => ReadTextAndClose();
+
+    private void OnScrollClick(object sender, RoutedEventArgs e)
+    {
+        CommitPending();
+        if (_history.Items.Count > 0)
+        {
+            return;
+        }
+        var monitor = _capture.MonitorAt(_selection.X + _selection.Width / 2.0, _selection.Y + _selection.Height / 2.0);
+        PixelRect ToScreen(PixelRect r) => r with { X = r.X + _capture.Bounds.X, Y = r.Y + _capture.Bounds.Y };
+        ScrollRequested?.Invoke(ToScreen(_selection), monitor with { Bounds = ToScreen(monitor.Bounds) });
+        Close();
+    }
 
     private void OnPinClick(object sender, RoutedEventArgs e)
     {

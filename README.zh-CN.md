@@ -13,6 +13,7 @@
   - 点击**识别文字**（`Ctrl+T`），可把选区中的文字转成可编辑、可复制的文本；钉在屏幕上的图片也可通过右键菜单识别。识别使用 Windows 自带的离线 OCR，可在 Windows **设置 → 时间和语言 → 语言和区域**中添加语言。小字、数字和标点可能识别错，版本号和错误代码请核对后再用。
   - 选择马赛克后，可自由涂抹或拖出矩形、椭圆。按住 `Shift` 可画正方形或圆形。网格按钮调节颗粒大小，圆点调节画笔粗细。遮挡敏感文字建议使用实心黑块，导出前检查遮挡范围。还可以选择三档柔化模糊，或用调色板和取色器绘制纯色矩形、椭圆。
 - **三种界面主题**：主界面右上角调色板图标可即时切换 `Light`（默认）/ `Sunny`（暖米色）/ `Dark`，按用户保存；性能详细面板在主题为 `Auto` 时跟随界面主题，任务栏监控条仍跟随 Windows 任务栏深浅色。
+- **滚动截屏**：选择可以滚动的区域，点击工具条上的滚动截屏按钮，会自动向下滚动到底并拼成一张长图，按 `Esc` 可提前停止。停下后选区不会关闭：可以拖动下边缘的手柄，或继续滚动来多截一些，满意后点“完成”。可保存为 PNG、JPEG、BMP 或 A4 分页的 PDF；内容特别长（超过 5000 万像素）时只能保存为 PDF。页面里自带滚动条的代码框只保留显示出来的部分。带动画的内容可能会提前结束，以管理员身份运行的程序无法自动滚动。
 - **应用内升级**：主窗口显示当前版本，GitHub 上有新版时会提示。确认后自动下载、核对 SHA-256、安装并重启。自动检查可以关闭，详见[更新](#更新)。
 - **完全解耦独立运行**：性能监控模块完全独立于防病毒服务，即使未安装或未启动 `MinimalADService`，性能监控功能仍可独立正常运行。
 - **开发者友好**：内置未变化文件扫描缓存（`6.9x` 提速）与可信开发目录构建产物智能过滤（自动跳过 `bin/`、`obj/`、`.vs/`、`.git/`、`.pdb`、`.ilk`、`.nupkg` 等编译中间文件）。
@@ -83,9 +84,9 @@ MinimalAD/
 ├── global.json                          # .NET 8 SDK 版本配置
 ├── signatures/                          # 基础 ClamAV 兼容特征库 (.hsb/.hdb/.ndb/manifest.json)
 ├── src/
-│   ├── MinimalAD.Core/                  # 核心引擎、特征库解析与更新、扫描缓存、开发目录过滤、隔离区、只读 WSC 审计、原生性能采集器与环形缓冲区 (Performance/)、截图选区、撤销与识别文本处理 (Screenshot/)、更新检查与下载 (Update/)
+│   ├── MinimalAD.Core/                  # 核心引擎、特征库解析与更新、扫描缓存、开发目录过滤、隔离区、只读 WSC 审计、原生性能采集器与环形缓冲区 (Performance/)、截图选区、撤销、识别文本处理、长图拼接与 PDF 生成 (Screenshot/)、更新检查与下载 (Update/)
 │   ├── MinimalAD.Service/               # Windows Service 后台服务 (MinimalADService) + Named Pipe IPC
-│   ├── MinimalAD.UI/                    # WPF 图形界面 + 系统托盘图标 (NotifyIcon) + Windows 11 任务栏性能监控组件与 Fluent 详细面板 (Performance/) + 截图标注与文字识别 (Screenshot/) + 界面主题 (Themes/) + 中英文资源 (Localization/)
+│   ├── MinimalAD.UI/                    # WPF 图形界面 + 系统托盘图标 (NotifyIcon) + Windows 11 任务栏性能监控组件与 Fluent 详细面板 (Performance/) + 截图标注、滚动截屏与文字识别 (Screenshot/) + 界面主题 (Themes/) + 中英文资源 (Localization/)
 │   └── MinimalAD.Installer/             # 安装程序 / 卸载程序 / WSC 审计 / EICAR 测试 / 性能与稳定性基准工具 (MinimalAD.Setup.exe)
 ├── installer/
 │   ├── Build-SingleExe.ps1              # 一键构建单文件 MinimalAD.exe（内置服务载荷）

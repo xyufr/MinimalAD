@@ -1,0 +1,47 @@
+<Window x:Class="MinimalAD.UI.Screenshot.ScrollResultWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource ShotScroll}"
+        Width="720" Height="680" MinWidth="560" MinHeight="320" ShowInTaskbar="True" Topmost="True"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
+        FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13"
+        Foreground="{DynamicResource TextPrimary}" Background="{DynamicResource BgPrimary}">
+    <Window.Resources>
+        <ResourceDictionary Source="../Themes/Controls.xaml"/>
+    </Window.Resources>
+    <DockPanel Margin="16" TextOptions.TextFormattingMode="Display">
+        <TextBlock x:Name="NoteText" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed"/>
+        <DockPanel x:Name="Buttons" DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
+            <TextBlock x:Name="StatusText" DockPanel.Dock="Left" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+            <Button DockPanel.Dock="Right" MinWidth="76" Content="{DynamicResource ShotClose}" Style="{StaticResource SecondaryButton}" Click="OnCloseClick"/>
+            <Button x:Name="CopyButton" DockPanel.Dock="Right" MinWidth="76" Margin="0,0,8,0" Content="{DynamicResource ShotCopy}" Style="{StaticResource SecondaryButton}" Click="OnCopyClick"/>
+            <Button DockPanel.Dock="Right" MinWidth="92" Margin="0,0,8,0" Content="{DynamicResource ShotSavePdf}" Style="{StaticResource PrimaryButton}" Click="OnSavePdfClick"/>
+            <Button x:Name="SaveImageButton" DockPanel.Dock="Right" MinWidth="92" Margin="0,0,8,0" Content="{DynamicResource ShotSaveImage}" Style="{StaticResource PrimaryButton}" Click="OnSaveImageClick"/>
+        </DockPanel>
+        <Border BorderBrush="{DynamicResource InputBorder}" BorderThickness="1" Background="{DynamicResource InputBg}">
+            <ItemsControl x:Name="Preview" Focusable="True" FocusVisualStyle="{x:Null}" VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.CacheLength="0.5"
+                          AutomationProperties.Name="{DynamicResource ShotScroll}">
+                <ItemsControl.Template>
+                    <ControlTemplate TargetType="ItemsControl">
+                        <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsPresenter/>
+                        </ScrollViewer>
+                    </ControlTemplate>
+                </ItemsControl.Template>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Image Source="{Binding Image, Mode=OneTime}" Stretch="Uniform" StretchDirection="DownOnly"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+    </DockPanel>
+</Window>
