@@ -275,4 +275,13 @@
     <sys:String x:Key="ShotCopyFailedFmt">无法复制截图：{0}</sys:String>
     <sys:String x:Key="ShotSaveFailedFmt">无法保存截图：{0}</sys:String>
     <sys:String x:Key="ShotCaptureFailedFmt">无法截取屏幕：{0}</sys:String>
+    <sys:String x:Key="BtnScreenshotSettings">截图设置</sys:String>
+    <sys:String x:Key="ShotSettingsTitle">截图设置</sys:String>
+    <sys:String x:Key="ShotHotkeyLabel">截图快捷键</sys:String>
+    <sys:String x:Key="ShotHotkeyHint">点击输入框，然后按下新的快捷键。MinimalAD 运行时，其他程序将收不到这个按键。</sys:String>
+    <sys:String x:Key="ShotHotkeyDefault">恢复为 F1</sys:String>
+    <sys:String x:Key="ShotHotkeyNotAllowed">请使用功能键、PrtSc，或 Ctrl / Alt 加字母或数字。</sys:String>
+    <sys:String x:Key="ShotHotkeyInUseFmt">截图快捷键 {0} 已被其他程序占用，请在“截图设置”中换一个。</sys:String>
+    <sys:String x:Key="ShotSettingsSave">保存</sys:String>
+    <sys:String x:Key="ShotSettingsCancel">取消</sys:String>
 </ResourceDictionary>

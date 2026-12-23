@@ -76,7 +76,7 @@ public partial class App : System.Windows.Application
             ? LocalizationManager.Get("FirstRunInstallBalloonBody")
             : null;
         _mainWindow = new MainWindow(_client, _perfService, () => _taskbarHost?.OpenDetailFlyout(),
-            CaptureFromMainWindow, initialStatus);
+            CaptureFromMainWindow, ShowScreenshotSettings, initialStatus);
 
         _trayIcon = new TrayIconManager(
             onOpenWindow: ShowMainWindow,
@@ -101,7 +101,11 @@ public partial class App : System.Windows.Application
             onExitApp: ExitApplication);
 
         _screenshots = new ScreenshotManager(onError: message => _trayIcon?.ShowBalloon("MinimalAD", message));
-        _trayIcon.SetScreenshotHotkey(_screenshots.HotkeyRegistered ? ScreenshotManager.HotkeyText : null);
+        UpdateScreenshotHotkeyText();
+        if (!_screenshots.HotkeyRegistered)
+        {
+            _trayIcon.ShowBalloon("MinimalAD", LocalizationManager.Format("ShotHotkeyInUseFmt", _screenshots.Hotkey.DisplayText));
+        }
 
         _taskbarHost = new TaskbarMonitorHost(
             monitorService: _perfService,
@@ -177,6 +181,18 @@ public partial class App : System.Windows.Application
         }
         _mainWindow.Activate();
     }
+
+    private void ShowScreenshotSettings()
+    {
+        if (_screenshots is not null && _mainWindow is not null)
+        {
+            _screenshots.ShowSettings(_mainWindow);
+            UpdateScreenshotHotkeyText();
+        }
+    }
+
+    private void UpdateScreenshotHotkeyText() =>
+        _trayIcon?.SetScreenshotHotkey(_screenshots is { HotkeyRegistered: true } ? _screenshots.Hotkey.DisplayText : null);
 
     // The menu fades out; without the delay it would still be in the picture.
     private void CaptureFromTray() => _ = _screenshots?.CaptureAsync(TimeSpan.FromMilliseconds(250));

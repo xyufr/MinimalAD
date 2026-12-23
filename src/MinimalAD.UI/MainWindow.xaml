@@ -888,7 +888,8 @@
                                 <Button Content="{DynamicResource PerfBtnSave}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="OnPerfSaveSettingsClick"/>
                                 <Button Content="{DynamicResource PerfBtnOpenPanel}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnPerfOpenDetailClick"/>
                                 <Button Content="{DynamicResource PerfBtnExportCsv}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnPerfExportCsvClick"/>
-                                <Button Content="{DynamicResource PerfBtnRestoreDefault}" Style="{StaticResource SecondaryButton}" Click="OnPerfRestoreDefaultsClick"/>
+                                <Button Content="{DynamicResource PerfBtnRestoreDefault}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnPerfRestoreDefaultsClick"/>
+                                <Button Content="{DynamicResource BtnScreenshotSettings}" Style="{StaticResource SecondaryButton}" Click="OnScreenshotSettingsClick"/>
                             </WrapPanel>
                         </Border>
                     </StackPanel>

@@ -7,9 +7,7 @@ internal static class ScreenshotWin32
 {
     internal const int WM_HOTKEY = 0x0312;
     internal const int WM_DPICHANGED = 0x02E0;
-    internal const uint MOD_CONTROL = 0x0002;
     internal const uint MOD_NOREPEAT = 0x4000;
-    internal const uint VK_SNAPSHOT = 0x2C;
 
     private const uint SWP_NOACTIVATE = 0x0010;
     private const int SM_XVIRTUALSCREEN = 76;

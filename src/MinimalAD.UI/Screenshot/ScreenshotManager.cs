@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 using MinimalAD.UI.Localization;
 
@@ -7,7 +9,6 @@ namespace MinimalAD.UI.Screenshot;
 /// <summary>Owns the global hotkey, the capture overlay and pinned pictures.</summary>
 internal sealed class ScreenshotManager : IDisposable
 {
-    public const string HotkeyText = "Ctrl+PrtSc";
     private const int HotkeyId = 0x4D41;
     private static readonly IntPtr HWND_MESSAGE = new(-3);
 
@@ -26,12 +27,54 @@ internal sealed class ScreenshotManager : IDisposable
             WindowStyle = 0
         });
         _hotkeyWindow.AddHook(OnMessage);
-        HotkeyRegistered = ScreenshotWin32.RegisterHotKey(_hotkeyWindow.Handle, HotkeyId,
-            ScreenshotWin32.MOD_CONTROL | ScreenshotWin32.MOD_NOREPEAT, ScreenshotWin32.VK_SNAPSHOT);
+        Hotkey = ScreenshotHotkey.Load();
+        Register(Hotkey);
     }
 
+    public ScreenshotHotkey Hotkey { get; private set; }
+
     /// <summary>False when another application already owns the hotkey; the tray menu and button still work.</summary>
-    public bool HotkeyRegistered { get; }
+    public bool HotkeyRegistered { get; private set; }
+
+    /// <summary>Shows the settings dialog and applies the chosen hotkey immediately.</summary>
+    public void ShowSettings(Window owner)
+    {
+        // Otherwise pressing the current hotkey in the dialog would start a screenshot instead of being recorded.
+        Unregister();
+        var dialog = new ScreenshotSettingsWindow(Hotkey, hotkey =>
+        {
+            if (!Register(hotkey))
+            {
+                return false;
+            }
+            Hotkey = hotkey;
+            hotkey.Save();
+            return true;
+        })
+        { Owner = owner };
+        if (dialog.ShowDialog() != true)
+        {
+            Register(Hotkey);
+        }
+    }
+
+    private bool Register(ScreenshotHotkey hotkey)
+    {
+        Unregister();
+        // ModifierKeys has the same values as the Win32 MOD_ flags.
+        HotkeyRegistered = ScreenshotWin32.RegisterHotKey(_hotkeyWindow.Handle, HotkeyId,
+            (uint)hotkey.Modifiers | ScreenshotWin32.MOD_NOREPEAT, (uint)KeyInterop.VirtualKeyFromKey(hotkey.Key));
+        return HotkeyRegistered;
+    }
+
+    private void Unregister()
+    {
+        if (HotkeyRegistered)
+        {
+            ScreenshotWin32.UnregisterHotKey(_hotkeyWindow.Handle, HotkeyId);
+            HotkeyRegistered = false;
+        }
+    }
 
     /// <summary>
     /// Freezes the screen and shows the overlay; completes when the overlay closes.
@@ -96,10 +139,7 @@ internal sealed class ScreenshotManager : IDisposable
 
     public void Dispose()
     {
-        if (HotkeyRegistered)
-        {
-            ScreenshotWin32.UnregisterHotKey(_hotkeyWindow.Handle, HotkeyId);
-        }
+        Unregister();
         _hotkeyWindow.Dispose();
         _overlay?.Close();
         foreach (var window in _pinned.ToArray())
