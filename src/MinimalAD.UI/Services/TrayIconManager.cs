@@ -16,6 +16,7 @@ public sealed class TrayIconManager : IDisposable
     private readonly Icon _pausedIcon;
     private readonly WinForms.ToolStripMenuItem _openItem;
     private readonly WinForms.ToolStripMenuItem _perfDetailItem;
+    private readonly WinForms.ToolStripMenuItem _screenshotItem;
     private readonly WinForms.ToolStripMenuItem _optimizeDefItem;
     private readonly WinForms.ToolStripMenuItem _quickScanItem;
     private readonly WinForms.ToolStripMenuItem _toggleRtMenuItem;
@@ -29,6 +30,7 @@ public sealed class TrayIconManager : IDisposable
     public TrayIconManager(
         Action onOpenWindow,
         Action onOpenPerfDetail,
+        Action onScreenshot,
         Action onOptimizeDefender,
         Action onQuickScan,
         Action onToggleRealTime,
@@ -40,6 +42,7 @@ public sealed class TrayIconManager : IDisposable
 
         _openItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => onOpenWindow());
         _perfDetailItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => onOpenPerfDetail());
+        _screenshotItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => onScreenshot());
         _optimizeDefItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => onOptimizeDefender());
         _quickScanItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => onQuickScan());
         _toggleRtMenuItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => onToggleRealTime());
@@ -49,6 +52,7 @@ public sealed class TrayIconManager : IDisposable
         var menu = new WinForms.ContextMenuStrip();
         menu.Items.Add(_openItem);
         menu.Items.Add(_perfDetailItem);
+        menu.Items.Add(_screenshotItem);
         menu.Items.Add(_optimizeDefItem);
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add(_quickScanItem);
@@ -88,6 +92,9 @@ public sealed class TrayIconManager : IDisposable
         ApplyTooltipText();
     }
 
+    /// <summary>Shows the hotkey next to the menu item, or nothing when it could not be registered.</summary>
+    public void SetScreenshotHotkey(string? hotkey) => _screenshotItem.ShortcutKeyDisplayString = hotkey;
+
     private void OnLanguageChanged(string _)
     {
         ApplyLocalizedText();
@@ -97,6 +104,7 @@ public sealed class TrayIconManager : IDisposable
     {
         _openItem.Text = LocalizationManager.Get("TrayOpen");
         _perfDetailItem.Text = LocalizationManager.Get("PerfMenuOpenDetail");
+        _screenshotItem.Text = LocalizationManager.Get("TrayScreenshot");
         _optimizeDefItem.Text = LocalizationManager.Get("TrayOptimizeDefender");
         _quickScanItem.Text = LocalizationManager.Get("TrayQuickScan");
         _toggleRtMenuItem.Text = _lastRealTimeRunning

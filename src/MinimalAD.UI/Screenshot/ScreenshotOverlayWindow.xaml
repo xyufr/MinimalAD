@@ -1,0 +1,177 @@
+<Window x:Class="MinimalAD.UI.Screenshot.ScreenshotOverlayWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:MinimalAD.UI.Screenshot"
+        Title="{DynamicResource ShotTitle}"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        WindowStartupLocation="Manual" Background="Black"
+        FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13" Cursor="Cross">
+    <Window.Resources>
+        <!-- The toolbar floats over arbitrary screen content, so it keeps one light look in every theme. -->
+        <SolidColorBrush x:Key="ShotAccent" Color="#1A82FF"/>
+        <SolidColorBrush x:Key="ShotBar" Color="#F5F5F5"/>
+        <SolidColorBrush x:Key="ShotBarBorder" Color="#D0D0D0"/>
+        <SolidColorBrush x:Key="ShotIcon" Color="#262626"/>
+        <SolidColorBrush x:Key="ShotHover" Color="#E2E2E2"/>
+        <SolidColorBrush x:Key="ShotSelected" Color="#D6E8FF"/>
+
+        <!-- Icons on a 24x24 grid. Tag is the outline, Content the filled part. -->
+        <Geometry x:Key="IconShape">M10,16 H5 A2,2 0 0 1 3,14 V6 A2,2 0 0 1 5,4 H15 A2,2 0 0 1 17,6 V8.5 M21,14.5 A5.5,5.5 0 1 1 10,14.5 A5.5,5.5 0 1 1 21,14.5</Geometry>
+        <Geometry x:Key="IconLine">M3,17 L9,10 L13,14 L20,7 M15,7 H20 V12</Geometry>
+        <Geometry x:Key="IconPencil">M4,20 L5,15.5 L16,4.5 L19.5,8 L8.5,19 Z M13.5,7 L17,10.5</Geometry>
+        <Geometry x:Key="IconMarker">M10,12 L15.5,4 L20.5,8 L14.5,15.5 Z M10,12 L7.5,15.5 L11,18.5 L14.5,15.5</Geometry>
+        <Geometry x:Key="IconMarkerFill">M7.5,15.5 L4,20 H9.5 L11,18.5 Z</Geometry>
+        <Geometry x:Key="IconMosaic">M4,4 H20 V20 H4 Z</Geometry>
+        <Geometry x:Key="IconMosaicFill">M4,4 H12 V12 H4 Z M12,12 H20 V20 H12 Z</Geometry>
+        <Geometry x:Key="IconText">M5,7.5 V5 H19 V7.5 M12,5 V19 M9,19 H15</Geometry>
+        <Geometry x:Key="IconEraser">M9,20 L3.5,14.5 L14,4 L20.5,10.5 L11,20 Z</Geometry>
+        <Geometry x:Key="IconEraserFill">M8.5,9.5 L15,16 L11,20 H9 L3.5,14.5 Z</Geometry>
+        <Geometry x:Key="IconUndoFill">M10,5 V9 C17,9.5 20,13 21,19 C18,15.5 15,14 10,14 V18 L3,11.5 Z</Geometry>
+        <Geometry x:Key="IconRedoFill">M14,5 V9 C7,9.5 4,13 3,19 C6,15.5 9,14 14,14 V18 L21,11.5 Z</Geometry>
+        <Geometry x:Key="IconClose">M5,5 L19,19 M19,5 L5,19</Geometry>
+        <Geometry x:Key="IconPin">M9,15 L4,20</Geometry>
+        <Geometry x:Key="IconPinFill">M14,3 L21,10 L19.5,11.5 L18.5,11 L15,14.5 L14.8,18 L13.3,19.5 L4.5,10.7 L6,9.2 L9.5,9 L13,5.5 L12.5,4.5 Z</Geometry>
+        <Geometry x:Key="IconSave">M4,4 H17 L20,7 V20 H4 Z M8,4 V9 H15 V4 M7,20 V13 H17 V20</Geometry>
+        <Geometry x:Key="IconCopy">M8,8 H20 V20 H8 Z M16,8 V4 H4 V16 H8</Geometry>
+        <Geometry x:Key="IconRectangle">M4,6 H20 V18 H4 Z</Geometry>
+        <Geometry x:Key="IconEllipse">M21,12 A9,6.5 0 1 1 3,12 A9,6.5 0 1 1 21,12</Geometry>
+        <Geometry x:Key="IconArrow">M4,20 L20,4 M12,4 H20 V12</Geometry>
+        <Geometry x:Key="IconStraight">M4,20 L20,4</Geometry>
+
+        <Style x:Key="IconButtonBase" TargetType="ButtonBase">
+            <Setter Property="Width" Value="36"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{StaticResource ShotIcon}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ButtonBase">
+                        <Border x:Name="Surface" Background="Transparent" CornerRadius="4">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Fill="{TemplateBinding Foreground}"/>
+                                <Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{TemplateBinding Foreground}"
+                                      StrokeThickness="1.6" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Canvas>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{StaticResource ShotHover}"/>
+                            </Trigger>
+                            <Trigger Property="ToggleButton.IsChecked" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{StaticResource ShotSelected}"/>
+                                <Setter Property="Foreground" Value="{StaticResource ShotAccent}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.35"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource IconButtonBase}"/>
+        <Style TargetType="ToggleButton" BasedOn="{StaticResource IconButtonBase}"/>
+
+        <!-- Size and colour choices: Background is the swatch, Tag its diameter. -->
+        <Style x:Key="SwatchButton" TargetType="ToggleButton">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Ring" Background="Transparent" BorderBrush="Transparent" BorderThickness="2" CornerRadius="14">
+                            <Ellipse Width="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                     Height="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                     Fill="{TemplateBinding Background}" Stroke="#40000000" StrokeThickness="1"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Ring" Property="Background" Value="{StaticResource ShotHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Ring" Property="BorderBrush" Value="{StaticResource ShotAccent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="BarSeparator" TargetType="Border">
+            <Setter Property="Width" Value="1"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="Margin" Value="4,0"/>
+            <Setter Property="Background" Value="#BDBDBD"/>
+        </Style>
+        <Style x:Key="Bar" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource ShotBar}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ShotBarBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="3"/>
+            <Setter Property="Padding" Value="3,2"/>
+            <Setter Property="Cursor" Value="Arrow"/>
+            <Setter Property="Visibility" Value="Collapsed"/>
+        </Style>
+    </Window.Resources>
+
+    <!-- Everything inside is laid out in physical image pixels; the code-behind cancels the window's DPI scale. -->
+    <Canvas x:Name="Root" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <Image x:Name="ScreenImage" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+        <local:AnnotationLayer x:Name="Annotations"/>
+        <Path x:Name="Dim" Fill="#80000000"/>
+        <Rectangle x:Name="Outline" Stroke="{StaticResource ShotAccent}" Visibility="Collapsed"/>
+        <Canvas x:Name="HandleLayer"/>
+        <Border x:Name="Surface" Background="Transparent"
+                MouseLeftButtonDown="OnSurfaceMouseDown" MouseMove="OnSurfaceMouseMove"
+                MouseLeftButtonUp="OnSurfaceMouseUp" MouseRightButtonUp="OnSurfaceRightClick"
+                LostMouseCapture="OnSurfaceLostCapture" MouseLeave="OnSurfaceMouseLeave"/>
+        <Ellipse x:Name="BrushCursor" IsHitTestVisible="False" Visibility="Collapsed"/>
+        <Border x:Name="SizeLabel" Background="#B0000000" CornerRadius="3" Padding="6,2" IsHitTestVisible="False" Visibility="Collapsed">
+            <TextBlock x:Name="SizeText" Foreground="White" FontSize="12"/>
+        </Border>
+
+        <Border x:Name="Toolbar" Style="{StaticResource Bar}">
+            <StackPanel Orientation="Horizontal">
+                <StackPanel x:Name="ToolButtons" Orientation="Horizontal" ToggleButton.Click="OnToolClick">
+                    <ToggleButton x:Name="ShapeButton" Tag="{StaticResource IconShape}" ToolTip="{DynamicResource ShotShape}"/>
+                    <ToggleButton x:Name="LineButton" Tag="{StaticResource IconLine}" ToolTip="{DynamicResource ShotLine}"/>
+                    <ToggleButton x:Name="PencilButton" Tag="{StaticResource IconPencil}" ToolTip="{DynamicResource ShotPencil}"/>
+                    <ToggleButton x:Name="MarkerButton" Tag="{StaticResource IconMarker}" Content="{StaticResource IconMarkerFill}" ToolTip="{DynamicResource ShotMarker}"/>
+                    <ToggleButton x:Name="MosaicButton" Tag="{StaticResource IconMosaic}" Content="{StaticResource IconMosaicFill}" ToolTip="{DynamicResource ShotMosaic}"/>
+                    <ToggleButton x:Name="TextButton" Tag="{StaticResource IconText}" ToolTip="{DynamicResource ShotText}"/>
+                    <ToggleButton x:Name="EraserButton" Tag="{StaticResource IconEraser}" Content="{StaticResource IconEraserFill}" ToolTip="{DynamicResource ShotEraser}"/>
+                </StackPanel>
+                <Border Style="{StaticResource BarSeparator}"/>
+                <Button x:Name="UndoButton" Content="{StaticResource IconUndoFill}" ToolTip="{DynamicResource ShotUndo}" Click="OnUndoClick"/>
+                <Button x:Name="RedoButton" Content="{StaticResource IconRedoFill}" ToolTip="{DynamicResource ShotRedo}" Click="OnRedoClick"/>
+                <Border Style="{StaticResource BarSeparator}"/>
+                <Button x:Name="CloseButton" Tag="{StaticResource IconClose}" ToolTip="{DynamicResource ShotCloseHint}" Click="OnCloseClick"/>
+                <Button x:Name="PinButton" Tag="{StaticResource IconPin}" Content="{StaticResource IconPinFill}" ToolTip="{DynamicResource ShotPin}" Click="OnPinClick"/>
+                <Button x:Name="SaveButton" Tag="{StaticResource IconSave}" ToolTip="{DynamicResource ShotSaveHint}" Click="OnSaveClick"/>
+                <Button x:Name="CopyButton" Tag="{StaticResource IconCopy}" ToolTip="{DynamicResource ShotCopyHint}" Click="OnCopyClick"/>
+            </StackPanel>
+        </Border>
+
+        <Border x:Name="OptionsBar" Style="{StaticResource Bar}">
+            <StackPanel Orientation="Horizontal">
+                <StackPanel x:Name="ShapeKinds" Orientation="Horizontal" ToggleButton.Click="OnShapeKindClick">
+                    <ToggleButton x:Name="RectangleKind" Tag="{StaticResource IconRectangle}" ToolTip="{DynamicResource ShotRectangle}" IsChecked="True"/>
+                    <ToggleButton x:Name="EllipseKind" Tag="{StaticResource IconEllipse}" ToolTip="{DynamicResource ShotEllipse}"/>
+                </StackPanel>
+                <StackPanel x:Name="LineKinds" Orientation="Horizontal" ToggleButton.Click="OnLineKindClick">
+                    <ToggleButton x:Name="ArrowKind" Tag="{StaticResource IconArrow}" ToolTip="{DynamicResource ShotArrow}" IsChecked="True"/>
+                    <ToggleButton x:Name="StraightKind" Tag="{StaticResource IconStraight}" ToolTip="{DynamicResource ShotStraight}"/>
+                    <ToggleButton x:Name="PolylineKind" Tag="{StaticResource IconLine}" ToolTip="{DynamicResource ShotPolyline}"/>
+                </StackPanel>
+                <StackPanel x:Name="SizeButtons" Orientation="Horizontal" Margin="2,0" ToggleButton.Click="OnSizeClick"/>
+                <StackPanel x:Name="ColorButtons" Orientation="Horizontal" Margin="2,0" ToggleButton.Click="OnColorClick"/>
+            </StackPanel>
+        </Border>
+    </Canvas>
+</Window>

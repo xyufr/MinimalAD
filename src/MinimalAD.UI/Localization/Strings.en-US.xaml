@@ -242,4 +242,46 @@
     <sys:String x:Key="PerfRestoredMsg">Taskbar Performance Monitor defaults restored.</sys:String>
     <sys:String x:Key="PerfExportedCsvFmt">Performance history exported to: {0}</sys:String>
     <sys:String x:Key="PerfExportCsvTitle">Export Performance History CSV</sys:String>
+
+    <!-- Screenshot -->
+    <sys:String x:Key="BtnScreenshot">Screenshot</sys:String>
+    <sys:String x:Key="TrayScreenshot">Take Screenshot</sys:String>
+    <sys:String x:Key="ShotTitle">MinimalAD Screenshot</sys:String>
+    <sys:String x:Key="ShotShape">Rectangle / ellipse</sys:String>
+    <sys:String x:Key="ShotLine">Arrow / line</sys:String>
+    <sys:String x:Key="ShotPencil">Pencil</sys:String>
+    <sys:String x:Key="ShotMarker">Highlighter</sys:String>
+    <sys:String x:Key="ShotMosaic">Mosaic</sys:String>
+    <sys:String x:Key="ShotText">Text</sys:String>
+    <sys:String x:Key="ShotEraser">Eraser</sys:String>
+    <sys:String x:Key="ShotUndo">Undo (Ctrl+Z)</sys:String>
+    <sys:String x:Key="ShotRedo">Redo (Ctrl+Y)</sys:String>
+    <sys:String x:Key="ShotCloseHint">Close (Esc)</sys:String>
+    <sys:String x:Key="ShotPin">Pin to screen</sys:String>
+    <sys:String x:Key="ShotSaveHint">Save (Ctrl+S)</sys:String>
+    <sys:String x:Key="ShotCopyHint">Copy (Enter / Ctrl+C)</sys:String>
+    <sys:String x:Key="ShotRectangle">Rectangle</sys:String>
+    <sys:String x:Key="ShotEllipse">Ellipse</sys:String>
+    <sys:String x:Key="ShotArrow">Arrow</sys:String>
+    <sys:String x:Key="ShotStraight">Line</sys:String>
+    <sys:String x:Key="ShotPolyline">Polyline arrow (click points, double-click to finish)</sys:String>
+    <sys:String x:Key="ShotSizeSmall">Small</sys:String>
+    <sys:String x:Key="ShotSizeMedium">Medium</sys:String>
+    <sys:String x:Key="ShotSizeLarge">Large</sys:String>
+    <sys:String x:Key="ShotCopy">Copy</sys:String>
+    <sys:String x:Key="ShotSave">Save As...</sys:String>
+    <sys:String x:Key="ShotClose">Close</sys:String>
+    <sys:String x:Key="ShotSaveTitle">Save Screenshot</sys:String>
+    <sys:String x:Key="ShotCopyFailedFmt">Could not copy the screenshot: {0}</sys:String>
+    <sys:String x:Key="ShotSaveFailedFmt">Could not save the screenshot: {0}</sys:String>
+    <sys:String x:Key="ShotCaptureFailedFmt">Could not capture the screen: {0}</sys:String>
+    <sys:String x:Key="BtnScreenshotSettings">Screenshot Settings</sys:String>
+    <sys:String x:Key="ShotSettingsTitle">Screenshot Settings</sys:String>
+    <sys:String x:Key="ShotHotkeyLabel">Screenshot shortcut</sys:String>
+    <sys:String x:Key="ShotHotkeyHint">Click the box and press the new shortcut. While MinimalAD is running, other programs do not receive this key.</sys:String>
+    <sys:String x:Key="ShotHotkeyDefault">Use F1</sys:String>
+    <sys:String x:Key="ShotHotkeyNotAllowed">Use a function key, PrtSc, or Ctrl / Alt with a letter or digit.</sys:String>
+    <sys:String x:Key="ShotHotkeyInUseFmt">The screenshot shortcut {0} is already used by another program. Choose another one in Screenshot Settings.</sys:String>
+    <sys:String x:Key="ShotSettingsSave">Save</sys:String>
+    <sys:String x:Key="ShotSettingsCancel">Cancel</sys:String>
 </ResourceDictionary>

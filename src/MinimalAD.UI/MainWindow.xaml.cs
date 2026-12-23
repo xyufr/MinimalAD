@@ -24,6 +24,8 @@ public partial class MainWindow : Window
     private readonly MinimalAdClient _client;
     private readonly PerformanceMonitorService _perfService;
     private readonly Action _openPerfDetailAction;
+    private readonly Action _screenshotAction;
+    private readonly Action _screenshotSettingsAction;
     private readonly DispatcherTimer _refreshTimer;
     private MinimalAdConfig _currentConfig = MinimalAdConfig.CreateDefault();
     private ServiceTelemetrySnapshot? _lastTelemetry;
@@ -37,12 +39,16 @@ public partial class MainWindow : Window
         MinimalAdClient client,
         PerformanceMonitorService perfService,
         Action openPerfDetailAction,
+        Action screenshotAction,
+        Action screenshotSettingsAction,
         string? initialStatus = null)
     {
         InitializeComponent();
         _client = client;
         _perfService = perfService;
         _openPerfDetailAction = openPerfDetailAction;
+        _screenshotAction = screenshotAction;
+        _screenshotSettingsAction = screenshotSettingsAction;
 
         DevPolicyCombo.ItemsSource = Enum.GetValues<DevOptimizationPolicy>();
         EngineModeCombo.ItemsSource = Enum.GetValues<EngineBackendMode>();
@@ -534,6 +540,8 @@ public partial class MainWindow : Window
         await RefreshQuarantineAsync();
     }
 
+    private void OnScreenshotClick(object sender, RoutedEventArgs e) => _screenshotAction();
+    private void OnScreenshotSettingsClick(object sender, RoutedEventArgs e) => _screenshotSettingsAction();
     private async void OnRefreshClick(object sender, RoutedEventArgs e) => await LoadAllAsync();
     private async void OnToggleRealTimeClick(object sender, RoutedEventArgs e) => await ToggleRealTimeAsync();
     private async void OnUpdateSignaturesClick(object sender, RoutedEventArgs e) => await UpdateSignaturesAsync();
