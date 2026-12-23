@@ -11,6 +11,8 @@ using Point = System.Windows.Point;
 
 namespace MinimalAD.UI.Screenshot;
 
+internal enum MosaicMode { Brush, Rectangle, Ellipse, Blackout, Blur, SolidRectangle, SolidEllipse }
+
 internal enum ScreenshotTool
 {
     None,
@@ -37,14 +39,15 @@ internal sealed class AnnotationFactory
     private const byte MarkerAlpha = 0x66;
 
     private readonly BitmapSource _image;
-    private readonly int _mosaicBlock;
+    private readonly double _mosaicScale;
     private readonly Brush _originalBrush;
-    private Brush? _mosaicBrush;
+    private readonly ImageBrush?[] _mosaicBrushes = new ImageBrush?[3];
+    private readonly ImageBrush?[] _blurBrushes = new ImageBrush?[3];
 
     public AnnotationFactory(BitmapSource image, double maxMonitorScale)
     {
         _image = image;
-        _mosaicBlock = Math.Max(8, (int)Math.Round(12 * maxMonitorScale));
+        _mosaicScale = maxMonitorScale;
         _originalBrush = CreateImageBrush(image, image.PixelWidth, image.PixelHeight);
     }
 
@@ -111,12 +114,38 @@ internal sealed class AnnotationFactory
     public static Drawing Marker(IReadOnlyList<Point> points, Color color, double width) =>
         Stroke(Polyline(points), BrushFor(Color.FromArgb(MarkerAlpha, color.R, color.G, color.B)), width);
 
-    public Drawing Mosaic(IReadOnlyList<Point> points, double width)
+    public Drawing? Mosaic(IReadOnlyList<Point> points, double width, MosaicMode mode, int strength, Color color, Geometry? clip)
     {
-        _mosaicBrush ??= CreateMosaicBrush();
-        var group = new DrawingGroup();
-        RenderOptions.SetBitmapScalingMode(group, BitmapScalingMode.NearestNeighbor);
-        group.Children.Add(Stroke(Polyline(points), _mosaicBrush, width));
+        Geometry? area = null;
+        if (mode != MosaicMode.Brush)
+        {
+            var rect = new Rect(points[0], points[^1]);
+            if (rect.Width < 1 || rect.Height < 1) return null;
+            // Round outward so no antialiased edge can leave a partly visible pixel in a blackout.
+            var bounds = new Rect(new Point(Math.Floor(rect.Left), Math.Floor(rect.Top)),
+                new Point(Math.Ceiling(rect.Right), Math.Ceiling(rect.Bottom)));
+            area = mode is MosaicMode.Ellipse or MosaicMode.SolidEllipse
+                ? new EllipseGeometry(bounds) : new RectangleGeometry(bounds);
+            if (mode is MosaicMode.Blackout or MosaicMode.SolidRectangle or MosaicMode.SolidEllipse)
+            {
+                var fill = mode == MosaicMode.Blackout ? Colors.Black : Color.FromRgb(color.R, color.G, color.B);
+                var mask = new GeometryDrawing(BrushFor(fill), null, area);
+                mask.Freeze();
+                return mask;
+            }
+        }
+
+        // Compute each resolution at most once per capture, never on every pointer move.
+        int block = Math.Max(4, (int)Math.Round((6 << strength) * _mosaicScale));
+        var brush = _mosaicBrushes[strength] ??= CreateMosaicBrush(block);
+        var group = new DrawingGroup { ClipGeometry = clip };
+        bool blur = mode == MosaicMode.Blur;
+        if (blur)
+            brush = _blurBrushes[strength] ??= CreateBlurBrush(brush);
+        RenderOptions.SetBitmapScalingMode(group, blur ? BitmapScalingMode.Linear : BitmapScalingMode.NearestNeighbor);
+        group.Children.Add(area is null
+            ? Stroke(Polyline(points), brush, width)
+            : new GeometryDrawing(brush, null, area));
         group.Freeze();
         return group;
     }
@@ -169,7 +198,7 @@ internal sealed class AnnotationFactory
         return geometry;
     }
 
-    private static Brush CreateImageBrush(BitmapSource source, double width, double height)
+    private static ImageBrush CreateImageBrush(BitmapSource source, double width, double height)
     {
         var brush = new ImageBrush(source)
         {
@@ -181,12 +210,42 @@ internal sealed class AnnotationFactory
         return brush;
     }
 
-    /// <summary>Averages every block, so the original pixels cannot be read back from the exported picture.</summary>
-    private Brush CreateMosaicBrush()
+    // Smooth the already downsampled capture with a 3x3 binomial kernel, then interpolate
+    // back to desktop coordinates. This avoids a full-size blur on every drag frame.
+    private static ImageBrush CreateBlurBrush(ImageBrush mosaic)
+    {
+        var source = (BitmapSource)mosaic.ImageSource;
+        int width = source.PixelWidth, height = source.PixelHeight;
+        int stride = width * 4;
+        var pixels = new byte[stride * height];
+        var result = new byte[pixels.Length];
+        source.CopyPixels(pixels, stride, 0);
+        for (int y = 0; y < height; y++)
+        {
+            int above = y == 0 ? 0 : -stride;
+            int below = y == height - 1 ? 0 : stride;
+            for (int x = 0; x < width; x++)
+            {
+                int left = x == 0 ? 0 : -4;
+                int right = x == width - 1 ? 0 : 4;
+                int Row(int i) => pixels[i + left] + 2 * pixels[i] + pixels[i + right];
+                for (int channel = 0; channel < 3; channel++)
+                {
+                    int i = y * stride + x * 4 + channel;
+                    result[i] = (byte)((Row(i + above) + 2 * Row(i) + Row(i + below) + 8) / 16);
+                }
+            }
+        }
+        var small = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr32, null, result, stride);
+        small.Freeze();
+        return CreateImageBrush(small, mosaic.Viewport.Width, mosaic.Viewport.Height);
+    }
+
+    /// <summary>Average source pixels into blocks. Use an opaque mask for sensitive text.</summary>
+    private ImageBrush CreateMosaicBrush(int block)
     {
         int width = _image.PixelWidth;
         int height = _image.PixelHeight;
-        int block = _mosaicBlock;
         int columns = (width + block - 1) / block;
         int rows = (height + block - 1) / block;
         int stride = width * 4;

@@ -185,8 +185,9 @@ public sealed partial class PerformanceFlyoutWindow : Window
         // 1. CPU Header & Per-Core Grid
         string freqText = snap.CpuFrequencyMhz.HasValue ? $"{snap.CpuFrequencyMhz.Value / 1000.0:0.00} GHz" : "N/A";
         string cpuTempText = snap.CpuTemperatureC.HasValue ? $"{snap.CpuTemperatureC.Value:0.#}°C" : "N/A";
-        CpuDetailText.Text = $"{snap.CpuPercent:0.0}%  •  {freqText}  •  {cpuTempText}";
-        CpuDetailText.Foreground = BrushFromHex(MetricColorRules.GetGeneralColorHex(snap.CpuPercent, cfg));
+        CpuDetailText.Text = $"{freqText}  •  {cpuTempText}";
+        CpuPctText.Text = $"{snap.CpuPercent:0.0}%";
+        CpuPctText.Foreground = BrushFromHex(MetricColorRules.GetGeneralColorHex(snap.CpuPercent, cfg));
 
         for (int i = 0; i < _coreBars.Count && i < snap.PerCoreCpuPercent.Length; i++)
         {
@@ -576,7 +577,9 @@ public sealed partial class PerformanceFlyoutWindow : Window
             {
                 var strokeBrush = new SolidColorBrush(color);
                 strokeBrush.Freeze();
-                var fillBrush = new SolidColorBrush(Color.FromArgb(46, color.R, color.G, color.B));
+                var fillBrush = new LinearGradientBrush(
+                    Color.FromArgb(72, color.R, color.G, color.B),
+                    Color.FromArgb(8, color.R, color.G, color.B), 90);
                 fillBrush.Freeze();
                 _line.Stroke = strokeBrush;
                 _area.Fill = fillBrush;

@@ -244,6 +244,7 @@
     <sys:String x:Key="PerfExportCsvTitle">Export Performance History CSV</sys:String>
 
     <!-- Screenshot -->
+    <sys:String x:Key="ShotDragHint">Drag to select an area</sys:String>
     <sys:String x:Key="BtnScreenshot">Screenshot</sys:String>
     <sys:String x:Key="TrayScreenshot">Take Screenshot</sys:String>
     <sys:String x:Key="ShotTitle">MinimalAD Screenshot</sys:String>
@@ -251,7 +252,17 @@
     <sys:String x:Key="ShotLine">Arrow / line</sys:String>
     <sys:String x:Key="ShotPencil">Pencil</sys:String>
     <sys:String x:Key="ShotMarker">Highlighter</sys:String>
-    <sys:String x:Key="ShotMosaic">Mosaic</sys:String>
+    <sys:String x:Key="ShotMosaic">Mosaic and redaction</sys:String>
+    <sys:String x:Key="ShotMosaicBrush">Mosaic brush · Drag to paint</sys:String>
+    <sys:String x:Key="ShotMosaicRect">Rectangle mosaic · Hold Shift for a square</sys:String>
+    <sys:String x:Key="ShotMosaicEllipse">Ellipse mosaic · Hold Shift for a circle</sys:String>
+    <sys:String x:Key="ShotBlackout">Black box · Drag to cover sensitive information</sys:String>
+    <sys:String x:Key="ShotBlur">Soft blur · Drag a rectangle and use the grids for strength</sys:String>
+    <sys:String x:Key="ShotSolidRect">Solid rectangle · Use the eyedropper to match the background</sys:String>
+    <sys:String x:Key="ShotSolidEllipse">Solid ellipse · Hold Shift for a circle</sys:String>
+    <sys:String x:Key="ShotMosaicFine">Fine pixels</sys:String>
+    <sys:String x:Key="ShotMosaicMedium">Medium pixels</sys:String>
+    <sys:String x:Key="ShotMosaicCoarse">Coarse pixels</sys:String>
     <sys:String x:Key="ShotText">Text</sys:String>
     <sys:String x:Key="ShotEraser">Eraser</sys:String>
     <sys:String x:Key="ShotUndo">Undo (Ctrl+Z)</sys:String>

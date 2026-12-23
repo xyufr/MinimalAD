@@ -64,10 +64,14 @@ internal partial class ScreenshotOverlayWindow : Window
     private readonly PixelRect _imageBounds;
     private readonly AnnotationFactory _factory;
     private readonly UndoHistory<Drawing> _history = new();
+    private Geometry? _mosaicClip;
     private readonly Dictionary<ScreenshotTool, ToolStyle> _styles;
     private readonly Dictionary<ScreenshotTool, ToggleButton> _toolButtons;
     private readonly Ellipse[] _handles;
     private readonly List<Point> _points = new();
+    private MosaicMode _mosaicMode = MosaicMode.Brush;
+    private int _mosaicStrength = 1;
+    private bool IsMosaicArea => _tool == ScreenshotTool.Mosaic && _mosaicMode != MosaicMode.Brush;
 
     // Cached visuals/geometries to keep 60-1000Hz MouseMove paths allocation-free
     private readonly System.Windows.Media.Brush _accentBrush;
@@ -141,8 +145,8 @@ internal partial class ScreenshotOverlayWindow : Window
 
         _handles = SelectionGeometry.Handles.Select(_ => new Ellipse
         {
-            Fill = _accentBrush,
-            Stroke = System.Windows.Media.Brushes.White,
+            Fill = System.Windows.Media.Brushes.White,
+            Stroke = _accentBrush,
             Visibility = Visibility.Collapsed
         }).ToArray();
         foreach (var handle in _handles)
@@ -170,6 +174,11 @@ internal partial class ScreenshotOverlayWindow : Window
         }
         Activate();
         Focus();
+        var cursor = Mouse.GetPosition(Root);
+        var monitor = _capture.MonitorAt(cursor.X, cursor.Y);
+        var hint = MeasureScaled(CaptureHint, monitor.Scale);
+        Canvas.SetLeft(CaptureHint, Math.Round(monitor.Bounds.X + (monitor.Bounds.Width - hint.Width) / 2));
+        Canvas.SetTop(CaptureHint, monitor.Bounds.Y + Math.Round(24 * monitor.Scale));
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -291,6 +300,8 @@ internal partial class ScreenshotOverlayWindow : Window
             return;
         }
         var finished = _drag;
+        if (finished == DragMode.Draw && IsMosaicArea)
+            ExtendDrawing(e.GetPosition(Root));
         var preview = finished == DragMode.Draw ? BuildPreview() : null;
         EndDrag();
         if (finished == DragMode.Draw)
@@ -400,7 +411,7 @@ internal partial class ScreenshotOverlayWindow : Window
             _ => SelectionEdge.None
         };
         bool inside = _drag == DragMode.Draw || _selection.Contains(p.X, p.Y);
-        bool showBrush = edges == SelectionEdge.None && inside && _drag is DragMode.None or DragMode.Draw &&
+        bool showBrush = !IsMosaicArea && edges == SelectionEdge.None && inside && _drag is DragMode.None or DragMode.Draw &&
                          _tool is ScreenshotTool.Line or ScreenshotTool.Pencil or ScreenshotTool.Marker
                              or ScreenshotTool.Mosaic or ScreenshotTool.Eraser;
 
@@ -469,7 +480,7 @@ internal partial class ScreenshotOverlayWindow : Window
             AddColorButton(color);
         }
         // The highlighter keeps its own colour, which is usually light; the picked one is still in its palette.
-        foreach (var tool in new[] { ScreenshotTool.Shape, ScreenshotTool.Line, ScreenshotTool.Pencil, ScreenshotTool.Text })
+        foreach (var tool in new[] { ScreenshotTool.Shape, ScreenshotTool.Line, ScreenshotTool.Pencil, ScreenshotTool.Text, ScreenshotTool.Mosaic })
         {
             _styles[tool].Color = color;
         }
@@ -535,9 +546,9 @@ internal partial class ScreenshotOverlayWindow : Window
 
     private void ExtendDrawing(Point p)
     {
-        if (_tool is ScreenshotTool.Shape or ScreenshotTool.Line)
+        if (_tool is ScreenshotTool.Shape or ScreenshotTool.Line || IsMosaicArea)
         {
-            var end = _tool == ScreenshotTool.Shape ? SnapSquare(p) : SnapLine(p, _points[0]);
+            var end = _tool == ScreenshotTool.Line ? SnapLine(p, _points[0]) : SnapSquare(p);
             if (_points.Count == 1)
             {
                 _points.Add(end);
@@ -562,7 +573,7 @@ internal partial class ScreenshotOverlayWindow : Window
             ScreenshotTool.Line => AnnotationFactory.Line(_points, StraightKind.IsChecked != true, color, StrokeWidth),
             ScreenshotTool.Pencil => AnnotationFactory.Pencil(_points, color, StrokeWidth),
             ScreenshotTool.Marker => AnnotationFactory.Marker(_points, color, StrokeWidth),
-            ScreenshotTool.Mosaic => _factory.Mosaic(_points, StrokeWidth),
+            ScreenshotTool.Mosaic => _factory.Mosaic(_points, StrokeWidth, _mosaicMode, _mosaicStrength, color, _mosaicClip),
             ScreenshotTool.Eraser => _factory.Eraser(_points, StrokeWidth),
             _ => null
         };
@@ -670,8 +681,26 @@ internal partial class ScreenshotOverlayWindow : Window
             _history.Add(drawing);
         }
         UpdateHistoryButtons();
+        UpdateMosaicClip();
         Annotations.UpdateCommitted(_history.Items);
         Annotations.UpdatePreview(null);
+    }
+
+    // Both mosaic and blur sample the original screenshot. Preserve opaque masks underneath.
+    // Rebuild only on history changes, not for each pointer move.
+    private void UpdateMosaicClip()
+    {
+        GeometryGroup? masks = null;
+        foreach (var drawing in _history.Items)
+        {
+            if (drawing is GeometryDrawing { Pen: null, Brush: SolidColorBrush { Color.A: 255 } } mask)
+            {
+                masks ??= new GeometryGroup { FillRule = FillRule.Nonzero };
+                masks.Children.Add(mask.Geometry);
+            }
+        }
+        _mosaicClip = masks is null ? null : new CombinedGeometry(GeometryCombineMode.Exclude, _fullBoundsGeometry, masks);
+        _mosaicClip?.Freeze();
     }
 
     private void RefreshAnnotations(Drawing? preview = null) => Annotations.UpdatePreview(preview);
@@ -709,6 +738,7 @@ internal partial class ScreenshotOverlayWindow : Window
         _clipGeometry.Rect = rect;
 
         var visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        CaptureHint.Visibility = !visible && _drag == DragMode.None ? Visibility.Visible : Visibility.Collapsed;
         Outline.Visibility = visibility;
         SizeLabel.Visibility = visibility;
         foreach (var handle in _handles)
@@ -755,14 +785,14 @@ internal partial class ScreenshotOverlayWindow : Window
 
         if (_lastSizeLabelW != _selection.Width || _lastSizeLabelH != _selection.Height || Math.Abs(_lastSizeLabelScale - _scale) > 0.001)
         {
-            SizeText.Text = $"{_selection.Width} × {_selection.Height}";
+            SizeText.Text = $"{_selection.Width} × {_selection.Height} px";
             _cachedSizeLabelSize = MeasureScaled(SizeLabel);
             _lastSizeLabelW = _selection.Width;
             _lastSizeLabelH = _selection.Height;
             _lastSizeLabelScale = _scale;
         }
         double labelY = rect.Y - _cachedSizeLabelSize.Height - 8 * _scale;
-        Canvas.SetLeft(SizeLabel, rect.X);
+        Canvas.SetLeft(SizeLabel, Math.Max(0, Math.Min(rect.X, _imageBounds.Width - _cachedSizeLabelSize.Width)));
         Canvas.SetTop(SizeLabel, labelY >= monitor.Bounds.Y ? labelY : rect.Y + 8 * _scale);
 
         if (showToolbar)
@@ -776,11 +806,24 @@ internal partial class ScreenshotOverlayWindow : Window
     private void PlaceToolbars(PixelRect monitor)
     {
         double gap = 8 * _scale;
+        // Keep both rows at the same scale on narrow, high-DPI screens.
         var size = MeasureScaled(Toolbar);
+        var options = HasOptions ? MeasureScaled(OptionsBar) : default;
+        double widest = Math.Max(size.Width, options.Width);
+        double barScale = _scale;
+        if (widest > monitor.Width)
+        {
+            barScale *= monitor.Width / widest;
+            size = MeasureScaled(Toolbar, barScale);
+            if (HasOptions) options = MeasureScaled(OptionsBar, barScale);
+        }
         var (x, y) = SelectionGeometry.PlaceToolbar(_selection, size.Width, size.Height, gap, monitor);
+        // Root coordinates are physical pixels. Snap only the chrome, never the captured image.
+        x = Math.Clamp(Math.Round(x), monitor.X, Math.Max(monitor.X, Math.Floor(monitor.Right - size.Width)));
+        y = Math.Clamp(Math.Round(y), monitor.Y, Math.Max(monitor.Y, Math.Floor(monitor.Bottom - size.Height)));
         Canvas.SetLeft(Toolbar, x);
         Canvas.SetTop(Toolbar, y);
-        if (y < _selection.Y && x < _selection.X + SizeLabel.DesiredSize.Width)
+        if (y < _selection.Y && x < Canvas.GetLeft(SizeLabel) + SizeLabel.DesiredSize.Width)
         {
             // Both are above the selection and would overlap.
             Canvas.SetTop(SizeLabel, _selection.Y + gap);
@@ -790,13 +833,13 @@ internal partial class ScreenshotOverlayWindow : Window
             return;
         }
 
-        var options = MeasureScaled(OptionsBar);
         gap = 4 * _scale;
         double below = y + size.Height + gap;
         bool toolbarAboveSelection = y + size.Height <= _selection.Y;
         bool fitsBelow = !toolbarAboveSelection && below + options.Height <= monitor.Bottom;
-        Canvas.SetLeft(OptionsBar, x);
-        Canvas.SetTop(OptionsBar, fitsBelow || y - gap - options.Height < monitor.Y ? below : y - gap - options.Height);
+        Canvas.SetLeft(OptionsBar, Math.Clamp(x, monitor.X, Math.Max(monitor.X, Math.Floor(monitor.Right - options.Width))));
+        double optionsY = fitsBelow || y - gap - options.Height < monitor.Y ? below : y - gap - options.Height;
+        Canvas.SetTop(OptionsBar, Math.Clamp(Math.Round(optionsY), monitor.Y, Math.Max(monitor.Y, Math.Floor(monitor.Bottom - options.Height))));
     }
 
     private System.Windows.Size MeasureScaled(FrameworkElement element) => MeasureScaled(element, _scale);
@@ -831,7 +874,7 @@ internal partial class ScreenshotOverlayWindow : Window
             {
                 Style = swatch,
                 Tag = diameter,
-                Background = (System.Windows.Media.Brush)FindResource("ShotIcon")
+                Background = (System.Windows.Media.Brush)FindResource("TextPrimary")
             });
         }
         foreach (var color in _palette)
@@ -868,7 +911,8 @@ internal partial class ScreenshotOverlayWindow : Window
         {
             ShapeKinds.Visibility = tool == ScreenshotTool.Shape ? Visibility.Visible : Visibility.Collapsed;
             LineKinds.Visibility = tool == ScreenshotTool.Line ? Visibility.Visible : Visibility.Collapsed;
-            ColorButtons.Visibility = tool is ScreenshotTool.Mosaic or ScreenshotTool.Eraser ? Visibility.Collapsed : Visibility.Visible;
+            MosaicOptions.Visibility = tool == ScreenshotTool.Mosaic ? Visibility.Visible : Visibility.Collapsed;
+            UpdateToolOptions();
             CheckOnly(SizeButtons, _styles[tool].SizeIndex);
             CheckOnly(ColorButtons, _palette.IndexOf(_styles[tool].Color));
         }
@@ -894,6 +938,25 @@ internal partial class ScreenshotOverlayWindow : Window
     }
 
     private void OnShapeKindClick(object sender, RoutedEventArgs e) => CheckOnly(ShapeKinds, e);
+
+    private void OnMosaicKindClick(object sender, RoutedEventArgs e)
+    {
+        _mosaicMode = (MosaicMode)CheckOnly(MosaicKinds, e);
+        UpdateToolOptions();
+        UpdateSelectionVisuals();
+    }
+
+    private void UpdateToolOptions()
+    {
+        bool solid = _mosaicMode is MosaicMode.SolidRectangle or MosaicMode.SolidEllipse;
+        MosaicStrengths.Visibility = solid || _mosaicMode == MosaicMode.Blackout ? Visibility.Collapsed : Visibility.Visible;
+        SizeButtons.Visibility = IsMosaicArea ? Visibility.Collapsed : Visibility.Visible;
+        ColorButtons.Visibility = _tool == ScreenshotTool.Eraser || (_tool == ScreenshotTool.Mosaic && !solid)
+            ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnMosaicStrengthClick(object sender, RoutedEventArgs e) =>
+        _mosaicStrength = CheckOnly(MosaicStrengths, e);
 
     private void OnLineKindClick(object sender, RoutedEventArgs e)
     {

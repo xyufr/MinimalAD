@@ -53,40 +53,28 @@
             </Track>
         </ControlTemplate>
 
-        <Style x:Key="SegBtn" TargetType="Button">
+        <Style x:Key="MetricTitle" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource FlyText}"/>
+        </Style>
+        <Style x:Key="MetricValue" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
+        </Style>
+        <Style x:Key="SegBtn" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="{DynamicResource FlySubText}"/>
-            <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="6,3"/>
             <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
-
-        <Style x:Key="MiniActionBtn" TargetType="Button">
+        <Style x:Key="MiniActionBtn" TargetType="Button" BasedOn="{StaticResource SegBtn}">
             <Setter Property="Background" Value="{DynamicResource FlyPillBg}"/>
             <Setter Property="Foreground" Value="{DynamicResource FlyText}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="8,4"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+            <Setter Property="Padding" Value="8,5"/>
         </Style>
 
         <Style x:Key="FlyCardStyle" TargetType="Border">
@@ -119,7 +107,7 @@
             <!-- Top Header Bar -->
             <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
                 <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
-                    <TextBlock Text="{DynamicResource PerfFlyoutTitle}" FontSize="14" Foreground="{DynamicResource FlyText}"/>
+                    <TextBlock Text="{DynamicResource PerfFlyoutTitle}" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource FlyText}"/>
                     <TextBlock x:Name="HeaderSubText" Text="--" Foreground="{DynamicResource FlySubText}"/>
                 </StackPanel>
 
@@ -134,8 +122,8 @@
                         </StackPanel>
                     </Border>
 
-                    <Button x:Name="PinBtn" Content="Pin" Style="{StaticResource MiniActionBtn}" Margin="0,0,4,0" Click="OnPinToggleClick" ToolTip="{DynamicResource PerfFlyoutPinTip}"/>
-                    <Button Content="⚙" Style="{StaticResource MiniActionBtn}" Click="OnOpenSettingsClick" ToolTip="{DynamicResource PerfMenuSettings}"/>
+                    <Button x:Name="PinBtn" Content="&#xE718;" FontFamily="Segoe MDL2 Assets" AutomationProperties.Name="{DynamicResource PerfFlyoutPinTip}" Style="{StaticResource MiniActionBtn}" Margin="0,0,4,0" Click="OnPinToggleClick" ToolTip="{DynamicResource PerfFlyoutPinTip}"/>
+                    <Button Content="&#xE713;" FontFamily="Segoe MDL2 Assets" AutomationProperties.Name="{DynamicResource PerfMenuSettings}" Style="{StaticResource MiniActionBtn}" Click="OnOpenSettingsClick" ToolTip="{DynamicResource PerfMenuSettings}"/>
                 </StackPanel>
             </DockPanel>
 
@@ -158,8 +146,10 @@
                     <Border Style="{StaticResource FlyCardStyle}">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,5">
-                                <TextBlock Text="CPU" Foreground="{DynamicResource FlyText}"/>
-                                <TextBlock x:Name="CpuDetailText" Margin="8,0,0,0" Text="--" Foreground="{DynamicResource FlySubText}"/>
+                                <TextBlock Text="CPU" Style="{StaticResource MetricTitle}"/>
+                                <TextBlock x:Name="CpuDetailText" Margin="10,0,0,0" Text="--" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource FlySubText}"/>
+                                <TextBlock x:Name="CpuPctText" Style="{StaticResource MetricValue}" Text="--"/>
                             </DockPanel>
                             <Border Background="{DynamicResource FlyBg}" CornerRadius="6" Height="46" ClipToBounds="True" Margin="0,0,0,7">
                                 <Canvas x:Name="CpuChartCanvas" Height="46"/>
@@ -180,8 +170,8 @@
                         <Border Grid.Column="0" Style="{StaticResource FlyCardStyle}" Margin="0" Padding="8,9">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,4">
-                                    <TextBlock Text="RAM" Foreground="{DynamicResource FlyText}"/>
-                                    <TextBlock x:Name="RamPctText" Margin="8,0,0,0" Text="--"/>
+                                    <TextBlock Text="RAM" Style="{StaticResource MetricTitle}"/>
+                                    <TextBlock x:Name="RamPctText" Style="{StaticResource MetricValue}" Text="--"/>
                                 </DockPanel>
                                 <TextBlock x:Name="RamDetailText" Text="--" Foreground="{DynamicResource FlySubText}" Margin="0,0,0,5"/>
                                 <Border Background="{DynamicResource FlyBg}" CornerRadius="6" Height="40" ClipToBounds="True">
@@ -193,8 +183,8 @@
                         <Border Grid.Column="2" Style="{StaticResource FlyCardStyle}" Margin="0" Padding="8,9">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,4">
-                                    <TextBlock Text="GPU" Foreground="{DynamicResource FlyText}"/>
-                                    <TextBlock x:Name="GpuPctText" Margin="8,0,0,0" Text="--"/>
+                                    <TextBlock Text="GPU" Style="{StaticResource MetricTitle}"/>
+                                    <TextBlock x:Name="GpuPctText" Style="{StaticResource MetricValue}" Text="--"/>
                                 </DockPanel>
                                 <TextBlock x:Name="GpuDetailText" TextWrapping="Wrap" Text="--" Foreground="{DynamicResource FlySubText}" Margin="0,0,0,5"/>
                                 <Border Background="{DynamicResource FlyBg}" CornerRadius="6" Height="40" ClipToBounds="True">
@@ -213,11 +203,11 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="SSD / Disk" Foreground="{DynamicResource FlyText}"/>
+                                <TextBlock Text="SSD / Disk" Style="{StaticResource MetricTitle}"/>
                                 <TextBlock x:Name="SsdDetailText" TextWrapping="Wrap" Text="--" Foreground="{DynamicResource FlySubText}" Margin="0,2,0,0"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="Network" Foreground="{DynamicResource FlyText}"/>
+                                <TextBlock Text="Network" Style="{StaticResource MetricTitle}"/>
                                 <TextBlock x:Name="NetDetailText" TextWrapping="Wrap" Text="--" Foreground="{DynamicResource FlySubText}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Grid>
@@ -227,9 +217,9 @@
                     <Border Style="{StaticResource FlyCardStyle}">
                         <StackPanel>
                             <DockPanel LastChildFill="False" Margin="0,0,0,4">
-                                <TextBlock Text="Microsoft Defender (MsMpEng.exe)" Foreground="{DynamicResource FlyText}"/>
+                                <TextBlock Text="Microsoft Defender" ToolTip="MsMpEng.exe" Style="{StaticResource MetricTitle}"/>
                                 <Border x:Name="DefModeBadge" DockPanel.Dock="Right" CornerRadius="8" Padding="7,2" Background="{DynamicResource BadgeNeutralBg}">
-                                    <TextBlock x:Name="DefModeBadgeText" FontSize="11" Text="Unknown" Foreground="{DynamicResource BadgeNeutralFg}"/>
+                                    <TextBlock x:Name="DefModeBadgeText" FontWeight="SemiBold" FontSize="11" Text="Unknown" Foreground="{DynamicResource BadgeNeutralFg}"/>
                                 </Border>
                             </DockPanel>
                             <TextBlock x:Name="DefLiveStatsText" TextWrapping="Wrap" Text="--" Foreground="{DynamicResource FlyText}" Margin="0,0,0,2"/>
@@ -244,7 +234,7 @@
                     <!-- 5. MinimalAD Self Resource Usage -->
                     <Border Style="{StaticResource FlyCardStyle}">
                         <DockPanel>
-                            <TextBlock Text="MinimalAD (AV)" Foreground="{DynamicResource FlyText}" VerticalAlignment="Center"/>
+                            <TextBlock Text="MinimalAD" Style="{StaticResource MetricTitle}" VerticalAlignment="Center"/>
                             <TextBlock x:Name="AvSelfText" TextWrapping="Wrap" Margin="8,0,0,0" Text="--" Foreground="{DynamicResource FlySubText}" VerticalAlignment="Center"/>
                         </DockPanel>
                     </Border>
@@ -261,7 +251,7 @@
                                     <ColumnDefinition Width="76"/>
                                     <ColumnDefinition Width="80"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{DynamicResource PerfTopProcsTitle}" Foreground="{DynamicResource FlyText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{DynamicResource PerfTopProcsTitle}" Style="{StaticResource MetricTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 <Border Grid.Column="1" Grid.ColumnSpan="3" Margin="18,0,-8,0" Background="{DynamicResource FlyPillBg}" CornerRadius="6"/>
                                 <Button Grid.Column="1" x:Name="ProcCpuTabBtn" Content="CPU" HorizontalAlignment="Right" Margin="0,2,-6,2" Style="{StaticResource SegBtn}" Click="OnProcTabClick" Tag="Cpu"/>
                                 <Button Grid.Column="2" x:Name="ProcRamTabBtn" Content="RAM" HorizontalAlignment="Right" Margin="0,2,-6,2" Style="{StaticResource SegBtn}" Click="OnProcTabClick" Tag="Ram"/>
@@ -271,17 +261,27 @@
                             <ItemsControl x:Name="TopProcessesList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Grid Margin="0,2">
+                                        <Grid Margin="0,1" Height="23">
+                                            <Grid.Style>
+                                                <Style TargetType="Grid">
+                                                    <Setter Property="Background" Value="Transparent"/>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource HoverBg}"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Grid.Style>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="52"/>
                                                 <ColumnDefinition Width="76"/>
                                                 <ColumnDefinition Width="80"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding DisplayName}" Foreground="{DynamicResource FlyText}" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding CpuText}" HorizontalAlignment="Right" Foreground="{Binding CpuBrush}"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding RamText}" HorizontalAlignment="Right" Foreground="{DynamicResource FlySubText}"/>
-                                            <TextBlock Grid.Column="3" Text="{Binding DiskText}" HorizontalAlignment="Right" Foreground="{DynamicResource FlySubText}"/>
+                                            <TextBlock Grid.Column="0" Text="{Binding DisplayName}" VerticalAlignment="Center" ToolTip="{Binding DisplayName}" Foreground="{DynamicResource FlyText}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding CpuText}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{Binding CpuBrush}"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding RamText}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{DynamicResource FlySubText}"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding DiskText}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{DynamicResource FlySubText}"/>
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -293,10 +293,10 @@
             </ScrollViewer>
 
             <!-- Bottom Footer Shortcut Bar -->
-            <DockPanel Grid.Row="2" Margin="0,8,0,0">
-                <Button DockPanel.Dock="Left" Margin="0,0,6,0" Content="{DynamicResource PerfBtnTaskManager}" Style="{StaticResource MiniActionBtn}" Click="OnOpenTaskManagerClick"/>
-                <Button DockPanel.Dock="Right" Content="{DynamicResource PerfBtnOpenSettings}" Style="{StaticResource MiniActionBtn}" Click="OnOpenSettingsClick"/>
-            </DockPanel>
+            <UniformGrid Grid.Row="2" Columns="2" Margin="0,8,0,0">
+                <Button Margin="0,0,4,0" Content="{DynamicResource PerfBtnTaskManager}" Style="{StaticResource MiniActionBtn}" Click="OnOpenTaskManagerClick"/>
+                <Button Margin="4,0,0,0" Content="{DynamicResource PerfBtnOpenSettings}" Style="{StaticResource MiniActionBtn}" Click="OnOpenSettingsClick"/>
+            </UniformGrid>
         </Grid>
     </Grid>
 </Window>

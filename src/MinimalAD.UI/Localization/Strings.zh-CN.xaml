@@ -244,6 +244,7 @@
     <sys:String x:Key="PerfExportCsvTitle">导出性能历史 CSV 文件</sys:String>
 
     <!-- Screenshot -->
+    <sys:String x:Key="ShotDragHint">拖动鼠标选择截图区域</sys:String>
     <sys:String x:Key="BtnScreenshot">截图</sys:String>
     <sys:String x:Key="TrayScreenshot">截图</sys:String>
     <sys:String x:Key="ShotTitle">MinimalAD 截图</sys:String>
@@ -251,7 +252,17 @@
     <sys:String x:Key="ShotLine">箭头 / 折线</sys:String>
     <sys:String x:Key="ShotPencil">画笔</sys:String>
     <sys:String x:Key="ShotMarker">荧光笔</sys:String>
-    <sys:String x:Key="ShotMosaic">马赛克</sys:String>
+    <sys:String x:Key="ShotMosaic">马赛克与遮挡</sys:String>
+    <sys:String x:Key="ShotMosaicBrush">马赛克画笔 · 拖动涂抹</sys:String>
+    <sys:String x:Key="ShotMosaicRect">矩形马赛克 · 按住 Shift 画正方形</sys:String>
+    <sys:String x:Key="ShotMosaicEllipse">椭圆马赛克 · 按住 Shift 画圆形</sys:String>
+    <sys:String x:Key="ShotBlackout">实心黑块 · 拖动遮挡敏感信息</sys:String>
+    <sys:String x:Key="ShotBlur">柔化模糊 · 拖出矩形，网格调节强度</sys:String>
+    <sys:String x:Key="ShotSolidRect">纯色矩形 · 可用取色器匹配背景</sys:String>
+    <sys:String x:Key="ShotSolidEllipse">纯色椭圆 · 按住 Shift 画圆形</sys:String>
+    <sys:String x:Key="ShotMosaicFine">细颗粒</sys:String>
+    <sys:String x:Key="ShotMosaicMedium">中颗粒</sys:String>
+    <sys:String x:Key="ShotMosaicCoarse">粗颗粒</sys:String>
     <sys:String x:Key="ShotText">文字</sys:String>
     <sys:String x:Key="ShotEraser">橡皮擦</sys:String>
     <sys:String x:Key="ShotUndo">撤销 (Ctrl+Z)</sys:String>

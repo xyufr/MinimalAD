@@ -356,7 +356,7 @@
                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Margin="56,0,8,0">
-                    <TextBlock Text="MinimalAD" FontSize="20" Foreground="{DynamicResource TextPrimary}"/>
+                    <TextBlock Text="MinimalAD" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
                     <TextBlock x:Name="HeaderSubtitleText" TextWrapping="Wrap"
                                Text="{DynamicResource HeaderSubtitle}"
                                FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
@@ -365,8 +365,15 @@
                     <Border x:Name="ServiceBadge" VerticalAlignment="Center" Background="{DynamicResource BadgeInfoBg}" CornerRadius="12" Padding="10,4" Margin="0,0,8,0">
                         <TextBlock x:Name="ServiceBadgeText" Text="{DynamicResource ServiceChecking}" FontSize="12" Foreground="{DynamicResource BadgeInfoFg}"/>
                     </Border>
-                    <Button Content="{DynamicResource BtnScreenshot}" Margin="0,0,8,0"
-                            Style="{StaticResource SecondaryButton}" Click="OnScreenshotClick"/>
+                    <Button Margin="0,0,8,0" Style="{StaticResource PrimaryButton}" Click="OnScreenshotClick"
+                            AutomationProperties.Name="{DynamicResource BtnScreenshot}">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M0,4 V0 H4 M10,0 H14 V4 M14,9 V13 H10 M4,13 H0 V9"
+                                  Stroke="{DynamicResource OnAccent}" StrokeThickness="1.6" StrokeLineJoin="Round"
+                                  VerticalAlignment="Center" Margin="0,0,7,0"/>
+                            <TextBlock Text="{DynamicResource BtnScreenshot}"/>
+                        </StackPanel>
+                    </Button>
                     <Button Content="{DynamicResource BtnRefresh}" Style="{StaticResource SecondaryButton}" Click="OnRefreshClick"/>
                     <ComboBox x:Name="ThemeCombo" Tag="Theme" Width="56" Margin="8,0,0,0"
                               AutomationProperties.Name="{DynamicResource ThemeLabel}"
@@ -449,7 +456,7 @@
                             <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0">
                                 <StackPanel>
                                     <TextBlock Text="{DynamicResource KpiRealTimeTitle}" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
-                                    <TextBlock x:Name="RtStatusText" Text="--" FontSize="17" Margin="0,6,0,8"/>
+                                    <TextBlock x:Name="RtStatusText" FontWeight="SemiBold" Text="--" FontSize="17" Margin="0,6,0,8"/>
                                     <Button x:Name="ToggleRtButton" Padding="10,5" Content="{DynamicResource BtnToggleRealTime}" Style="{StaticResource SecondaryButton}" Click="OnToggleRealTimeClick"/>
                                 </StackPanel>
                             </Border>
@@ -458,7 +465,7 @@
                                 <StackPanel>
                                     <TextBlock Text="{DynamicResource KpiResourceTitle}" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                                     <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,6,0,4">
-                                        <TextBlock x:Name="CpuRamText" Text="--" FontSize="17"/>
+                                        <TextBlock x:Name="CpuRamText" FontWeight="SemiBold" Text="--" FontSize="17"/>
                                     </Viewbox>
                                     <TextBlock x:Name="PrivateMemText" Text="--" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                                 </StackPanel>
@@ -467,7 +474,7 @@
                             <Border Style="{StaticResource CardStyle}" Margin="4,0,4,0">
                                 <StackPanel>
                                     <TextBlock Text="{DynamicResource KpiCacheTitle}" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
-                                    <TextBlock x:Name="CacheStatsText" Text="--" FontSize="17" Margin="0,6,0,4"/>
+                                    <TextBlock x:Name="CacheStatsText" FontWeight="SemiBold" Text="--" FontSize="17" Margin="0,6,0,4"/>
                                     <TextBlock x:Name="DevSkipText" Text="--" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                                 </StackPanel>
                             </Border>
@@ -475,7 +482,7 @@
                             <Border Style="{StaticResource CardStyle}" Margin="8,0,0,0">
                                 <StackPanel>
                                     <TextBlock Text="{DynamicResource KpiEngineTitle}" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
-                                    <TextBlock x:Name="SigVersionText" Text="--" FontSize="16" Margin="0,6,0,4"/>
+                                    <TextBlock x:Name="SigVersionText" FontWeight="SemiBold" Text="--" FontSize="16" Margin="0,6,0,4"/>
                                     <TextBlock x:Name="EngineNameText" Text="--" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </Border>
