@@ -1,7 +1,7 @@
 <!--
   MinimalAD WiX Toolset v4 MSI Installer Specification
   Build after publishing dist\service and dist\ui:
-    wix build installer\MinimalAD.wxs -arch x64 -d ServiceDir=dist\service -d UiDir=dist\ui -o dist\MinimalAD-1.0.1-x64.msi
+    wix build installer\MinimalAD.wxs -arch x64 -d ServiceDir=dist\service -d UiDir=dist\ui -o dist\MinimalAD-1.0.2-x64.msi
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="MinimalAD Lightweight Antivirus &amp; Taskbar Performance Monitor"

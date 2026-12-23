@@ -233,7 +233,7 @@ public static class FirstRunServiceBootstrapper
             using (var arpKey = Registry.LocalMachine.CreateSubKey(UninstallRegPath))
             {
                 arpKey.SetValue("DisplayName", "MinimalAD Lightweight Antivirus");
-                arpKey.SetValue("DisplayVersion", "1.0.1");
+                arpKey.SetValue("DisplayVersion", "1.0.2");
                 arpKey.SetValue("Publisher", "MinimalAD Project");
                 arpKey.SetValue("InstallLocation", installDir);
                 arpKey.SetValue("DisplayIcon", exeForReg);
