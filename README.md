@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**MinimalAD** is a minimal, lightweight antivirus and system performance monitor for Windows 11 Pro x64, built with **C# + .NET 8 + WPF + Windows Service + native Win32/PDH/NT APIs**. It is designed for software development workflows such as **Visual Studio, MSBuild and .NET**.
+**MinimalAD** is a minimal, lightweight antivirus and system performance monitor with a built-in screenshot tool for Windows 11 Pro x64, built with **C# + .NET 8 + WPF + Windows Service + native Win32/PDH/NT APIs**. It is designed for software development workflows such as **Visual Studio, MSBuild and .NET**.
 
 - **No bloat**: no ads, browser plugins, VPN or promotional pop-ups, and no Electron or WebView2.
 - **Very low overhead**: the background antivirus service uses **`0.0000%`** CPU at steady-state idle (**`9.51 MB`** private memory). The **Taskbar Performance Monitor** module averages **`< 0.1%`** CPU and adds far less than **`15 MB`** of memory.
@@ -26,7 +26,7 @@ Requirements: Windows 11 x64 and the **.NET 8 Desktop Runtime** (not bundled wit
 winget install Microsoft.DotNet.DesktopRuntime.8
 ```
 
-1. Download `MinimalAD.exe` from [Releases](https://github.com/xyufr/MinimalAD/releases/latest). While the repository is private, you must first sign in to a GitHub account that has access.
+1. Download `MinimalAD.exe` from [Releases](https://github.com/xyufr/MinimalAD/releases/latest).
 2. Double-click it and approve the administrator prompt. The app installs itself to `C:\Program Files\MinimalAD`, registers the `MinimalADService` background service, and sets itself to start minimized to the tray when you sign in. If you decline the prompt, it runs in standalone mode without the background service.
 3. From then on, open it from `C:\Program Files\MinimalAD\MinimalAD.exe`. The installer does not create any shortcuts, and you can delete the downloaded file.
 
@@ -79,7 +79,7 @@ MinimalAD/
 ├── global.json                          # .NET 8 SDK version
 ├── signatures/                          # Basic ClamAV-compatible signatures (.hsb/.hdb/.ndb/manifest.json)
 ├── src/
-│   ├── MinimalAD.Core/                  # Engines, signature parsing and updates, scan cache, dev directory filtering, quarantine, read-only WSC audit, native performance collectors and ring buffers (Performance/)
+│   ├── MinimalAD.Core/                  # Engines, signature parsing and updates, scan cache, dev directory filtering, quarantine, read-only WSC audit, native performance collectors and ring buffers (Performance/), screenshot selection and undo logic (Screenshot/)
 │   ├── MinimalAD.Service/               # Windows Service (MinimalADService) + Named Pipe IPC
 │   ├── MinimalAD.UI/                    # WPF UI + tray icon (NotifyIcon) + Windows 11 taskbar monitor and Fluent detail panel (Performance/) + screenshot overlay (Screenshot/) + UI themes (Themes/) + English and Chinese strings (Localization/)
 │   └── MinimalAD.Installer/             # Install / uninstall / WSC audit / EICAR test / performance and stability benchmarks (MinimalAD.Setup.exe)
@@ -89,7 +89,7 @@ MinimalAD/
 │   ├── Uninstall-MinimalAD.ps1          # Full cleanup and Defender re-check
 │   └── MinimalAD.wxs                    # WiX Toolset v4 MSI definition
 ├── tests/
-│   └── MinimalAD.Tests/                 # xUnit unit and integration tests (antivirus core and performance monitor)
+│   └── MinimalAD.Tests/                 # xUnit unit and integration tests (antivirus core, performance monitor and screenshot logic)
 └── docs/
     ├── WSC_INTEGRATION_RESEARCH.md      # Microsoft WSC / MVI / ELAM / AM-PPL requirements and technical blockers
     ├── ACCEPTANCE_TEST_REPORT.md        # Antivirus acceptance tests with CPU/memory/disk comparison
@@ -107,7 +107,7 @@ Prerequisites: Windows 11 x64 + .NET 8 SDK (or Visual Studio 2022 17.8+).
 ```powershell
 # 1. Build the single-file MinimalAD.exe (embeds the Windows Service; the first launch requests UAC, then installs and registers the service)
 .\installer\Build-SingleExe.ps1
-# Output: dist\MinimalAD.exe (about 1.9 MB)
+# Output: dist\MinimalAD.exe (about 2 MB). If that file is in use, the new build is only in dist\standalone\MinimalAD.exe
 
 # 2. Build the full solution and run the tests
 dotnet build MinimalAD.sln -c Release

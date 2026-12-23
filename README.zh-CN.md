@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文**
 
-**MinimalAD** 是一款使用 **C# + .NET 8 + WPF + Windows Service + 原生 Win32/PDH/NT API** 开发的 Windows 11 Pro x64 极简轻量级防病毒与系统性能监控工具，专为 **Visual Studio、MSBuild、.NET** 等软件开发工作流优化设计。
+**MinimalAD** 是一款使用 **C# + .NET 8 + WPF + Windows Service + 原生 Win32/PDH/NT API** 开发的 Windows 11 Pro x64 极简轻量级防病毒与系统性能监控工具，内置截图标注功能，专为 **Visual Studio、MSBuild、.NET** 等软件开发工作流优化设计。
 
 - **零膨胀**：无广告、无浏览器插件、无 VPN、无弹窗推广，不使用 Electron 或 WebView2。
 - **极低开销**：后台防病毒服务稳态空闲 CPU **`0.0000%`**（私有内存 **`9.51 MB`**）；新增 **Taskbar Performance Monitor** 性能监控模块平均 CPU 占用 **`< 0.1%`**，增量内存远低于 **`15 MB`**。
@@ -26,7 +26,7 @@
 winget install Microsoft.DotNet.DesktopRuntime.8
 ```
 
-1. 从 [Releases](https://github.com/xyufr/MinimalAD/releases/latest) 下载 `MinimalAD.exe`。仓库为私有时，需要先登录有访问权限的 GitHub 账号。
+1. 从 [Releases](https://github.com/xyufr/MinimalAD/releases/latest) 下载 `MinimalAD.exe`。
 2. 双击运行并同意管理员授权。程序会自动安装到 `C:\Program Files\MinimalAD`，注册后台服务 `MinimalADService`，并设置登录后自动启动、最小化到托盘。拒绝授权时以独立模式运行，不安装后台服务。
 3. 以后从 `C:\Program Files\MinimalAD\MinimalAD.exe` 打开；安装程序不会创建快捷方式，下载的文件可以删除。
 
@@ -78,7 +78,7 @@ MinimalAD/
 ├── global.json                          # .NET 8 SDK 版本配置
 ├── signatures/                          # 基础 ClamAV 兼容特征库 (.hsb/.hdb/.ndb/manifest.json)
 ├── src/
-│   ├── MinimalAD.Core/                  # 核心引擎、特征库解析与更新、扫描缓存、开发目录过滤、隔离区、只读 WSC 审计、原生性能采集器与环形缓冲区 (Performance/)
+│   ├── MinimalAD.Core/                  # 核心引擎、特征库解析与更新、扫描缓存、开发目录过滤、隔离区、只读 WSC 审计、原生性能采集器与环形缓冲区 (Performance/)、截图选区与撤销逻辑 (Screenshot/)
 │   ├── MinimalAD.Service/               # Windows Service 后台服务 (MinimalADService) + Named Pipe IPC
 │   ├── MinimalAD.UI/                    # WPF 图形界面 + 系统托盘图标 (NotifyIcon) + Windows 11 任务栏性能监控组件与 Fluent 详细面板 (Performance/) + 截图标注 (Screenshot/) + 界面主题 (Themes/) + 中英文资源 (Localization/)
 │   └── MinimalAD.Installer/             # 安装程序 / 卸载程序 / WSC 审计 / EICAR 测试 / 性能与稳定性基准工具 (MinimalAD.Setup.exe)
@@ -88,7 +88,7 @@ MinimalAD/
 │   ├── Uninstall-MinimalAD.ps1          # 完整清理卸载与 Defender 复核脚本
 │   └── MinimalAD.wxs                    # WiX Toolset v4 MSI 安装包定义文件
 ├── tests/
-│   └── MinimalAD.Tests/                 # xUnit 自动化单元与集成测试（含防病毒核心与性能监控测试）
+│   └── MinimalAD.Tests/                 # xUnit 自动化单元与集成测试（含防病毒核心、性能监控与截图逻辑测试）
 └── docs/
     ├── WSC_INTEGRATION_RESEARCH.md      # 微软 WSC / MVI / ELAM / AM-PPL 官方机制与技术阻碍报告
     ├── ACCEPTANCE_TEST_REPORT.md        # 防病毒核心验收测试与 CPU/内存/磁盘对比报告
@@ -104,7 +104,7 @@ MinimalAD/
 ```powershell
 # 1. 一键生成单文件 MinimalAD.exe（内置 Windows Service 载荷，首次双击自动 UAC 提权安装并注册服务）
 .\installer\Build-SingleExe.ps1
-# 生成路径：dist\MinimalAD.exe（约 1.9 MB）
+# 生成路径：dist\MinimalAD.exe（约 2 MB）；若该文件正被占用，新版本仅位于 dist\standalone\MinimalAD.exe
 
 # 2. 构建完整解决方案与单元测试
 dotnet build MinimalAD.sln -c Release
