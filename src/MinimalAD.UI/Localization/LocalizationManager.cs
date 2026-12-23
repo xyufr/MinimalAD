@@ -9,10 +9,12 @@ public static class LocalizationManager
     public const string DefaultLanguage = "en-US";
     public const string English = "en-US";
     public const string Chinese = "zh-CN";
+    public const string French = "fr-FR";
 
     public static readonly IReadOnlyList<LanguageOption> SupportedLanguages = new[]
     {
         new LanguageOption(English, "English"),
+        new LanguageOption(French, "Français"),
         new LanguageOption(Chinese, "简体中文")
     };
 
@@ -24,10 +26,13 @@ public static class LocalizationManager
 
     public static string NormalizeLanguage(string? code)
     {
-        if (!string.IsNullOrWhiteSpace(code) &&
-            code.StartsWith("zh", StringComparison.OrdinalIgnoreCase))
+        if (code?.StartsWith("zh", StringComparison.OrdinalIgnoreCase) == true)
         {
             return Chinese;
+        }
+        if (code?.StartsWith("fr", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            return French;
         }
         return English;
     }

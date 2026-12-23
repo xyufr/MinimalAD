@@ -316,36 +316,34 @@ public sealed class MinimalAdCoreTests : IDisposable
         Assert.Equal(light, KeysOf("Dark"));
     }
 
-    [Fact]
-    public void Localization_DefaultsToEnglish_AndHasFullKeyParityBetweenEnUsAndZhCn()
+    [Theory]
+    [InlineData("zh-CN")]
+    [InlineData("fr-FR")]
+    public void Localization_DefaultsToEnglish_AndTranslationsHaveSameKeysAndPlaceholders(string language)
     {
-        var defaultConfig = MinimalAdConfig.CreateDefault();
-        Assert.Equal("en-US", defaultConfig.Language);
+        Assert.Equal("en-US", MinimalAdConfig.CreateDefault().Language);
 
-        string repoRoot = Path.GetFullPath(Path.Combine(FindRepoSignaturesDir(), ".."));
-        string enPath = Path.Combine(repoRoot, "src", "MinimalAD.UI", "Localization", "Strings.en-US.xaml");
-        string zhPath = Path.Combine(repoRoot, "src", "MinimalAD.UI", "Localization", "Strings.zh-CN.xaml");
-
-        Assert.True(File.Exists(enPath), $"Missing {enPath}");
-        Assert.True(File.Exists(zhPath), $"Missing {zhPath}");
-
-        var enKeys = ExtractXamlStringKeys(enPath);
-        var zhKeys = ExtractXamlStringKeys(zhPath);
-
-        Assert.NotEmpty(enKeys);
-        Assert.Equal(enKeys.OrderBy(k => k), zhKeys.OrderBy(k => k));
+        var english = ReadStrings("en-US");
+        var translated = ReadStrings(language);
+        Assert.NotEmpty(english);
+        Assert.Equal(english.Keys.Order(), translated.Keys.Order());
+        foreach (var (key, text) in english)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(translated[key]), key);
+            Assert.True(Placeholders(text).SequenceEqual(Placeholders(translated[key])), key);
+        }
     }
 
-    private static HashSet<string> ExtractXamlStringKeys(string xamlPath)
+    private static string[] Placeholders(string text) =>
+        System.Text.RegularExpressions.Regex.Matches(text, @"\{\d+[^}]*\}").Select(m => m.Value).Distinct().Order().ToArray();
+
+    private static Dictionary<string, string> ReadStrings(string language)
     {
-        var doc = System.Xml.Linq.XDocument.Load(xamlPath);
+        string repoRoot = Path.GetFullPath(Path.Combine(FindRepoSignaturesDir(), ".."));
+        var doc = System.Xml.Linq.XDocument.Load(
+            Path.Combine(repoRoot, "src", "MinimalAD.UI", "Localization", $"Strings.{language}.xaml"));
         System.Xml.Linq.XNamespace xNs = "http://schemas.microsoft.com/winfx/2006/xaml";
-        return doc.Root!
-            .Elements()
-            .Select(el => el.Attribute(xNs + "Key")?.Value)
-            .Where(k => !string.IsNullOrWhiteSpace(k))
-            .Select(k => k!)
-            .ToHashSet(StringComparer.Ordinal);
+        return doc.Root!.Elements().ToDictionary(el => el.Attribute(xNs + "Key")!.Value, el => el.Value);
     }
 
     private static string FindRepoSignaturesDir()

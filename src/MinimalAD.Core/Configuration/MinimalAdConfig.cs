@@ -35,7 +35,7 @@ public enum DevOptimizationPolicy
 public sealed class MinimalAdConfig
 {
     /// <summary>
-    /// UI language code ("en-US" default, or "zh-CN").
+    /// UI language code ("en-US" default, "fr-FR" or "zh-CN").
     /// </summary>
     public string Language { get; set; } = "en-US";
 

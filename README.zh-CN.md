@@ -44,7 +44,7 @@ Get-FileHash .\MinimalAD.exe
 
 ### 界面语言与主题
 
-主界面右上角的地球图标切换语言（English / 简体中文，默认英文），调色板图标切换主题（Light / Sunny / Dark，默认 Light）。两项都会立即生效并自动保存。
+主界面右上角的地球图标切换语言（English / Français / 简体中文，默认英文），调色板图标切换主题（Light / Sunny / Dark，默认 Light）。两项都会立即生效并自动保存。
 
 ### 更新
 
@@ -86,7 +86,7 @@ MinimalAD/
 ├── src/
 │   ├── MinimalAD.Core/                  # 核心引擎、特征库解析与更新、扫描缓存、开发目录过滤、隔离区、只读 WSC 审计、原生性能采集器与环形缓冲区 (Performance/)、截图选区、撤销、识别文本处理、长图拼接与 PDF 生成 (Screenshot/)、更新检查与下载 (Update/)
 │   ├── MinimalAD.Service/               # Windows Service 后台服务 (MinimalADService) + Named Pipe IPC
-│   ├── MinimalAD.UI/                    # WPF 图形界面 + 系统托盘图标 (NotifyIcon) + Windows 11 任务栏性能监控组件与 Fluent 详细面板 (Performance/) + 截图标注、滚动截屏与文字识别 (Screenshot/) + 界面主题 (Themes/) + 中英文资源 (Localization/)
+│   ├── MinimalAD.UI/                    # WPF 图形界面 + 系统托盘图标 (NotifyIcon) + Windows 11 任务栏性能监控组件与 Fluent 详细面板 (Performance/) + 截图标注、滚动截屏与文字识别 (Screenshot/) + 界面主题 (Themes/) + 英文、法文和中文资源 (Localization/)
 │   └── MinimalAD.Installer/             # 安装程序 / 卸载程序 / WSC 审计 / EICAR 测试 / 性能与稳定性基准工具 (MinimalAD.Setup.exe)
 ├── installer/
 │   ├── Build-SingleExe.ps1              # 一键构建单文件 MinimalAD.exe（内置服务载荷）

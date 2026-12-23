@@ -399,7 +399,7 @@
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                             <TextBlock Text="{DynamicResource EngineConfigTitle}" FontSize="14"/>
-                            <TextBlock Text="{DynamicResource EngineConfigDesc}"
+                            <TextBlock Text="{DynamicResource EngineConfigDesc}" TextWrapping="Wrap"
                                        FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,10"/>
                             <Grid Margin="0,0,0,10">
                                 <Grid.ColumnDefinitions>

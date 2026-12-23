@@ -44,7 +44,7 @@ Get-FileHash .\MinimalAD.exe
 
 ### Language and Theme
 
-In the top-right corner of the main window, the globe icon switches the language (English / Simplified Chinese, English by default) and the palette icon switches the theme (Light / Sunny / Dark, Light by default). Both take effect immediately and are saved automatically.
+In the top-right corner of the main window, the globe icon switches the language (English / French / Simplified Chinese, English by default) and the palette icon switches the theme (Light / Sunny / Dark, Light by default). Both take effect immediately and are saved automatically.
 
 ### Update
 
@@ -87,7 +87,7 @@ MinimalAD/
 ├── src/
 │   ├── MinimalAD.Core/                  # Engines, signature parsing and updates, scan cache, dev directory filtering, quarantine, read-only WSC audit, native performance collectors and ring buffers (Performance/), screenshot selection, undo, recognized-text, picture joining and PDF logic (Screenshot/), update check and download (Update/)
 │   ├── MinimalAD.Service/               # Windows Service (MinimalADService) + Named Pipe IPC
-│   ├── MinimalAD.UI/                    # WPF UI + tray icon (NotifyIcon) + Windows 11 taskbar monitor and Fluent detail panel (Performance/) + screenshot overlay, scrolling capture and text recognition (Screenshot/) + UI themes (Themes/) + English and Chinese strings (Localization/)
+│   ├── MinimalAD.UI/                    # WPF UI + tray icon (NotifyIcon) + Windows 11 taskbar monitor and Fluent detail panel (Performance/) + screenshot overlay, scrolling capture and text recognition (Screenshot/) + UI themes (Themes/) + English, French and Chinese strings (Localization/)
 │   └── MinimalAD.Installer/             # Install / uninstall / WSC audit / EICAR test / performance and stability benchmarks (MinimalAD.Setup.exe)
 ├── installer/
 │   ├── Build-SingleExe.ps1              # Builds the single-file MinimalAD.exe with the embedded service payload
