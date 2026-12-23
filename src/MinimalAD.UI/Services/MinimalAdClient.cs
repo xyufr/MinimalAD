@@ -25,25 +25,47 @@ public sealed class MinimalAdClient : IDisposable
     };
 
     private readonly string _dataRoot;
-    private readonly ConfigStore _localConfigStore;
-    private readonly FileScanCache _localCache;
-    private readonly CompositeAntivirusEngine _localEngine;
-    private readonly QuarantineManager _localQuarantine;
-    private readonly SignatureUpdater _localUpdater;
+    private readonly Lazy<LocalFallback> _local;
     private readonly List<ScanResult> _localEvents = new();
+    private readonly object _localEventsLock = new();
+
+    private sealed class LocalFallback
+    {
+        public required ConfigStore ConfigStore { get; init; }
+        public required FileScanCache Cache { get; init; }
+        public required CompositeAntivirusEngine Engine { get; init; }
+        public required QuarantineManager Quarantine { get; init; }
+        public required SignatureUpdater Updater { get; init; }
+    }
 
     public MinimalAdClient()
     {
         _dataRoot = MinimalAdPaths.GetDefaultDataRoot();
+        // Defer loading local scan cache & signature DB until standalone fallback is actually needed.
+        // When MinimalADService is running, the UI process avoids duplicating signature/cache memory on startup.
+        _local = new Lazy<LocalFallback>(CreateLocalFallback, LazyThreadSafetyMode.ExecutionAndPublication);
+    }
+
+    private LocalFallback CreateLocalFallback()
+    {
         var sigDir = MinimalAdPaths.GetSignaturesDir(_dataRoot);
         EnsureLocalSeedSignatures(sigDir);
 
-        _localConfigStore = new ConfigStore(MinimalAdPaths.GetConfigPath(_dataRoot));
-        var cfg = _localConfigStore.Load();
-        _localCache = new FileScanCache(MinimalAdPaths.GetScanCachePath(_dataRoot), cfg.MaxScanCacheEntries);
-        _localEngine = new CompositeAntivirusEngine(_localConfigStore, _localCache, sigDir);
-        _localQuarantine = new QuarantineManager(MinimalAdPaths.GetQuarantineDir(_dataRoot));
-        _localUpdater = new SignatureUpdater(sigDir, _localConfigStore, _localEngine);
+        var configStore = new ConfigStore(MinimalAdPaths.GetConfigPath(_dataRoot));
+        var cfg = configStore.Load();
+        var cache = new FileScanCache(MinimalAdPaths.GetScanCachePath(_dataRoot), cfg.MaxScanCacheEntries);
+        var engine = new CompositeAntivirusEngine(configStore, cache, sigDir);
+        var quarantine = new QuarantineManager(MinimalAdPaths.GetQuarantineDir(_dataRoot));
+        var updater = new SignatureUpdater(sigDir, configStore, engine);
+
+        return new LocalFallback
+        {
+            ConfigStore = configStore,
+            Cache = cache,
+            Engine = engine,
+            Quarantine = quarantine,
+            Updater = updater
+        };
     }
 
     public bool IsConnectedToService { get; private set; }
@@ -58,32 +80,38 @@ public sealed class MinimalAdClient : IDisposable
         }
 
         IsConnectedToService = false;
+        var local = _local.Value;
         using var proc = Process.GetCurrentProcess();
-        var cfg = _localConfigStore.Load();
+        var cfg = local.ConfigStore.Load();
+        ScanResult[] recent;
+        lock (_localEventsLock)
+        {
+            recent = _localEvents.AsEnumerable().Reverse().Take(50).ToArray();
+        }
         return new ServiceTelemetrySnapshot(
             ServiceConnected: false,
             RealTimeProtectionRunning: false,
-            ActiveEngine: _localEngine.ActiveEngineDescription,
-            ExternalClamAvAvailable: _localEngine.IsExternalClamAvAvailable,
-            DatabaseInfo: _localEngine.GetDatabaseInfo(),
-            TotalFilesScanned: _localEngine.TotalFilesScanned,
-            TotalThreatsDetected: _localEngine.TotalThreatsDetected,
-            TotalDevOptimizationSkipped: _localEngine.TotalDevOptimizationSkipped,
-            ScanCacheCount: _localCache.Count,
-            ScanCacheHits: _localCache.CacheHits,
-            ScanCacheMisses: _localCache.CacheMisses,
-            QuarantineCount: _localQuarantine.ListItems().Count,
+            ActiveEngine: local.Engine.ActiveEngineDescription,
+            ExternalClamAvAvailable: local.Engine.IsExternalClamAvAvailable,
+            DatabaseInfo: local.Engine.GetDatabaseInfo(),
+            TotalFilesScanned: local.Engine.TotalFilesScanned,
+            TotalThreatsDetected: local.Engine.TotalThreatsDetected,
+            TotalDevOptimizationSkipped: local.Engine.TotalDevOptimizationSkipped,
+            ScanCacheCount: local.Cache.Count,
+            ScanCacheHits: local.Cache.CacheHits,
+            ScanCacheMisses: local.Cache.CacheMisses,
+            QuarantineCount: local.Quarantine.ListItems().Count,
             ServiceCpuPercent: 0,
             ServiceWorkingSetMb: Math.Round(proc.WorkingSet64 / (1024.0 * 1024.0), 2),
             ServicePrivateMemoryMb: Math.Round(proc.PrivateMemorySize64 / (1024.0 * 1024.0), 2),
             ActiveWatchedDirectories: cfg.MonitoredDirectories,
-            RecentEvents: _localEvents.AsEnumerable().Reverse().Take(50).ToArray());
+            RecentEvents: recent);
     }
 
     public async Task<MinimalAdConfig> GetConfigAsync(CancellationToken ct = default)
     {
         var remote = await TryCallServiceAsync<MinimalAdConfig>(new IpcRequest("GetConfig"), ct);
-        return remote ?? _localConfigStore.Load();
+        return remote ?? _local.Value.ConfigStore.Load();
     }
 
     public async Task<MinimalAdConfig> SaveConfigAsync(MinimalAdConfig config, CancellationToken ct = default)
@@ -95,8 +123,9 @@ public sealed class MinimalAdClient : IDisposable
             return remote;
         }
 
-        _localConfigStore.Save(config);
-        _localEngine.ReloadSignatures();
+        var local = _local.Value;
+        local.ConfigStore.Save(config);
+        local.Engine.ReloadSignatures();
         return config;
     }
 
@@ -108,9 +137,10 @@ public sealed class MinimalAdClient : IDisposable
             return remote;
         }
 
-        var cfg = _localConfigStore.Load();
+        var local = _local.Value;
+        var cfg = local.ConfigStore.Load();
         cfg.RealTimeProtectionEnabled = !cfg.RealTimeProtectionEnabled;
-        _localConfigStore.Save(cfg);
+        local.ConfigStore.Save(cfg);
         return await GetTelemetryAsync(ct);
     }
 
@@ -122,18 +152,19 @@ public sealed class MinimalAdClient : IDisposable
             return remote;
         }
 
-        var result = await _localEngine.ScanFileAsync(filePath, isRealTimeScan: false, bypassCache: false, ct);
-        _localEvents.Add(result);
-        if (result.Verdict == ScanVerdict.MalwareDetected && _localConfigStore.Load().AutoQuarantineThreats && !string.IsNullOrEmpty(result.ThreatName))
+        var local = _local.Value;
+        var result = await local.Engine.ScanFileAsync(filePath, isRealTimeScan: false, bypassCache: false, ct);
+        lock (_localEventsLock) _localEvents.Add(result);
+        if (result.Verdict == ScanVerdict.MalwareDetected && local.ConfigStore.Load().AutoQuarantineThreats && !string.IsNullOrEmpty(result.ThreatName))
         {
             try
             {
-                _localQuarantine.QuarantineFile(result.FilePath, result.ThreatName);
-                _localCache.Invalidate(result.FilePath);
+                local.Quarantine.QuarantineFile(result.FilePath, result.ThreatName);
+                local.Cache.Invalidate(result.FilePath);
             }
             catch { }
         }
-        _localCache.Save();
+        local.Cache.Save();
         return result;
     }
 
@@ -145,20 +176,21 @@ public sealed class MinimalAdClient : IDisposable
             return remote;
         }
 
+        var local = _local.Value;
         var sw = Stopwatch.StartNew();
-        var results = await _localEngine.ScanDirectoryAsync(directoryPath, null, ct);
+        var results = await local.Engine.ScanDirectoryAsync(directoryPath, null, ct);
         var threats = results.Where(r => r.Verdict == ScanVerdict.MalwareDetected).ToList();
-        var cfg = _localConfigStore.Load();
+        var cfg = local.ConfigStore.Load();
 
         foreach (var threat in threats)
         {
-            _localEvents.Add(threat);
+            lock (_localEventsLock) _localEvents.Add(threat);
             if (cfg.AutoQuarantineThreats && !string.IsNullOrEmpty(threat.ThreatName))
             {
                 try
                 {
-                    _localQuarantine.QuarantineFile(threat.FilePath, threat.ThreatName);
-                    _localCache.Invalidate(threat.FilePath);
+                    local.Quarantine.QuarantineFile(threat.FilePath, threat.ThreatName);
+                    local.Cache.Invalidate(threat.FilePath);
                 }
                 catch { }
             }
@@ -184,7 +216,7 @@ public sealed class MinimalAdClient : IDisposable
             return remote;
         }
 
-        return await _localUpdater.UpdateAsync(ct);
+        return await _local.Value.Updater.UpdateAsync(ct);
     }
 
     public async Task<SignatureUpdateResult> ImportSignatureFileAsync(string path, CancellationToken ct = default)
@@ -195,7 +227,7 @@ public sealed class MinimalAdClient : IDisposable
             return remote;
         }
 
-        return _localUpdater.ImportLocalSignatureFile(path);
+        return _local.Value.Updater.ImportLocalSignatureFile(path);
     }
 
     public async Task ClearScanCacheAsync(CancellationToken ct = default)
@@ -205,26 +237,27 @@ public sealed class MinimalAdClient : IDisposable
         {
             return;
         }
-        _localCache.Clear();
-        _localCache.Save();
+        var local = _local.Value;
+        local.Cache.Clear();
+        local.Cache.Save();
     }
 
     public async Task<IReadOnlyList<QuarantineItem>> ListQuarantineAsync(CancellationToken ct = default)
     {
         var remote = await TryCallServiceAsync<List<QuarantineItem>>(new IpcRequest("ListQuarantine"), ct);
-        return remote ?? _localQuarantine.ListItems();
+        return remote ?? _local.Value.Quarantine.ListItems();
     }
 
     public async Task<bool> RestoreQuarantineAsync(string id, CancellationToken ct = default)
     {
         var remote = await TryCallServiceAsync<bool?>(new IpcRequest("RestoreQuarantine", TargetPath: id), ct);
-        return remote ?? _localQuarantine.Restore(id);
+        return remote ?? _local.Value.Quarantine.Restore(id);
     }
 
     public async Task<bool> DeleteQuarantineAsync(string id, CancellationToken ct = default)
     {
         var remote = await TryCallServiceAsync<bool?>(new IpcRequest("DeleteQuarantine", TargetPath: id), ct);
-        return remote ?? _localQuarantine.Delete(id);
+        return remote ?? _local.Value.Quarantine.Delete(id);
     }
 
     public async Task<WscComplianceReport> InspectWscAsync(CancellationToken ct = default)
@@ -248,16 +281,21 @@ public sealed class MinimalAdClient : IDisposable
     {
         try
         {
+            // Local named pipe connects in <1ms when the service is listening; cap connect wait so standalone mode stays instant.
+            int connectTimeoutMs = Math.Min(timeoutMs, 500);
             await using var pipe = new NamedPipeClientStream(".", PipeConstants.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
-            await pipe.ConnectAsync(timeoutMs, ct).ConfigureAwait(false);
+            await pipe.ConnectAsync(connectTimeoutMs, ct).ConfigureAwait(false);
+
+            using var opCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            opCts.CancelAfter(timeoutMs);
 
             await using var writer = new StreamWriter(pipe, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
             using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
 
             var reqJson = JsonSerializer.Serialize(request, JsonOptions);
-            await writer.WriteLineAsync(reqJson.AsMemory(), ct).ConfigureAwait(false);
+            await writer.WriteLineAsync(reqJson.AsMemory(), opCts.Token).ConfigureAwait(false);
 
-            var respLine = await reader.ReadLineAsync(ct).ConfigureAwait(false);
+            var respLine = await reader.ReadLineAsync(opCts.Token).ConfigureAwait(false);
             if (string.IsNullOrWhiteSpace(respLine))
             {
                 return default;
@@ -307,6 +345,9 @@ public sealed class MinimalAdClient : IDisposable
 
     public void Dispose()
     {
-        _localCache.Save();
+        if (_local.IsValueCreated)
+        {
+            _local.Value.Cache.Save();
+        }
     }
 }

@@ -34,6 +34,7 @@ public sealed class SignatureDatabase
     public IReadOnlyDictionary<string, List<HashSignature>> Sha256Index => _sha256Index;
     public IReadOnlyDictionary<string, List<HashSignature>> Md5Index => _md5Index;
     public IReadOnlyList<BytePatternSignature> Patterns => _patterns;
+    public int MaxPatternLength { get; private set; }
 
     public SignatureDatabaseInfo GetInfo() => new(
         DatabaseVersion,
@@ -201,6 +202,10 @@ public sealed class SignatureDatabase
             if (TryParseHexPattern(hexSig, out var bytes, out var mask) && bytes.Length >= 4)
             {
                 _patterns.Add(new BytePatternSignature(name, targetType, fixedOffset, bytes, mask));
+                if (bytes.Length > MaxPatternLength)
+                {
+                    MaxPatternLength = bytes.Length;
+                }
             }
         }
     }

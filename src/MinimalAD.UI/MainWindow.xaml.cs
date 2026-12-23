@@ -211,14 +211,12 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task LoadAllAsync()
-    {
-        await RefreshTelemetryAsync();
-        await LoadConfigAsync();
-        await RefreshDefenderOptimizationStatusAsync();
-        await RefreshQuarantineAsync();
-        await InspectWscAsync();
-    }
+    private Task LoadAllAsync() => Task.WhenAll(
+        RefreshTelemetryAsync(),
+        LoadConfigAsync(),
+        RefreshDefenderOptimizationStatusAsync(),
+        RefreshQuarantineAsync(),
+        InspectWscAsync());
 
     private async Task RefreshDefenderOptimizationStatusAsync()
     {

@@ -21,6 +21,11 @@ public sealed class SystemMetricsCollector : IDisposable
         "cargo", "rustc", "node.exe", "esbuild", "tsc", "webpack", "vite", "rider", "code.exe"
     };
 
+    private static readonly int SizeOfCorePerfInfo = Marshal.SizeOf<SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION>();
+    private static readonly int SizeOfPowerInfo = Marshal.SizeOf<PROCESSOR_POWER_INFORMATION>();
+    private static readonly uint SizeOfMemoryStatusEx = (uint)Marshal.SizeOf<MEMORYSTATUSEX>();
+    private static readonly int SizeOfPdhCounterValueItem = Marshal.SizeOf<PDH_FMT_COUNTERVALUE_ITEM>();
+
     private readonly int _logicalCoreCount = Math.Max(1, Environment.ProcessorCount);
     private readonly int _currentPid = Environment.ProcessId;
 
@@ -113,7 +118,7 @@ public sealed class SystemMetricsCollector : IDisposable
 
     public SystemMetricsCollector()
     {
-        _coreInfoBufferSize = (uint)(Marshal.SizeOf<SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION>() * _logicalCoreCount);
+        _coreInfoBufferSize = (uint)(SizeOfCorePerfInfo * _logicalCoreCount);
         _coreInfoBuffer = Marshal.AllocHGlobal((int)_coreInfoBufferSize);
         _prevCoreIdle = new long[_logicalCoreCount];
         _prevCoreKernel = new long[_logicalCoreCount];
@@ -449,7 +454,7 @@ public sealed class SystemMetricsCollector : IDisposable
             return;
         }
 
-        int stride = Marshal.SizeOf<SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION>();
+        int stride = SizeOfCorePerfInfo;
         for (int i = 0; i < _logicalCoreCount; i++)
         {
             IntPtr ptr = IntPtr.Add(_coreInfoBuffer, i * stride);
@@ -480,7 +485,7 @@ public sealed class SystemMetricsCollector : IDisposable
     {
         try
         {
-            uint size = (uint)(Marshal.SizeOf<PROCESSOR_POWER_INFORMATION>() * _powerInfo.Length);
+            uint size = (uint)(SizeOfPowerInfo * _powerInfo.Length);
             if (CallNtPowerInformation(ProcessorInformation, IntPtr.Zero, 0, _powerInfo, size) != 0)
             {
                 return null;
@@ -513,7 +518,7 @@ public sealed class SystemMetricsCollector : IDisposable
 
     private static void SampleMemory(out double percent, out double usedGb, out double totalGb)
     {
-        var mem = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
+        var mem = new MEMORYSTATUSEX { dwLength = SizeOfMemoryStatusEx };
         if (GlobalMemoryStatusEx(ref mem) && mem.ullTotalPhys > 0)
         {
             ulong usedBytes = mem.ullTotalPhys - mem.ullAvailPhys;
@@ -717,7 +722,7 @@ public sealed class SystemMetricsCollector : IDisposable
             return false;
         }
 
-        int stride = Marshal.SizeOf<PDH_FMT_COUNTERVALUE_ITEM>();
+        int stride = SizeOfPdhCounterValueItem;
         for (uint i = 0; i < itemCount; i++)
         {
             IntPtr itemPtr = IntPtr.Add(_gpuPdhBuffer, (int)(i * stride));
@@ -744,7 +749,7 @@ public sealed class SystemMetricsCollector : IDisposable
             return false;
         }
 
-        int stride = Marshal.SizeOf<PDH_FMT_COUNTERVALUE_ITEM>();
+        int stride = SizeOfPdhCounterValueItem;
         for (uint i = 0; i < itemCount; i++)
         {
             IntPtr itemPtr = IntPtr.Add(_gpuPdhBuffer, (int)(i * stride));
@@ -987,10 +992,56 @@ public sealed class SystemMetricsCollector : IDisposable
 
         if (collectTopProcesses && _procScratch.Count > 0)
         {
-            topCpu = _procScratch.OrderByDescending(p => p.CpuPercent).Take(10).ToArray();
-            topMem = _procScratch.OrderByDescending(p => p.MemoryMb).Take(10).ToArray();
-            topDisk = _procScratch.OrderByDescending(p => p.TotalDiskBytesPerSec).Take(10).ToArray();
+            topCpu = SelectTopK(_procScratch, 10, static p => p.CpuPercent);
+            topMem = SelectTopK(_procScratch, 10, static p => p.MemoryMb);
+            topDisk = SelectTopK(_procScratch, 10, static p => p.TotalDiskBytesPerSec);
         }
+    }
+
+    /// <summary>
+    /// O(N * K) insertion selection for top-K process entries without full-list sorting buffers or LINQ overhead.
+    /// </summary>
+    private static ProcessMetricEntry[] SelectTopK(List<ProcessMetricEntry> source, int k, Func<ProcessMetricEntry, double> keySelector)
+    {
+        int n = source.Count;
+        int limit = Math.Min(k, n);
+        var result = new ProcessMetricEntry[limit];
+        Span<double> keys = stackalloc double[limit];
+        int filled = 0;
+
+        for (int i = 0; i < n; i++)
+        {
+            var entry = source[i];
+            double key = keySelector(entry);
+
+            if (filled < limit)
+            {
+                int pos = filled;
+                while (pos > 0 && key > keys[pos - 1])
+                {
+                    keys[pos] = keys[pos - 1];
+                    result[pos] = result[pos - 1];
+                    pos--;
+                }
+                keys[pos] = key;
+                result[pos] = entry;
+                filled++;
+            }
+            else if (key > keys[limit - 1])
+            {
+                int pos = limit - 1;
+                while (pos > 0 && key > keys[pos - 1])
+                {
+                    keys[pos] = keys[pos - 1];
+                    result[pos] = result[pos - 1];
+                    pos--;
+                }
+                keys[pos] = key;
+                result[pos] = entry;
+            }
+        }
+
+        return result;
     }
 
     private static bool EqualsAsciiIgnoreCase(IntPtr unicodePtr, int charLen, string target)
@@ -998,11 +1049,13 @@ public sealed class SystemMetricsCollector : IDisposable
         if (charLen != target.Length) return false;
         for (int i = 0; i < charLen; i++)
         {
-            char c = (char)Marshal.ReadInt16(unicodePtr, i * 2);
-            char t = target[i];
-            if (c != t && char.ToLowerInvariant(c) != char.ToLowerInvariant(t))
+            int c = (ushort)Marshal.ReadInt16(unicodePtr, i * 2);
+            int t = target[i];
+            if (c != t)
             {
-                return false;
+                if ((uint)(c - 'A') <= ('Z' - 'A')) c |= 0x20;
+                if ((uint)(t - 'A') <= ('Z' - 'A')) t |= 0x20;
+                if (c != t) return false;
             }
         }
         return true;

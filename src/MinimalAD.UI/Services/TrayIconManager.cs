@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
 using MinimalAD.UI.Localization;
 using WinForms = System.Windows.Forms;
 
@@ -175,9 +176,20 @@ public sealed class TrayIconManager : IDisposable
         });
 
         IntPtr hIcon = bmp.GetHicon();
-        using var temp = Icon.FromHandle(hIcon);
-        return (Icon)temp.Clone();
+        try
+        {
+            using var temp = Icon.FromHandle(hIcon);
+            return (Icon)temp.Clone();
+        }
+        finally
+        {
+            DestroyIcon(hIcon);
+        }
     }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DestroyIcon(IntPtr hIcon);
 
     public void Dispose()
     {

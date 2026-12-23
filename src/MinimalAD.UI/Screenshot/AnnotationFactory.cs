@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
@@ -31,6 +32,8 @@ internal enum ScreenshotTool
 internal sealed class AnnotationFactory
 {
     public static readonly FontFamily TextFont = new("Segoe UI, Microsoft YaHei UI");
+    private static readonly Typeface TextTypeface = new(TextFont, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+    private static readonly Dictionary<Color, SolidColorBrush> BrushCache = new();
     private const byte MarkerAlpha = 0x66;
 
     private readonly BitmapSource _image;
@@ -45,17 +48,32 @@ internal sealed class AnnotationFactory
         _originalBrush = CreateImageBrush(image, image.PixelWidth, image.PixelHeight);
     }
 
+    private static SolidColorBrush BrushFor(Color color)
+    {
+        if (!BrushCache.TryGetValue(color, out var brush))
+        {
+            if (BrushCache.Count > 64)
+            {
+                BrushCache.Clear();
+            }
+            brush = new SolidColorBrush(color);
+            brush.Freeze();
+            BrushCache[color] = brush;
+        }
+        return brush;
+    }
+
     public static Drawing Shape(Point from, Point to, bool ellipse, Color color, double width)
     {
         var rect = new Rect(from, to);
         Geometry geometry = ellipse ? new EllipseGeometry(rect) : new RectangleGeometry(rect);
-        return Stroke(geometry, new SolidColorBrush(color), width);
+        return Stroke(geometry, BrushFor(color), width);
     }
 
     /// <summary>Straight line through all points, optionally ending in an arrow head.</summary>
     public static Drawing Line(IReadOnlyList<Point> points, bool arrow, Color color, double width)
     {
-        var brush = new SolidColorBrush(color);
+        var brush = BrushFor(color);
         var tip = points[^1];
         int previous = points.Count - 2;
         while (previous >= 0 && (tip - points[previous]).Length < 1)
@@ -74,7 +92,12 @@ internal sealed class AnnotationFactory
         var headBase = tip - direction * headLength;
 
         // The shaft stops inside the head so its round cap never pokes out of the tip.
-        var shaft = points.Take(previous + 1).Append(tip - direction * headLength * 0.8).ToArray();
+        var shaft = new Point[previous + 2];
+        for (int i = 0; i <= previous; i++)
+        {
+            shaft[i] = points[i];
+        }
+        shaft[previous + 1] = tip - direction * headLength * 0.8;
         var group = new DrawingGroup();
         group.Children.Add(Stroke(Polyline(shaft), brush, width));
         group.Children.Add(new GeometryDrawing(brush, null, Polyline(new[] { tip, headBase + normal, headBase - normal }, close: true)));
@@ -83,10 +106,10 @@ internal sealed class AnnotationFactory
     }
 
     public static Drawing Pencil(IReadOnlyList<Point> points, Color color, double width) =>
-        Stroke(Polyline(points), new SolidColorBrush(color), width);
+        Stroke(Polyline(points), BrushFor(color), width);
 
     public static Drawing Marker(IReadOnlyList<Point> points, Color color, double width) =>
-        Stroke(Polyline(points), new SolidColorBrush(Color.FromArgb(MarkerAlpha, color.R, color.G, color.B)), width);
+        Stroke(Polyline(points), BrushFor(Color.FromArgb(MarkerAlpha, color.R, color.G, color.B)), width);
 
     public Drawing Mosaic(IReadOnlyList<Point> points, double width)
     {
@@ -103,8 +126,7 @@ internal sealed class AnnotationFactory
     public static Drawing Text(string text, Point origin, Color color, double fontSize)
     {
         var formatted = new FormattedText(text, CultureInfo.CurrentUICulture, System.Windows.FlowDirection.LeftToRight,
-            new Typeface(TextFont, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
-            fontSize, new SolidColorBrush(color), 1.0);
+            TextTypeface, fontSize, BrushFor(color), 1.0);
         var group = new DrawingGroup();
         using (var dc = group.Open())
         {
@@ -164,67 +186,100 @@ internal sealed class AnnotationFactory
     {
         int width = _image.PixelWidth;
         int height = _image.PixelHeight;
-        int columns = (width + _mosaicBlock - 1) / _mosaicBlock;
-        int rows = (height + _mosaicBlock - 1) / _mosaicBlock;
+        int block = _mosaicBlock;
+        int columns = (width + block - 1) / block;
+        int rows = (height + block - 1) / block;
         int stride = width * 4;
-        var band = new byte[stride * _mosaicBlock];
+        byte[] band = ArrayPool<byte>.Shared.Rent(stride * block);
         var result = new byte[columns * rows * 4];
 
-        for (int row = 0; row < rows; row++)
+        try
         {
-            int top = row * _mosaicBlock;
-            int bandHeight = Math.Min(_mosaicBlock, height - top);
-            _image.CopyPixels(new Int32Rect(0, top, width, bandHeight), band, stride, 0);
-            for (int column = 0; column < columns; column++)
+            for (int row = 0; row < rows; row++)
             {
-                int left = column * _mosaicBlock;
-                int right = Math.Min(left + _mosaicBlock, width);
-                int b = 0, g = 0, r = 0;
-                for (int y = 0; y < bandHeight; y++)
+                int top = row * block;
+                int bandHeight = Math.Min(block, height - top);
+                _image.CopyPixels(new Int32Rect(0, top, width, bandHeight), band, stride, 0);
+                int rowResultOffset = row * columns * 4;
+
+                for (int column = 0; column < columns; column++)
                 {
-                    for (int i = y * stride + left * 4, end = y * stride + right * 4; i < end; i += 4)
+                    int left = column * block;
+                    int blockWidth = Math.Min(block, width - left);
+                    int byteStart = left * 4;
+                    int byteSpan = blockWidth * 4;
+                    int b = 0, g = 0, r = 0;
+
+                    for (int y = 0, rowOff = byteStart; y < bandHeight; y++, rowOff += stride)
                     {
-                        b += band[i];
-                        g += band[i + 1];
-                        r += band[i + 2];
+                        int end = rowOff + byteSpan;
+                        for (int i = rowOff; i < end; i += 4)
+                        {
+                            b += band[i];
+                            g += band[i + 1];
+                            r += band[i + 2];
+                        }
                     }
+
+                    int count = bandHeight * blockWidth;
+                    int target = rowResultOffset + column * 4;
+                    result[target] = (byte)(b / count);
+                    result[target + 1] = (byte)(g / count);
+                    result[target + 2] = (byte)(r / count);
                 }
-                int count = bandHeight * (right - left);
-                int target = (row * columns + column) * 4;
-                result[target] = (byte)(b / count);
-                result[target + 1] = (byte)(g / count);
-                result[target + 2] = (byte)(r / count);
             }
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(band);
         }
 
         var small = BitmapSource.Create(columns, rows, 96, 96, PixelFormats.Bgr32, null, result, columns * 4);
         small.Freeze();
-        return CreateImageBrush(small, columns * _mosaicBlock, rows * _mosaicBlock);
+        return CreateImageBrush(small, columns * block, rows * block);
     }
 }
 
-/// <summary>Draws the committed annotations plus the one currently being drawn.</summary>
+/// <summary>
+/// Draws committed annotations and the active preview on separate DrawingVisuals,
+/// so high-frequency mouse-move previews never re-render the committed annotation history.
+/// </summary>
 internal sealed class AnnotationLayer : FrameworkElement
 {
-    private IReadOnlyList<Drawing> _items = Array.Empty<Drawing>();
-    private Drawing? _preview;
+    private readonly DrawingVisual _committedVisual = new();
+    private readonly DrawingVisual _previewVisual = new();
 
-    public void Update(IReadOnlyList<Drawing> items, Drawing? preview)
+    public AnnotationLayer()
     {
-        _items = items;
-        _preview = preview;
-        InvalidateVisual();
+        AddVisualChild(_committedVisual);
+        AddVisualChild(_previewVisual);
+        IsHitTestVisible = false;
     }
 
-    protected override void OnRender(DrawingContext dc)
+    protected override int VisualChildrenCount => 2;
+
+    protected override Visual GetVisualChild(int index) => index switch
     {
-        foreach (var item in _items)
+        0 => _committedVisual,
+        1 => _previewVisual,
+        _ => throw new ArgumentOutOfRangeException(nameof(index))
+    };
+
+    public void UpdateCommitted(IReadOnlyList<Drawing> items)
+    {
+        using var dc = _committedVisual.RenderOpen();
+        for (int i = 0; i < items.Count; i++)
         {
-            dc.DrawDrawing(item);
+            dc.DrawDrawing(items[i]);
         }
-        if (_preview is not null)
+    }
+
+    public void UpdatePreview(Drawing? preview)
+    {
+        using var dc = _previewVisual.RenderOpen();
+        if (preview is not null)
         {
-            dc.DrawDrawing(_preview);
+            dc.DrawDrawing(preview);
         }
     }
 }

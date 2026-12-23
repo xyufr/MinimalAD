@@ -72,14 +72,18 @@ public sealed class BuiltinClamFormatEngine : IAntivirusEngine
         var sw = Stopwatch.StartNew();
         var db = _database;
 
-        using var sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        using var md5 = IncrementalHash.CreateHash(HashAlgorithmName.MD5);
+        bool needSha256 = db.Sha256Index.Count > 0;
+        bool needMd5 = db.Md5Index.Count > 0;
+        bool needPatterns = db.Patterns.Count > 0;
 
-        int maxPatternLen = db.Patterns.Count > 0 ? db.Patterns.Max(p => p.PatternBytes.Length) : 0;
+        using var sha256 = needSha256 ? IncrementalHash.CreateHash(HashAlgorithmName.SHA256) : null;
+        using var md5 = needMd5 ? IncrementalHash.CreateHash(HashAlgorithmName.MD5) : null;
+
+        int maxPatternLen = needPatterns ? db.MaxPatternLength : 0;
         int overlapLen = maxPatternLen > 1 ? maxPatternLen - 1 : 0;
 
         byte[] readBuffer = ArrayPool<byte>.Shared.Rent(ChunkSize);
-        byte[] windowBuffer = ArrayPool<byte>.Shared.Rent(ChunkSize + overlapLen);
+        byte[]? windowBuffer = needPatterns ? ArrayPool<byte>.Shared.Rent(ChunkSize + overlapLen) : null;
 
         try
         {
@@ -96,10 +100,10 @@ public sealed class BuiltinClamFormatEngine : IAntivirusEngine
                     break;
                 }
 
-                sha256.AppendData(readBuffer, 0, bytesRead);
-                md5.AppendData(readBuffer, 0, bytesRead);
+                sha256?.AppendData(readBuffer, 0, bytesRead);
+                md5?.AppendData(readBuffer, 0, bytesRead);
 
-                if (patternMatch is null && db.Patterns.Count > 0)
+                if (patternMatch is null && windowBuffer is not null)
                 {
                     Buffer.BlockCopy(readBuffer, 0, windowBuffer, carryLen, bytesRead);
                     int windowLen = carryLen + bytesRead;
@@ -119,17 +123,23 @@ public sealed class BuiltinClamFormatEngine : IAntivirusEngine
             }
 
             // Priority 1: Exact SHA-256 (.hsb) hash match
-            string sha256Hex = Convert.ToHexString(sha256.GetHashAndReset()).ToLowerInvariant();
-            if (TryMatchHash(db.Sha256Index, sha256Hex, totalBytesRead, out var shaThreat))
+            if (sha256 is not null)
             {
-                return new ScanResult(virtualName, ScanVerdict.MalwareDetected, shaThreat, EngineName, sw.Elapsed, Detail: $"SHA-256 match ({sha256Hex[..12]}...)");
+                string sha256Hex = FinalizeHashHex(sha256, 32);
+                if (TryMatchHash(db.Sha256Index, sha256Hex, totalBytesRead, out var shaThreat))
+                {
+                    return new ScanResult(virtualName, ScanVerdict.MalwareDetected, shaThreat, EngineName, sw.Elapsed, Detail: $"SHA-256 match ({sha256Hex[..12].ToLowerInvariant()}...)");
+                }
             }
 
             // Priority 2: Exact MD5 (.hdb) hash match
-            string md5Hex = Convert.ToHexString(md5.GetHashAndReset()).ToLowerInvariant();
-            if (TryMatchHash(db.Md5Index, md5Hex, totalBytesRead, out var md5Threat))
+            if (md5 is not null)
             {
-                return new ScanResult(virtualName, ScanVerdict.MalwareDetected, md5Threat, EngineName, sw.Elapsed, Detail: $"MD5 match ({md5Hex[..12]}...)");
+                string md5Hex = FinalizeHashHex(md5, 16);
+                if (TryMatchHash(db.Md5Index, md5Hex, totalBytesRead, out var md5Threat))
+                {
+                    return new ScanResult(virtualName, ScanVerdict.MalwareDetected, md5Threat, EngineName, sw.Elapsed, Detail: $"MD5 match ({md5Hex[..12].ToLowerInvariant()}...)");
+                }
             }
 
             // Priority 3: ClamAV .ndb byte-pattern match
@@ -143,8 +153,18 @@ public sealed class BuiltinClamFormatEngine : IAntivirusEngine
         finally
         {
             ArrayPool<byte>.Shared.Return(readBuffer);
-            ArrayPool<byte>.Shared.Return(windowBuffer);
+            if (windowBuffer is not null)
+            {
+                ArrayPool<byte>.Shared.Return(windowBuffer);
+            }
         }
+    }
+
+    private static string FinalizeHashHex(IncrementalHash hash, int byteLength)
+    {
+        Span<byte> buf = stackalloc byte[byteLength];
+        hash.TryGetHashAndReset(buf, out int written);
+        return Convert.ToHexString(buf[..written]);
     }
 
     private static bool TryMatchHash(

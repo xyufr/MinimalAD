@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -32,6 +34,8 @@ public sealed partial class PerformanceFlyoutWindow : Window
 
     // Reusable per-core UI bars (avoid recreating controls every second!)
     private readonly List<(TextBlock PctText, Border FillBar, Border Track)> _coreBars = new();
+    private readonly ObservableCollection<ProcessRowVm> _topProcessRows = new();
+    private static readonly Dictionary<string, SolidColorBrush> BrushCache = new(StringComparer.OrdinalIgnoreCase);
 
     // Reusable chart polylines/polygons (zero visual tree churn!)
     private readonly ChartVisual _cpuChart;
@@ -43,6 +47,7 @@ public sealed partial class PerformanceFlyoutWindow : Window
     {
         InitializeComponent();
         _monitorService = monitorService;
+        TopProcessesList.ItemsSource = _topProcessRows;
 
         _cpuChart = new ChartVisual(CpuChartCanvas);
         _ramChart = new ChartVisual(RamChartCanvas);
@@ -253,7 +258,7 @@ public sealed partial class PerformanceFlyoutWindow : Window
         _gpuChart.Render(history, p => p.GpuPercent >= 0 ? p.GpuPercent : 0f, 100f, ParseColor(MetricColorRules.GetGeneralColorHex(snap.GpuPercent ?? 0, cfg)));
         _defChart.Render(history, p => p.DefenderCpuPercent, 50f, ParseColor(MetricColorRules.GetDefenderColorHex(snap.DefenderCpuPercent, cfg)));
 
-        // 8. Top 10 Processes
+        // 8. Top 10 Processes (update existing row VMs in-place so WPF reuses visual containers)
         var list = _selectedProcTab switch
         {
             "Ram" => snap.TopMemoryProcesses,
@@ -261,15 +266,30 @@ public sealed partial class PerformanceFlyoutWindow : Window
             _ => snap.TopCpuProcesses
         };
 
-        TopProcessesList.ItemsSource = list.Select(p => new ProcessRowVm(
-            DisplayName: p.IsDevTool ? $"{p.Name} [DEV]" : p.Name,
-            CpuText: $"{p.CpuPercent:0.0}%",
-            RamText: $"{p.MemoryMb:0.0} MB",
-            DiskText: p.TotalDiskBytesPerSec > 0 ? MetricColorRules.FormatCompactSpeed(p.TotalDiskBytesPerSec) + "/s" : "0",
-            CpuBrush: BrushFromHex(p.Name.Equals("MsMpEng.exe", StringComparison.OrdinalIgnoreCase)
+        while (_topProcessRows.Count > list.Count)
+        {
+            _topProcessRows.RemoveAt(_topProcessRows.Count - 1);
+        }
+        for (int i = 0; i < list.Count; i++)
+        {
+            var p = list[i];
+            string displayName = p.IsDevTool ? $"{p.Name} [DEV]" : p.Name;
+            string cpuText = $"{p.CpuPercent:0.0}%";
+            string ramText = $"{p.MemoryMb:0.0} MB";
+            string diskText = p.TotalDiskBytesPerSec > 0 ? MetricColorRules.FormatCompactSpeed(p.TotalDiskBytesPerSec) + "/s" : "0";
+            Brush cpuBrush = BrushFromHex(p.Name.Equals("MsMpEng.exe", StringComparison.OrdinalIgnoreCase)
                 ? MetricColorRules.GetDefenderColorHex(p.CpuPercent, cfg)
-                : MetricColorRules.GetGeneralColorHex(p.CpuPercent, cfg))
-        )).ToList();
+                : MetricColorRules.GetGeneralColorHex(p.CpuPercent, cfg));
+
+            if (i < _topProcessRows.Count)
+            {
+                _topProcessRows[i].Update(displayName, cpuText, ramText, diskText, cpuBrush);
+            }
+            else
+            {
+                _topProcessRows.Add(new ProcessRowVm(displayName, cpuText, ramText, diskText, cpuBrush));
+            }
+        }
     }
 
     private void ApplyDefenderBadge(DefenderRunningMode mode, bool? rtp)
@@ -430,15 +450,84 @@ public sealed partial class PerformanceFlyoutWindow : Window
         }
     }
 
-    private static SolidColorBrush BrushFromHex(string hex) => new(ParseColor(hex));
+    private static SolidColorBrush BrushFromHex(string hex)
+    {
+        if (BrushCache.TryGetValue(hex, out var cached))
+        {
+            return cached;
+        }
+        if (BrushCache.Count > 64)
+        {
+            BrushCache.Clear();
+        }
+        var brush = new SolidColorBrush(ParseColor(hex));
+        brush.Freeze();
+        BrushCache[hex] = brush;
+        return brush;
+    }
 
-    private sealed record ProcessRowVm(string DisplayName, string CpuText, string RamText, string DiskText, Brush CpuBrush);
+    private sealed class ProcessRowVm : INotifyPropertyChanged
+    {
+        private static readonly PropertyChangedEventArgs DisplayNameArgs = new(nameof(DisplayName));
+        private static readonly PropertyChangedEventArgs CpuTextArgs = new(nameof(CpuText));
+        private static readonly PropertyChangedEventArgs RamTextArgs = new(nameof(RamText));
+        private static readonly PropertyChangedEventArgs DiskTextArgs = new(nameof(DiskText));
+        private static readonly PropertyChangedEventArgs CpuBrushArgs = new(nameof(CpuBrush));
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public string DisplayName { get; private set; }
+        public string CpuText { get; private set; }
+        public string RamText { get; private set; }
+        public string DiskText { get; private set; }
+        public Brush CpuBrush { get; private set; }
+
+        public ProcessRowVm(string displayName, string cpuText, string ramText, string diskText, Brush cpuBrush)
+        {
+            DisplayName = displayName;
+            CpuText = cpuText;
+            RamText = ramText;
+            DiskText = diskText;
+            CpuBrush = cpuBrush;
+        }
+
+        public void Update(string displayName, string cpuText, string ramText, string diskText, Brush cpuBrush)
+        {
+            if (!string.Equals(DisplayName, displayName, StringComparison.Ordinal))
+            {
+                DisplayName = displayName;
+                PropertyChanged?.Invoke(this, DisplayNameArgs);
+            }
+            if (!string.Equals(CpuText, cpuText, StringComparison.Ordinal))
+            {
+                CpuText = cpuText;
+                PropertyChanged?.Invoke(this, CpuTextArgs);
+            }
+            if (!string.Equals(RamText, ramText, StringComparison.Ordinal))
+            {
+                RamText = ramText;
+                PropertyChanged?.Invoke(this, RamTextArgs);
+            }
+            if (!string.Equals(DiskText, diskText, StringComparison.Ordinal))
+            {
+                DiskText = diskText;
+                PropertyChanged?.Invoke(this, DiskTextArgs);
+            }
+            if (!ReferenceEquals(CpuBrush, cpuBrush))
+            {
+                CpuBrush = cpuBrush;
+                PropertyChanged?.Invoke(this, CpuBrushArgs);
+            }
+        }
+    }
 
     private sealed class ChartVisual
     {
         private readonly Canvas _canvas;
         private readonly Polygon _area;
         private readonly Polyline _line;
+        private Color _lastColor;
+        private bool _hasColor;
 
         public ChartVisual(Canvas canvas)
         {
@@ -455,8 +544,8 @@ public sealed partial class PerformanceFlyoutWindow : Window
             double h = _canvas.ActualHeight > 10 ? _canvas.ActualHeight : _canvas.Height;
             if (points.Length < 2)
             {
-                _line.Points.Clear();
-                _area.Points.Clear();
+                _line.Points = new PointCollection();
+                _area.Points = new PointCollection();
                 return;
             }
 
@@ -480,9 +569,20 @@ public sealed partial class PerformanceFlyoutWindow : Window
             }
 
             areaPts.Add(new Point(w, h));
+            linePts.Freeze();
+            areaPts.Freeze();
 
-            _line.Stroke = new SolidColorBrush(color);
-            _area.Fill = new SolidColorBrush(Color.FromArgb(46, color.R, color.G, color.B));
+            if (!_hasColor || _lastColor != color)
+            {
+                var strokeBrush = new SolidColorBrush(color);
+                strokeBrush.Freeze();
+                var fillBrush = new SolidColorBrush(Color.FromArgb(46, color.R, color.G, color.B));
+                fillBrush.Freeze();
+                _line.Stroke = strokeBrush;
+                _area.Fill = fillBrush;
+                _lastColor = color;
+                _hasColor = true;
+            }
             _line.Points = linePts;
             _area.Points = areaPts;
         }

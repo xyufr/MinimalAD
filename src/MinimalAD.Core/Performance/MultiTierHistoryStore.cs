@@ -35,14 +35,29 @@ public sealed class MultiTierHistoryStore
     private long _t3StartTicks;
     private BucketAccumulator _t3Acc;
 
-    // Live 24h Defender running stats
+    // Live 24h Defender running stats + cached tier-3 aggregate (only recomputed once per minute)
+    private double _cachedTier3DefSum;
+    private int _cachedTier3DefCount;
+    private double _cachedTier3DefPeak;
     private double _def24hAvg;
     private double _def24hPeak;
 
     public int RetentionHours
     {
         get { lock (_sync) return _retentionHours; }
-        set { lock (_sync) _retentionHours = Math.Clamp(value, 1, 24); }
+        set
+        {
+            lock (_sync)
+            {
+                int clamped = Math.Clamp(value, 1, 24);
+                if (_retentionHours != clamped)
+                {
+                    _retentionHours = clamped;
+                    RecomputeTier3DefenderCacheLocked();
+                    UpdateDefender24hStatsLocked();
+                }
+            }
+        }
     }
 
     public (double AvgCpu24h, double PeakCpu24h) GetDefender24hStats()
@@ -83,9 +98,10 @@ public sealed class MultiTierHistoryStore
                 float avgDef = agg.DefenderCpuPercent;
                 _tier3DefAvgs.Push(in avgDef);
                 _t3StartTicks = point.TimestampUtcTicks;
+                RecomputeTier3DefenderCacheLocked();
             }
 
-            RecomputeDefender24hStatsLocked();
+            UpdateDefender24hStatsLocked();
         }
     }
 
@@ -196,12 +212,15 @@ public sealed class MultiTierHistoryStore
             _t3StartTicks = 0;
             _t2Acc = default;
             _t3Acc = default;
+            _cachedTier3DefSum = 0;
+            _cachedTier3DefCount = 0;
+            _cachedTier3DefPeak = 0;
             _def24hAvg = 0;
             _def24hPeak = 0;
         }
     }
 
-    private void RecomputeDefender24hStatsLocked()
+    private void RecomputeTier3DefenderCacheLocked()
     {
         int maxBuckets = Math.Min(1440, _retentionHours * 60);
         double sum = 0;
@@ -224,20 +243,23 @@ public sealed class MultiTierHistoryStore
             }
         }
 
+        _cachedTier3DefSum = sum;
+        _cachedTier3DefCount = count;
+        _cachedTier3DefPeak = peak;
+    }
+
+    private void UpdateDefender24hStatsLocked()
+    {
+        double sum = _cachedTier3DefSum;
+        int count = _cachedTier3DefCount;
+        double peak = _cachedTier3DefPeak;
+
         // Include current in-progress minute accumulator so stats are immediately accurate in the first minute
         if (_t3Acc.Count > 0)
         {
             double curAvg = _t3Acc.DefenderSum / _t3Acc.Count;
-            if (count == 0)
-            {
-                sum = curAvg;
-                count = 1;
-            }
-            else
-            {
-                sum += curAvg;
-                count++;
-            }
+            sum += curAvg;
+            count++;
             if (_t3Acc.MaxDefenderCpu > peak)
             {
                 peak = _t3Acc.MaxDefenderCpu;

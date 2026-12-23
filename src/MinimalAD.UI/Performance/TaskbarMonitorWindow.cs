@@ -36,6 +36,7 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
     private Point _dragStartWindow;
 
     private PerformanceMonitorConfig _config;
+    private IReadOnlyList<PerfMetricKind> _orderedMetrics;
     private PerformanceSnapshot? _latestSnapshot;
 
     // Reusable offscreen DIB section & cached GDI+ objects (zero per-tick GDI/font/DC allocations!)
@@ -49,11 +50,19 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
     private int _surfaceH;
     private Font? _cachedLabelFont;
     private Font? _cachedValueFont;
-    private string _cachedFontKey = string.Empty;
+    private string _cachedFontFamily = string.Empty;
+    private float _cachedLabelFontPx;
+    private float _cachedValueFontPx;
     private readonly Dictionary<int, SolidBrush> _brushCache = new(16);
+    private readonly Dictionary<long, Pen> _penCache = new(16);
+    private readonly Dictionary<(string Hex, bool IsLight), Color> _colorCache = new(16);
     private readonly PerfHistoryPoint[] _sparkScratch = new PerfHistoryPoint[32];
+    private readonly PointF[] _graphPtsScratch = new PointF[32];
+    private readonly ResolvedMetric[] _resolvedScratch = new ResolvedMetric[8];
+    private readonly System.Text.StringBuilder _sigBuilder = new(96);
     private string _lastRenderSignature = string.Empty;
     private bool _forceRedraw = true;
+    private IntPtr _cachedTrayNotifyHwnd;
 
     // Last applied window geometry (skip redundant SetWindowPos calls)
     private int _lastAppliedX = int.MinValue;
@@ -96,6 +105,7 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
         _isPrimary = isPrimary;
         _targetTaskbarHwnd = isPrimary ? FindWindowW("Shell_TrayWnd", null) : secondaryTaskbarHwnd;
         _config = monitorService.GetConfigSnapshot();
+        _orderedMetrics = _config.GetOrderedEnabledMetrics();
         _taskbarCreatedMsg = RegisterWindowMessageW("TaskbarCreated");
 
         FormBorderStyle = WinForms.FormBorderStyle.None;
@@ -200,6 +210,7 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
             if (_isPrimary)
             {
                 _targetTaskbarHwnd = FindWindowW("Shell_TrayWnd", null);
+                _cachedTrayNotifyHwnd = IntPtr.Zero;
                 _isEmbedded = false;
                 _embedRejectedFallback = false;
                 _lastAppliedParent = IntPtr.Zero;
@@ -252,6 +263,7 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
     {
         _config = config.Clone();
         _config.Normalize();
+        _orderedMetrics = _config.GetOrderedEnabledMetrics();
         _embedRejectedFallback = false;
         ApplyLocalizedMenuText();
         _forceRedraw = true;
@@ -485,8 +497,11 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
 
         if (_isPrimary && _targetTaskbarHwnd != IntPtr.Zero)
         {
-            IntPtr notifyWnd = FindWindowExW(_targetTaskbarHwnd, IntPtr.Zero, "TrayNotifyWnd", null);
-            if (notifyWnd != IntPtr.Zero && GetWindowRect(notifyWnd, out var notifyRect) && notifyRect.Width > 0)
+            if (_cachedTrayNotifyHwnd == IntPtr.Zero || !IsWindow(_cachedTrayNotifyHwnd))
+            {
+                _cachedTrayNotifyHwnd = FindWindowExW(_targetTaskbarHwnd, IntPtr.Zero, "TrayNotifyWnd", null);
+            }
+            if (_cachedTrayNotifyHwnd != IntPtr.Zero && GetWindowRect(_cachedTrayNotifyHwnd, out var notifyRect) && notifyRect.Width > 0)
             {
                 rightAnchor = notifyRect.Left - gap;
             }
@@ -632,7 +647,7 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
 
     private int CalculateDesiredWidth(float scale)
     {
-        var metrics = _config.GetOrderedEnabledMetrics();
+        var metrics = _orderedMetrics;
         if (metrics.Count == 0)
         {
             return (int)(68 * scale);
@@ -758,11 +773,12 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
     {
         if (!IsHandleCreated || IsDisposed || Width <= 0 || Height <= 0) return;
 
-        var metrics = _config.GetOrderedEnabledMetrics();
+        var metrics = _orderedMetrics;
         var snap = _latestSnapshot;
+        int metricCount = Math.Min(metrics.Count, _resolvedScratch.Length);
 
-        // Build lightweight change signature to skip redundant repaints when values didn't change (in Compact/Standard)
-        string sig = BuildRenderSignature(metrics, snap);
+        // Resolve metric strings once per frame and build lightweight change signature
+        string sig = ResolveAndBuildSignature(metrics, metricCount, snap);
         if (!_forceRedraw && _config.DisplayMode != TaskbarDisplayMode.Graph && sig == _lastRenderSignature)
         {
             return;
@@ -785,9 +801,9 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
 
         DrawBackgroundPill(g, w, h, scale, isLight);
 
-        if (metrics.Count > 0)
+        if (metricCount > 0)
         {
-            DrawMetrics(g, metrics, snap, w, h, scale, isLight);
+            DrawMetrics(g, metrics, metricCount, w, h, scale, isLight);
         }
 
         PushDibToLayeredWindow(w, h);
@@ -879,14 +895,42 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
         return brush;
     }
 
-    private string BuildRenderSignature(IReadOnlyList<PerfMetricKind> metrics, PerformanceSnapshot? snap)
+    private Pen GetPen(Color color, float width)
     {
-        if (snap is null) return "empty";
-        var sb = new System.Text.StringBuilder(64);
-        sb.Append(_isHovered ? 'H' : 'N').Append((int)_config.DisplayMode).Append('|');
-        for (int i = 0; i < metrics.Count; i++)
+        int widthKey = (int)Math.Round(width * 10f);
+        long key = ((long)color.ToArgb() << 16) | (uint)(widthKey & 0xFFFF);
+        if (!_penCache.TryGetValue(key, out var pen))
         {
-            var (_, val, pct, _) = ResolveMetricDisplay(metrics[i], snap);
+            if (_penCache.Count > 32)
+            {
+                foreach (var p in _penCache.Values) p.Dispose();
+                _penCache.Clear();
+            }
+            pen = new Pen(color, width) { LineJoin = LineJoin.Round };
+            _penCache[key] = pen;
+        }
+        return pen;
+    }
+
+    private string ResolveAndBuildSignature(IReadOnlyList<PerfMetricKind> metrics, int count, PerformanceSnapshot? snap)
+    {
+        if (snap is null)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var (lbl, val, pct, hex) = ResolveMetricDisplay(metrics[i], null);
+                _resolvedScratch[i] = new ResolvedMetric(lbl, val, pct, hex);
+            }
+            return "empty";
+        }
+
+        var sb = _sigBuilder;
+        sb.Clear();
+        sb.Append(_isHovered ? 'H' : 'N').Append((int)_config.DisplayMode).Append('|');
+        for (int i = 0; i < count; i++)
+        {
+            var (lbl, val, pct, hex) = ResolveMetricDisplay(metrics[i], snap);
+            _resolvedScratch[i] = new ResolvedMetric(lbl, val, pct, hex);
             sb.Append((int)metrics[i]).Append(':').Append(val).Append(':').Append((int)pct).Append(';');
         }
         return sb.ToString();
@@ -940,7 +984,7 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
     private void DrawMetrics(
         Graphics g,
         IReadOnlyList<PerfMetricKind> metrics,
-        PerformanceSnapshot? snap,
+        int count,
         int w,
         int h,
         float scale,
@@ -948,8 +992,8 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
     {
         float padX = 10f * scale;
         float spacing = _config.ItemSpacing * scale;
-        float availW = Math.Max(10f, w - padX * 2 - spacing * Math.Max(0, metrics.Count - 1));
-        float slotW = availW / metrics.Count;
+        float availW = Math.Max(10f, w - padX * 2 - spacing * Math.Max(0, count - 1));
+        float slotW = availW / count;
 
         Color labelColor = isLight ? Color.FromArgb(205, 51, 65, 85) : Color.FromArgb(205, 203, 213, 225);
         Color trackColor = isLight ? Color.FromArgb(42, 15, 23, 42) : Color.FromArgb(52, 255, 255, 255);
@@ -970,26 +1014,26 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
             sparkCount = _monitorService.History.CopyRecentSparkline(_sparkScratch);
         }
 
-        for (int i = 0; i < metrics.Count; i++)
+        for (int i = 0; i < count; i++)
         {
             var kind = metrics[i];
             float x = padX + i * (slotW + spacing);
-            var (label, valueText, barPct, colorHex) = ResolveMetricDisplay(kind, snap);
-            Color accent = ParseHexColor(colorHex, isLight);
+            ref readonly var resolved = ref _resolvedScratch[i];
+            Color accent = ParseHexColorCached(resolved.ColorHex, isLight);
             var accentBrush = GetBrush(accent);
 
             switch (_config.DisplayMode)
             {
                 case TaskbarDisplayMode.Compact:
-                    DrawCompactItem(g, label, valueText, x, slotW, h, labelFont, valueFont, labelBrush, accentBrush);
+                    DrawCompactItem(g, resolved.Label, resolved.ValueText, x, slotW, h, labelFont, valueFont, labelBrush, accentBrush);
                     break;
 
                 case TaskbarDisplayMode.Standard:
-                    DrawStandardItem(g, label, valueText, barPct, x, slotW, h, scale, labelFont, valueFont, labelBrush, accentBrush, trackBrush);
+                    DrawStandardItem(g, resolved.Label, resolved.ValueText, resolved.BarPercent, x, slotW, h, scale, labelFont, valueFont, labelBrush, accentBrush, trackBrush);
                     break;
 
                 case TaskbarDisplayMode.Graph:
-                    DrawGraphItem(g, kind, label, valueText, x, slotW, h, scale, labelFont, valueFont, labelBrush, accentBrush, accent, sparkCount);
+                    DrawGraphItem(g, kind, resolved.Label, resolved.ValueText, x, slotW, h, scale, labelFont, valueFont, labelBrush, accentBrush, accent, sparkCount);
                     break;
             }
         }
@@ -1090,7 +1134,8 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
             return;
         }
 
-        var pts = new PointF[sparkCount];
+        int ptCount = Math.Min(sparkCount, _graphPtsScratch.Length);
+        var pts = ptCount == _graphPtsScratch.Length ? _graphPtsScratch : new PointF[ptCount];
         float maxScale = kind switch
         {
             PerfMetricKind.Ssd => 200f,   // 200 MB/s scale
@@ -1099,11 +1144,11 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
             _ => 100f
         };
 
-        for (int i = 0; i < sparkCount; i++)
+        for (int i = 0; i < ptCount; i++)
         {
             float v = ExtractSparkValue(_sparkScratch[i], kind);
             float norm = Math.Clamp(v / maxScale, 0f, 1f);
-            float px = gx + 1.5f + ((gw - 3f) * i / (sparkCount - 1));
+            float px = gx + 1.5f + ((gw - 3f) * i / (ptCount - 1));
             float py = gy + gh - 1.5f - (norm * (gh - 3f));
             pts[i] = new PointF(px, py);
         }
@@ -1112,13 +1157,12 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
         using var areaPath = new GraphicsPath();
         areaPath.AddLine(pts[0].X, gy + gh - 1f, pts[0].X, pts[0].Y);
         areaPath.AddLines(pts);
-        areaPath.AddLine(pts[^1].X, pts[^1].Y, pts[^1].X, gy + gh - 1f);
+        areaPath.AddLine(pts[ptCount - 1].X, pts[ptCount - 1].Y, pts[ptCount - 1].X, gy + gh - 1f);
         areaPath.CloseFigure();
 
         g.FillPath(GetBrush(Color.FromArgb(58, accent.R, accent.G, accent.B)), areaPath);
 
-        using var linePen = new Pen(accent, Math.Max(1.2f, 1.3f * scale)) { LineJoin = LineJoin.Round };
-        g.DrawLines(linePen, pts);
+        g.DrawLines(GetPen(accent, Math.Max(1.2f, 1.3f * scale)), pts);
         g.SmoothingMode = SmoothingMode.None;
     }
 
@@ -1196,8 +1240,11 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
 
     private void EnsureCachedFonts(string family, float labelPx, float valuePx)
     {
-        string key = $"{family}|{labelPx:0.0}|{valuePx:0.0}";
-        if (_cachedFontKey == key && _cachedLabelFont is not null && _cachedValueFont is not null)
+        if (_cachedLabelFont is not null &&
+            _cachedValueFont is not null &&
+            string.Equals(_cachedFontFamily, family, StringComparison.Ordinal) &&
+            Math.Abs(_cachedLabelFontPx - labelPx) < 0.05f &&
+            Math.Abs(_cachedValueFontPx - valuePx) < 0.05f)
         {
             return;
         }
@@ -1205,7 +1252,9 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
         _cachedValueFont?.Dispose();
         _cachedLabelFont = CreateSafeFont(family, labelPx, FontStyle.Regular);
         _cachedValueFont = CreateSafeFont(family, valuePx, FontStyle.Regular);
-        _cachedFontKey = key;
+        _cachedFontFamily = family;
+        _cachedLabelFontPx = labelPx;
+        _cachedValueFontPx = valuePx;
     }
 
     private void PushDibToLayeredWindow(int w, int h)
@@ -1274,6 +1323,22 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
         }
     }
 
+    private Color ParseHexColorCached(string hex, bool isLightTaskbar)
+    {
+        var key = (hex, isLightTaskbar);
+        if (_colorCache.TryGetValue(key, out var cached))
+        {
+            return cached;
+        }
+        if (_colorCache.Count > 64)
+        {
+            _colorCache.Clear();
+        }
+        var parsed = ParseHexColor(hex, isLightTaskbar);
+        _colorCache[key] = parsed;
+        return parsed;
+    }
+
     private static Color ParseHexColor(string hex, bool isLightTaskbar)
     {
         try
@@ -1292,6 +1357,14 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
         }
     }
 
+    private readonly struct ResolvedMetric(string label, string valueText, double barPercent, string colorHex)
+    {
+        public readonly string Label = label;
+        public readonly string ValueText = valueText;
+        public readonly double BarPercent = barPercent;
+        public readonly string ColorHex = colorHex;
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
@@ -1303,6 +1376,8 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
             ReleaseDibSurface();
             foreach (var b in _brushCache.Values) b.Dispose();
             _brushCache.Clear();
+            foreach (var p in _penCache.Values) p.Dispose();
+            _penCache.Clear();
             _cachedLabelFont?.Dispose();
             _cachedValueFont?.Dispose();
             _contextMenu.Dispose();

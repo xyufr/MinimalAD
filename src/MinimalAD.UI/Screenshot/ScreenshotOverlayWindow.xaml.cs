@@ -69,6 +69,15 @@ internal partial class ScreenshotOverlayWindow : Window
     private readonly Ellipse[] _handles;
     private readonly List<Point> _points = new();
 
+    // Cached visuals/geometries to keep 60-1000Hz MouseMove paths allocation-free
+    private readonly System.Windows.Media.Brush _accentBrush;
+    private readonly SolidColorBrush _brushCursorFill = new();
+    private readonly SolidColorBrush _pickerSwatchBrush = new();
+    private readonly RectangleGeometry _fullBoundsGeometry;
+    private readonly RectangleGeometry _selectionCutoutGeometry = new();
+    private readonly GeometryGroup _dimGeometry;
+    private readonly RectangleGeometry _clipGeometry = new();
+
     private PixelRect _selection;
     private PixelRect _dragStartSelection;
     private SelectionEdge _dragEdges;
@@ -78,6 +87,14 @@ internal partial class ScreenshotOverlayWindow : Window
     private bool _drawingPolyline;
     private TextBox? _textBox;
     private double _scale = 1;
+    private double _appliedHandleScale = -1;
+    private int _lastSizeLabelW = -1;
+    private int _lastSizeLabelH = -1;
+    private double _lastSizeLabelScale = -1;
+    private System.Windows.Size _cachedSizeLabelSize;
+    private double _lastMagnifierScale = -1;
+    private bool _lastMagnifierCopied;
+    private System.Windows.Size _cachedMagnifierSize;
     private (int X, int Y)? _copiedPixel;
 
     public ScreenshotOverlayWindow(ScreenCapture capture)
@@ -86,6 +103,17 @@ internal partial class ScreenshotOverlayWindow : Window
         _capture = capture;
         _imageBounds = new PixelRect(0, 0, capture.Bounds.Width, capture.Bounds.Height);
         _factory = new AnnotationFactory(capture.Image, capture.Monitors.Select(m => m.Scale).DefaultIfEmpty(1).Max());
+        _accentBrush = (System.Windows.Media.Brush)FindResource("ShotAccent");
+
+        _fullBoundsGeometry = new RectangleGeometry(new Rect(0, 0, _imageBounds.Width, _imageBounds.Height));
+        _fullBoundsGeometry.Freeze();
+        _dimGeometry = new GeometryGroup
+        {
+            FillRule = FillRule.EvenOdd,
+            Children = { _fullBoundsGeometry, _selectionCutoutGeometry }
+        };
+        Annotations.Clip = _clipGeometry;
+        PickerSwatch.Background = _pickerSwatchBrush;
 
         _fixedColorCount = _palette.Count;
         _magnifierBrush = new ImageBrush(capture.Image) { ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.Fill };
@@ -113,7 +141,7 @@ internal partial class ScreenshotOverlayWindow : Window
 
         _handles = SelectionGeometry.Handles.Select(_ => new Ellipse
         {
-            Fill = (System.Windows.Media.Brush)FindResource("ShotAccent"),
+            Fill = _accentBrush,
             Stroke = System.Windows.Media.Brushes.White,
             Visibility = Visibility.Collapsed
         }).ToArray();
@@ -395,8 +423,20 @@ internal partial class ScreenshotOverlayWindow : Window
             bool outline = _tool is ScreenshotTool.Mosaic or ScreenshotTool.Eraser;
             double size = Math.Max(StrokeWidth, 6 * _scale);
             BrushCursor.Width = BrushCursor.Height = size;
-            BrushCursor.Fill = outline ? null : new SolidColorBrush(_styles[_tool].Color) { Opacity = _tool == ScreenshotTool.Marker ? 0.5 : 1 };
-            BrushCursor.Stroke = outline ? (System.Windows.Media.Brush)FindResource("ShotAccent") : null;
+            if (outline)
+            {
+                BrushCursor.Fill = null;
+                BrushCursor.Stroke = _accentBrush;
+            }
+            else
+            {
+                var targetColor = _styles[_tool].Color;
+                double targetOpacity = _tool == ScreenshotTool.Marker ? 0.5 : 1.0;
+                if (_brushCursorFill.Color != targetColor) _brushCursorFill.Color = targetColor;
+                if (_brushCursorFill.Opacity != targetOpacity) _brushCursorFill.Opacity = targetOpacity;
+                BrushCursor.Fill = _brushCursorFill;
+                BrushCursor.Stroke = null;
+            }
             BrushCursor.StrokeThickness = 1.5 * _scale;
             Canvas.SetLeft(BrushCursor, p.X - size / 2);
             Canvas.SetTop(BrushCursor, p.Y - size / 2);
@@ -452,15 +492,22 @@ internal partial class ScreenshotOverlayWindow : Window
 
         const int half = MagnifierPixels / 2;
         _magnifierBrush.Viewbox = new Rect(pixel.X - half, pixel.Y - half, MagnifierPixels, MagnifierPixels);
-        PickerSwatch.Background = new SolidColorBrush(color);
+        if (_pickerSwatchBrush.Color != color) _pickerSwatchBrush.Color = color;
         PickerHex.Text = ToHex(color);
-        PickerDetail.Text = _copiedPixel is null
-            ? $"RGB {color.R}, {color.G}, {color.B}"
-            : LocalizationManager.Get("ShotColorCopied");
+        bool isCopied = _copiedPixel is not null;
+        PickerDetail.Text = isCopied
+            ? LocalizationManager.Get("ShotColorCopied")
+            : $"RGB {color.R}, {color.G}, {color.B}";
 
         Magnifier.Visibility = Visibility.Visible;
         var monitor = _capture.MonitorAt(pixel.X, pixel.Y);
-        var size = MeasureScaled(Magnifier, monitor.Scale);
+        if (Math.Abs(_lastMagnifierScale - monitor.Scale) > 0.001 || _lastMagnifierCopied != isCopied || _cachedMagnifierSize.Width <= 0)
+        {
+            _cachedMagnifierSize = MeasureScaled(Magnifier, monitor.Scale);
+            _lastMagnifierScale = monitor.Scale;
+            _lastMagnifierCopied = isCopied;
+        }
+        var size = _cachedMagnifierSize;
         double gap = 18 * monitor.Scale;
         double x = p.X + gap + size.Width <= monitor.Bounds.Right ? p.X + gap : p.X - gap - size.Width;
         double y = p.Y + gap + size.Height <= monitor.Bounds.Bottom ? p.Y + gap : p.Y - gap - size.Height;
@@ -623,10 +670,11 @@ internal partial class ScreenshotOverlayWindow : Window
             _history.Add(drawing);
         }
         UpdateHistoryButtons();
-        RefreshAnnotations();
+        Annotations.UpdateCommitted(_history.Items);
+        Annotations.UpdatePreview(null);
     }
 
-    private void RefreshAnnotations(Drawing? preview = null) => Annotations.Update(_history.Items, preview);
+    private void RefreshAnnotations(Drawing? preview = null) => Annotations.UpdatePreview(preview);
 
     private void UpdateHistoryButtons()
     {
@@ -644,13 +692,21 @@ internal partial class ScreenshotOverlayWindow : Window
 
     private void UpdateSelectionVisuals()
     {
-        var full = new RectangleGeometry(new Rect(0, 0, _imageBounds.Width, _imageBounds.Height));
         bool visible = !_selection.IsEmpty;
         var rect = visible ? new Rect(_selection.X, _selection.Y, _selection.Width, _selection.Height) : Rect.Empty;
-        Dim.Data = visible
-            ? new GeometryGroup { FillRule = FillRule.EvenOdd, Children = { full, new RectangleGeometry(rect) } }
-            : full;
-        Annotations.Clip = new RectangleGeometry(rect);
+        if (visible)
+        {
+            _selectionCutoutGeometry.Rect = rect;
+            if (!ReferenceEquals(Dim.Data, _dimGeometry))
+            {
+                Dim.Data = _dimGeometry;
+            }
+        }
+        else if (!ReferenceEquals(Dim.Data, _fullBoundsGeometry))
+        {
+            Dim.Data = _fullBoundsGeometry;
+        }
+        _clipGeometry.Rect = rect;
 
         var visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         Outline.Visibility = visibility;
@@ -669,28 +725,43 @@ internal partial class ScreenshotOverlayWindow : Window
 
         var monitor = _capture.MonitorAt(_selection.Right - 1, _selection.Bottom - 1);
         _scale = monitor.Scale;
+        bool scaleChanged = Math.Abs(_appliedHandleScale - _scale) > 0.001;
 
         // The outline sits just outside the selection so it never covers the picture.
         double stroke = 2 * _scale;
-        Outline.StrokeThickness = stroke;
+        if (scaleChanged)
+        {
+            Outline.StrokeThickness = stroke;
+        }
         Outline.Width = rect.Width + stroke * 2;
         Outline.Height = rect.Height + stroke * 2;
         Canvas.SetLeft(Outline, rect.X - stroke);
         Canvas.SetTop(Outline, rect.Y - stroke);
 
+        double handleSize = HandleSize * _scale;
+        double halfHandle = handleSize / 2;
         for (int i = 0; i < _handles.Length; i++)
         {
             var (x, y) = SelectionGeometry.GetHandlePosition(_selection, SelectionGeometry.Handles[i]);
-            double size = HandleSize * _scale;
-            _handles[i].Width = _handles[i].Height = size;
-            _handles[i].StrokeThickness = 1.5 * _scale;
-            Canvas.SetLeft(_handles[i], x - size / 2);
-            Canvas.SetTop(_handles[i], y - size / 2);
+            if (scaleChanged)
+            {
+                _handles[i].Width = _handles[i].Height = handleSize;
+                _handles[i].StrokeThickness = 1.5 * _scale;
+            }
+            Canvas.SetLeft(_handles[i], x - halfHandle);
+            Canvas.SetTop(_handles[i], y - halfHandle);
         }
+        _appliedHandleScale = _scale;
 
-        SizeText.Text = $"{_selection.Width} × {_selection.Height}";
-        var labelSize = MeasureScaled(SizeLabel);
-        double labelY = rect.Y - labelSize.Height - 8 * _scale;
+        if (_lastSizeLabelW != _selection.Width || _lastSizeLabelH != _selection.Height || Math.Abs(_lastSizeLabelScale - _scale) > 0.001)
+        {
+            SizeText.Text = $"{_selection.Width} × {_selection.Height}";
+            _cachedSizeLabelSize = MeasureScaled(SizeLabel);
+            _lastSizeLabelW = _selection.Width;
+            _lastSizeLabelH = _selection.Height;
+            _lastSizeLabelScale = _scale;
+        }
+        double labelY = rect.Y - _cachedSizeLabelSize.Height - 8 * _scale;
         Canvas.SetLeft(SizeLabel, rect.X);
         Canvas.SetTop(SizeLabel, labelY >= monitor.Bounds.Y ? labelY : rect.Y + 8 * _scale);
 
@@ -733,7 +804,18 @@ internal partial class ScreenshotOverlayWindow : Window
     /// <summary>Scales an element for a monitor and returns its size in pixels.</summary>
     private static System.Windows.Size MeasureScaled(FrameworkElement element, double scale)
     {
-        element.LayoutTransform = new ScaleTransform(scale, scale);
+        if (element.LayoutTransform is ScaleTransform existing)
+        {
+            if (Math.Abs(existing.ScaleX - scale) > 0.001 || Math.Abs(existing.ScaleY - scale) > 0.001)
+            {
+                existing.ScaleX = scale;
+                existing.ScaleY = scale;
+            }
+        }
+        else
+        {
+            element.LayoutTransform = new ScaleTransform(scale, scale);
+        }
         element.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
         return element.DesiredSize;
     }
@@ -884,6 +966,15 @@ internal partial class ScreenshotOverlayWindow : Window
 
     private BitmapSource RenderResult()
     {
+        // Fast path: when there are no annotations, crop the frozen capture directly without WPF rasterization.
+        if (_history.Items.Count == 0)
+        {
+            var cropped = new CroppedBitmap(_capture.Image, new Int32Rect(_selection.X, _selection.Y, _selection.Width, _selection.Height));
+            var fastResult = new FormatConvertedBitmap(cropped, PixelFormats.Bgr24, null, 0);
+            fastResult.Freeze();
+            return fastResult;
+        }
+
         var visual = new DrawingVisual();
         using (var dc = visual.RenderOpen())
         {
