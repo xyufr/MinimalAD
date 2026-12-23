@@ -284,4 +284,7 @@
     <sys:String x:Key="ShotHotkeyInUseFmt">截图快捷键 {0} 已被其他程序占用，请在“截图设置”中换一个。</sys:String>
     <sys:String x:Key="ShotSettingsSave">保存</sys:String>
     <sys:String x:Key="ShotSettingsCancel">取消</sys:String>
+    <sys:String x:Key="ShotPicker">取色器（单击复制色值）</sys:String>
+    <sys:String x:Key="ShotColorCopied">已复制</sys:String>
+    <sys:String x:Key="ShotCopyColorFailedFmt">无法复制色值：{0}</sys:String>
 </ResourceDictionary>
