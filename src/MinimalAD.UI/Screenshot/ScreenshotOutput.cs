@@ -6,7 +6,7 @@ using MinimalAD.UI.Localization;
 
 namespace MinimalAD.UI.Screenshot;
 
-/// <summary>Copy and save, shared by the overlay and pinned pictures. Both return false if nothing was written.</summary>
+/// <summary>Copy and save, shared by the overlay and pinned pictures. All return false if nothing was written.</summary>
 internal static class ScreenshotOutput
 {
     public static bool Copy(Window owner, BitmapSource image)
@@ -28,6 +28,20 @@ internal static class ScreenshotOutput
         {
             // Another application can hold the clipboard open.
             ShowError(owner, LocalizationManager.Format("ShotCopyFailedFmt", ex.Message));
+            return false;
+        }
+    }
+
+    public static bool CopyText(Window owner, string text)
+    {
+        try
+        {
+            System.Windows.Clipboard.SetDataObject(text, copy: true);
+            return true;
+        }
+        catch (ExternalException ex)
+        {
+            ShowError(owner, LocalizationManager.Format("ShotCopyColorFailedFmt", ex.Message));
             return false;
         }
     }

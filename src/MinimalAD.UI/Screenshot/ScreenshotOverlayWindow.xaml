@@ -27,6 +27,8 @@
         <Geometry x:Key="IconText">M5,7.5 V5 H19 V7.5 M12,5 V19 M9,19 H15</Geometry>
         <Geometry x:Key="IconEraser">M9,20 L3.5,14.5 L14,4 L20.5,10.5 L11,20 Z</Geometry>
         <Geometry x:Key="IconEraserFill">M8.5,9.5 L15,16 L11,20 H9 L3.5,14.5 Z</Geometry>
+        <Geometry x:Key="IconPicker">M12.5,8.5 L5,16 L4,20 L8,19 L15.5,11.5 M11,7 L17,13</Geometry>
+        <Geometry x:Key="IconPickerFill">M12.8,8.2 L16.6,4.4 C17.6,3.4 19.2,3.4 20,4.4 C20.8,5.2 20.7,6.6 19.7,7.5 L15.9,11.3 Z</Geometry>
         <Geometry x:Key="IconUndoFill">M10,5 V9 C17,9.5 20,13 21,19 C18,15.5 15,14 10,14 V18 L3,11.5 Z</Geometry>
         <Geometry x:Key="IconRedoFill">M14,5 V9 C7,9.5 4,13 3,19 C6,15.5 9,14 14,14 V18 L21,11.5 Z</Geometry>
         <Geometry x:Key="IconClose">M5,5 L19,19 M19,5 L5,19</Geometry>
@@ -146,15 +148,16 @@
                     <ToggleButton x:Name="MosaicButton" Tag="{StaticResource IconMosaic}" Content="{StaticResource IconMosaicFill}" ToolTip="{DynamicResource ShotMosaic}"/>
                     <ToggleButton x:Name="TextButton" Tag="{StaticResource IconText}" ToolTip="{DynamicResource ShotText}"/>
                     <ToggleButton x:Name="EraserButton" Tag="{StaticResource IconEraser}" Content="{StaticResource IconEraserFill}" ToolTip="{DynamicResource ShotEraser}"/>
+                    <ToggleButton x:Name="PickerButton" Tag="{StaticResource IconPicker}" Content="{StaticResource IconPickerFill}" ToolTip="{DynamicResource ShotPicker}"/>
                 </StackPanel>
                 <Border Style="{StaticResource BarSeparator}"/>
                 <Button x:Name="UndoButton" Content="{StaticResource IconUndoFill}" ToolTip="{DynamicResource ShotUndo}" Click="OnUndoClick"/>
                 <Button x:Name="RedoButton" Content="{StaticResource IconRedoFill}" ToolTip="{DynamicResource ShotRedo}" Click="OnRedoClick"/>
                 <Border Style="{StaticResource BarSeparator}"/>
-                <Button x:Name="CloseButton" Tag="{StaticResource IconClose}" ToolTip="{DynamicResource ShotCloseHint}" Click="OnCloseClick"/>
-                <Button x:Name="PinButton" Tag="{StaticResource IconPin}" Content="{StaticResource IconPinFill}" ToolTip="{DynamicResource ShotPin}" Click="OnPinClick"/>
-                <Button x:Name="SaveButton" Tag="{StaticResource IconSave}" ToolTip="{DynamicResource ShotSaveHint}" Click="OnSaveClick"/>
                 <Button x:Name="CopyButton" Tag="{StaticResource IconCopy}" ToolTip="{DynamicResource ShotCopyHint}" Click="OnCopyClick"/>
+                <Button x:Name="SaveButton" Tag="{StaticResource IconSave}" ToolTip="{DynamicResource ShotSaveHint}" Click="OnSaveClick"/>
+                <Button x:Name="PinButton" Tag="{StaticResource IconPin}" Content="{StaticResource IconPinFill}" ToolTip="{DynamicResource ShotPin}" Click="OnPinClick"/>
+                <Button x:Name="CloseButton" Tag="{StaticResource IconClose}" ToolTip="{DynamicResource ShotCloseHint}" Click="OnCloseClick"/>
             </StackPanel>
         </Border>
 
@@ -171,6 +174,24 @@
                 </StackPanel>
                 <StackPanel x:Name="SizeButtons" Orientation="Horizontal" Margin="2,0" ToggleButton.Click="OnSizeClick"/>
                 <StackPanel x:Name="ColorButtons" Orientation="Horizontal" Margin="2,0" ToggleButton.Click="OnColorClick"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Last, so the toolbar never covers it. -->
+        <Border x:Name="Magnifier" Background="#E61F1F1F" BorderBrush="{StaticResource ShotAccent}" BorderThickness="1"
+                CornerRadius="4" Padding="5" IsHitTestVisible="False" Visibility="Collapsed">
+            <StackPanel Width="135">
+                <Grid Height="135" Background="Black">
+                    <Rectangle x:Name="MagnifierView" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                    <!-- The middle one of 15 x 15 pixels, each shown 9 units wide. -->
+                    <Rectangle Width="11" Height="11" Stroke="White" StrokeThickness="1"/>
+                    <Rectangle Width="13" Height="13" Stroke="Black" StrokeThickness="1"/>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                    <Border x:Name="PickerSwatch" Width="16" Height="16" BorderBrush="White" BorderThickness="1" Margin="0,0,6,0"/>
+                    <TextBlock x:Name="PickerHex" Foreground="White"/>
+                </StackPanel>
+                <TextBlock x:Name="PickerDetail" Foreground="#D0D0D0" FontSize="12" Margin="0,2,0,0"/>
             </StackPanel>
         </Border>
     </Canvas>

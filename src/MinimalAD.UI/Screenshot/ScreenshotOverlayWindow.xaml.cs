@@ -8,6 +8,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using MinimalAD.Core.Screenshot;
+using MinimalAD.UI.Localization;
 using Color = System.Windows.Media.Color;
 using Cursors = System.Windows.Input.Cursors;
 using Point = System.Windows.Point;
@@ -42,7 +43,10 @@ internal partial class ScreenshotOverlayWindow : Window
 
     private static readonly Color Red = Color.FromRgb(0xF5, 0x22, 0x2D);
     private static readonly Color Yellow = Color.FromRgb(0xFF, 0xD6, 0x00);
-    private static readonly Color[] Palette =
+    private const int MagnifierPixels = 15;
+
+    /// <summary>Fixed colours, followed by the last one taken with the colour picker.</summary>
+    private readonly List<Color> _palette = new()
     {
         Red,
         Color.FromRgb(0xFA, 0x8C, 0x16),
@@ -54,6 +58,8 @@ internal partial class ScreenshotOverlayWindow : Window
         Colors.White
     };
 
+    private readonly int _fixedColorCount;
+    private readonly ImageBrush _magnifierBrush;
     private readonly ScreenCapture _capture;
     private readonly PixelRect _imageBounds;
     private readonly AnnotationFactory _factory;
@@ -72,6 +78,7 @@ internal partial class ScreenshotOverlayWindow : Window
     private bool _drawingPolyline;
     private TextBox? _textBox;
     private double _scale = 1;
+    private (int X, int Y)? _copiedPixel;
 
     public ScreenshotOverlayWindow(ScreenCapture capture)
     {
@@ -79,6 +86,10 @@ internal partial class ScreenshotOverlayWindow : Window
         _capture = capture;
         _imageBounds = new PixelRect(0, 0, capture.Bounds.Width, capture.Bounds.Height);
         _factory = new AnnotationFactory(capture.Image, capture.Monitors.Select(m => m.Scale).DefaultIfEmpty(1).Max());
+
+        _fixedColorCount = _palette.Count;
+        _magnifierBrush = new ImageBrush(capture.Image) { ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.Fill };
+        MagnifierView.Fill = _magnifierBrush;
 
         ScreenImage.Source = capture.Image;
         foreach (var element in new FrameworkElement[] { Root, Annotations, Surface })
@@ -95,7 +106,8 @@ internal partial class ScreenshotOverlayWindow : Window
             [ScreenshotTool.Marker] = MarkerButton,
             [ScreenshotTool.Mosaic] = MosaicButton,
             [ScreenshotTool.Text] = TextButton,
-            [ScreenshotTool.Eraser] = EraserButton
+            [ScreenshotTool.Eraser] = EraserButton,
+            [ScreenshotTool.ColorPicker] = PickerButton
         };
         _styles = _toolButtons.Keys.ToDictionary(t => t, t => new ToolStyle(t == ScreenshotTool.Marker ? Yellow : Red));
 
@@ -168,6 +180,12 @@ internal partial class ScreenshotOverlayWindow : Window
                 _points[^1] = SnapLine(p);
                 _points.Add(_points[^1]);
             }
+            return;
+        }
+
+        if (_tool == ScreenshotTool.ColorPicker)
+        {
+            PickColor(p);
             return;
         }
 
@@ -271,8 +289,11 @@ internal partial class ScreenshotOverlayWindow : Window
         }
     }
 
-    private void OnSurfaceMouseLeave(object sender, System.Windows.Input.MouseEventArgs e) =>
+    private void OnSurfaceMouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+    {
         BrushCursor.Visibility = Visibility.Collapsed;
+        Magnifier.Visibility = Visibility.Collapsed;
+    }
 
     private void OnSurfaceRightClick(object sender, MouseButtonEventArgs e)
     {
@@ -336,6 +357,14 @@ internal partial class ScreenshotOverlayWindow : Window
 
     private void UpdateCursor(Point p)
     {
+        if (_tool == ScreenshotTool.ColorPicker)
+        {
+            Surface.Cursor = Cursors.Cross;
+            BrushCursor.Visibility = Visibility.Collapsed;
+            ShowMagnifier(p);
+            return;
+        }
+
         var edges = _drag switch
         {
             DragMode.Resize => _dragEdges,
@@ -372,6 +401,71 @@ internal partial class ScreenshotOverlayWindow : Window
             Canvas.SetLeft(BrushCursor, p.X - size / 2);
             Canvas.SetTop(BrushCursor, p.Y - size / 2);
         }
+    }
+
+    // ── Colour picker ───────────────────────────────────────────────────────────
+
+    private (int X, int Y) PixelAt(Point p) => (
+        Math.Clamp((int)Math.Floor(p.X), 0, _imageBounds.Width - 1),
+        Math.Clamp((int)Math.Floor(p.Y), 0, _imageBounds.Height - 1));
+
+    private static string ToHex(Color color) => $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+
+    /// <summary>Copies the colour code and offers the colour to the drawing tools. Reads the untouched screenshot.</summary>
+    private void PickColor(Point p)
+    {
+        var pixel = PixelAt(p);
+        var color = _capture.ColorAt(pixel.X, pixel.Y);
+
+        int index = _palette.IndexOf(color);
+        if (index < 0 || index >= _fixedColorCount)
+        {
+            if (_palette.Count > _fixedColorCount)
+            {
+                _palette.RemoveAt(_fixedColorCount);
+                ColorButtons.Children.RemoveAt(_fixedColorCount);
+            }
+            _palette.Add(color);
+            AddColorButton(color);
+        }
+        // The highlighter keeps its own colour, which is usually light; the picked one is still in its palette.
+        foreach (var tool in new[] { ScreenshotTool.Shape, ScreenshotTool.Line, ScreenshotTool.Pencil, ScreenshotTool.Text })
+        {
+            _styles[tool].Color = color;
+        }
+
+        if (ScreenshotOutput.CopyText(this, ToHex(color)))
+        {
+            _copiedPixel = pixel;
+        }
+        ShowMagnifier(p);
+    }
+
+    private void ShowMagnifier(Point p)
+    {
+        var pixel = PixelAt(p);
+        var color = _capture.ColorAt(pixel.X, pixel.Y);
+        if (_copiedPixel != pixel)
+        {
+            _copiedPixel = null;
+        }
+
+        const int half = MagnifierPixels / 2;
+        _magnifierBrush.Viewbox = new Rect(pixel.X - half, pixel.Y - half, MagnifierPixels, MagnifierPixels);
+        PickerSwatch.Background = new SolidColorBrush(color);
+        PickerHex.Text = ToHex(color);
+        PickerDetail.Text = _copiedPixel is null
+            ? $"RGB {color.R}, {color.G}, {color.B}"
+            : LocalizationManager.Get("ShotColorCopied");
+
+        Magnifier.Visibility = Visibility.Visible;
+        var monitor = _capture.MonitorAt(pixel.X, pixel.Y);
+        var size = MeasureScaled(Magnifier, monitor.Scale);
+        double gap = 18 * monitor.Scale;
+        double x = p.X + gap + size.Width <= monitor.Bounds.Right ? p.X + gap : p.X - gap - size.Width;
+        double y = p.Y + gap + size.Height <= monitor.Bounds.Bottom ? p.Y + gap : p.Y - gap - size.Height;
+        Canvas.SetLeft(Magnifier, x);
+        Canvas.SetTop(Magnifier, y);
     }
 
     // ── Annotations ─────────────────────────────────────────────────────────────
@@ -567,7 +661,7 @@ internal partial class ScreenshotOverlayWindow : Window
         }
         bool showToolbar = visible && _drag is DragMode.None or DragMode.Draw;
         Toolbar.Visibility = showToolbar ? Visibility.Visible : Visibility.Collapsed;
-        OptionsBar.Visibility = showToolbar && _tool != ScreenshotTool.None ? Visibility.Visible : Visibility.Collapsed;
+        OptionsBar.Visibility = showToolbar && HasOptions ? Visibility.Visible : Visibility.Collapsed;
         if (!visible)
         {
             return;
@@ -606,6 +700,8 @@ internal partial class ScreenshotOverlayWindow : Window
         }
     }
 
+    private bool HasOptions => _tool is not (ScreenshotTool.None or ScreenshotTool.ColorPicker);
+
     private void PlaceToolbars(PixelRect monitor)
     {
         double gap = 8 * _scale;
@@ -618,7 +714,7 @@ internal partial class ScreenshotOverlayWindow : Window
             // Both are above the selection and would overlap.
             Canvas.SetTop(SizeLabel, _selection.Y + gap);
         }
-        if (_tool == ScreenshotTool.None)
+        if (!HasOptions)
         {
             return;
         }
@@ -632,10 +728,12 @@ internal partial class ScreenshotOverlayWindow : Window
         Canvas.SetTop(OptionsBar, fitsBelow || y - gap - options.Height < monitor.Y ? below : y - gap - options.Height);
     }
 
-    /// <summary>Scales an element for the selection's monitor and returns its size in pixels.</summary>
-    private System.Windows.Size MeasureScaled(FrameworkElement element)
+    private System.Windows.Size MeasureScaled(FrameworkElement element) => MeasureScaled(element, _scale);
+
+    /// <summary>Scales an element for a monitor and returns its size in pixels.</summary>
+    private static System.Windows.Size MeasureScaled(FrameworkElement element, double scale)
     {
-        element.LayoutTransform = new ScaleTransform(_scale, _scale);
+        element.LayoutTransform = new ScaleTransform(scale, scale);
         element.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
         return element.DesiredSize;
     }
@@ -654,9 +752,9 @@ internal partial class ScreenshotOverlayWindow : Window
                 Background = (System.Windows.Media.Brush)FindResource("ShotIcon")
             });
         }
-        foreach (var color in Palette)
+        foreach (var color in _palette)
         {
-            ColorButtons.Children.Add(new ToggleButton { Style = swatch, Tag = 16.0, Background = new SolidColorBrush(color) });
+            AddColorButton(color);
         }
         string[] sizeKeys = { "ShotSizeSmall", "ShotSizeMedium", "ShotSizeLarge" };
         for (int i = 0; i < sizeKeys.Length; i++)
@@ -667,21 +765,30 @@ internal partial class ScreenshotOverlayWindow : Window
         }
     }
 
+    private void AddColorButton(Color color) => ColorButtons.Children.Add(new ToggleButton
+    {
+        Style = (Style)FindResource("SwatchButton"),
+        Tag = 16.0,
+        Background = new SolidColorBrush(color),
+        ToolTip = ToHex(color)
+    });
+
     private void SelectTool(ScreenshotTool tool)
     {
         CommitPending();
+        Magnifier.Visibility = Visibility.Collapsed;
         _tool = tool;
         foreach (var (candidate, button) in _toolButtons)
         {
             button.IsChecked = candidate == tool;
         }
-        if (tool != ScreenshotTool.None)
+        if (HasOptions)
         {
             ShapeKinds.Visibility = tool == ScreenshotTool.Shape ? Visibility.Visible : Visibility.Collapsed;
             LineKinds.Visibility = tool == ScreenshotTool.Line ? Visibility.Visible : Visibility.Collapsed;
             ColorButtons.Visibility = tool is ScreenshotTool.Mosaic or ScreenshotTool.Eraser ? Visibility.Collapsed : Visibility.Visible;
             CheckOnly(SizeButtons, _styles[tool].SizeIndex);
-            CheckOnly(ColorButtons, Array.IndexOf(Palette, _styles[tool].Color));
+            CheckOnly(ColorButtons, _palette.IndexOf(_styles[tool].Color));
         }
         UpdateSelectionVisuals();
     }
@@ -723,7 +830,7 @@ internal partial class ScreenshotOverlayWindow : Window
 
     private void OnColorClick(object sender, RoutedEventArgs e)
     {
-        _styles[_tool].Color = Palette[CheckOnly(ColorButtons, e)];
+        _styles[_tool].Color = _palette[CheckOnly(ColorButtons, e)];
         if (_textBox is not null)
         {
             _textBox.Foreground = _textBox.CaretBrush = new SolidColorBrush(_styles[_tool].Color);

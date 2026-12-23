@@ -19,7 +19,8 @@ internal enum ScreenshotTool
     Marker,
     Mosaic,
     Text,
-    Eraser
+    Eraser,
+    ColorPicker
 }
 
 /// <summary>
