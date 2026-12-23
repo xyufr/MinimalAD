@@ -153,5 +153,5 @@ dotnet test tests\MinimalAD.Tests\MinimalAD.Tests.csproj -c Release
 ### Optional: Build an `.msi` Installer with WiX v4
 
 ```powershell
-wix build installer\MinimalAD.wxs -arch x64 -d ServiceDir=dist\service -d UiDir=dist\ui -o dist\MinimalAD-1.0.3-x64.msi
+wix build installer\MinimalAD.wxs -arch x64 -d ServiceDir=dist\service -d UiDir=dist\ui -o dist\MinimalAD-1.0.4-x64.msi
 ```
