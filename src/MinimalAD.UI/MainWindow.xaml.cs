@@ -72,6 +72,7 @@ public partial class MainWindow : Window
         LocalizationManager.LanguageChanged += OnLanguageChanged;
         ThemeManager.ThemeChanged += OnThemeChanged;
         SourceInitialized += (_, _) => ThemeManager.ApplyWindowChrome(this);
+        MemorySaver.Attach(this);
 
         _refreshTimer = new DispatcherTimer
         {

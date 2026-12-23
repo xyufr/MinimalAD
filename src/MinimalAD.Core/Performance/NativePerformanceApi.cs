@@ -65,6 +65,7 @@ internal static class NativePerformanceApi
     {
         [FieldOffset(0)] public uint NextEntryOffset;
         [FieldOffset(4)] public uint NumberOfThreads;
+        [FieldOffset(8)] public ulong WorkingSetPrivateSize;
         [FieldOffset(40)] public long UserTime;
         [FieldOffset(48)] public long KernelTime;
         [FieldOffset(56)] public ushort ImageNameLength;        // bytes

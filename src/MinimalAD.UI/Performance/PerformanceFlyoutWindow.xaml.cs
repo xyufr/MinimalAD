@@ -10,6 +10,7 @@ using System.Windows.Shapes;
 using MinimalAD.Core.Configuration;
 using MinimalAD.Core.Performance;
 using MinimalAD.UI.Localization;
+using MinimalAD.UI.Services;
 using MinimalAD.UI.Themes;
 using Drawing = System.Drawing;
 using WinForms = System.Windows.Forms;
@@ -75,6 +76,7 @@ public sealed partial class PerformanceFlyoutWindow : Window
         };
 
         ThemeManager.ThemeChanged += _ => ApplyTheme();
+        MemorySaver.Attach(this);
     }
 
     public event Action? OpenSettingsRequested;

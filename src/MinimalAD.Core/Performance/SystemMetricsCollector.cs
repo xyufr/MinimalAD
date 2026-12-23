@@ -892,7 +892,8 @@ public sealed class SystemMetricsCollector : IDisposable
                         long userTime = Marshal.ReadInt64(cur, 40);
                         long kernelTime = Marshal.ReadInt64(cur, 48);
                         long totalCpu100Ns = userTime + kernelTime;
-                        ulong workingSet = (ulong)Marshal.ReadInt64(cur, 144);
+                        // Private working set, the figure Task Manager shows; the full one also counts shared DLLs.
+                        ulong privateWorkingSet = (ulong)Marshal.ReadInt64(cur, 8);
                         long readBytes = Marshal.ReadInt64(cur, 232);
                         long writeBytes = Marshal.ReadInt64(cur, 240);
 
@@ -926,21 +927,21 @@ public sealed class SystemMetricsCollector : IDisposable
                         {
                             defenderFound = true;
                             defenderCpuPct += cpuPct;
-                            defenderMemMb += workingSet / (1024.0 * 1024.0);
+                            defenderMemMb += privateWorkingSet / (1024.0 * 1024.0);
                             defenderReadBps += readBps;
                             defenderWriteBps += writeBps;
                             if (collectTopProcesses) managedName = "MsMpEng.exe";
                         }
                         else if (targetKind == 2)
                         {
-                            double mb = workingSet / (1024.0 * 1024.0);
+                            double mb = privateWorkingSet / (1024.0 * 1024.0);
                             avUiCpuPct += cpuPct;
                             avUiMemMb += mb;
                             if (collectTopProcesses) managedName = "MinimalAD.exe";
                         }
                         else if (targetKind == 3)
                         {
-                            double mb = workingSet / (1024.0 * 1024.0);
+                            double mb = privateWorkingSet / (1024.0 * 1024.0);
                             avSvcCpuPct += cpuPct;
                             avSvcMemMb += mb;
                             if (collectTopProcesses) managedName = "MinimalAD.Service.exe";
@@ -949,7 +950,7 @@ public sealed class SystemMetricsCollector : IDisposable
                         if (collectTopProcesses)
                         {
                             managedName ??= Marshal.PtrToStringUni(nameBuf, charLen) ?? $"PID {pid}";
-                            double memMb = workingSet / (1024.0 * 1024.0);
+                            double memMb = privateWorkingSet / (1024.0 * 1024.0);
                             _procScratch.Add(new ProcessMetricEntry(
                                 pid,
                                 managedName,

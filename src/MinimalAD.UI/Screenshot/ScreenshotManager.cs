@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using MinimalAD.UI.Localization;
+using MinimalAD.UI.Services;
 
 namespace MinimalAD.UI.Screenshot;
 
@@ -102,6 +103,7 @@ internal sealed class ScreenshotManager : IDisposable
             _overlay.Closed += (_, _) =>
             {
                 _overlay = null;
+                MemorySaver.CleanUpSoon();
                 closed.TrySetResult();
             };
             _overlay.Open();
@@ -139,7 +141,11 @@ internal sealed class ScreenshotManager : IDisposable
     private void Track(Window window)
     {
         _results.Add(window);
-        window.Closed += (_, _) => _results.Remove(window);
+        window.Closed += (_, _) =>
+        {
+            _results.Remove(window);
+            MemorySaver.CleanUpSoon();
+        };
     }
 
     private IntPtr OnMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
