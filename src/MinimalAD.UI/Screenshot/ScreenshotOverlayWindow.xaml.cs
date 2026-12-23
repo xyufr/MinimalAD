@@ -1,0 +1,859 @@
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+using MinimalAD.Core.Screenshot;
+using Color = System.Windows.Media.Color;
+using Cursors = System.Windows.Input.Cursors;
+using Point = System.Windows.Point;
+using TextBox = System.Windows.Controls.TextBox;
+
+namespace MinimalAD.UI.Screenshot;
+
+/// <summary>
+/// Full-desktop overlay showing the frozen screen. The user drags a selection, annotates it with the toolbar and then
+/// copies, saves or pins it. All coordinates are physical pixels of the captured image.
+/// </summary>
+internal partial class ScreenshotOverlayWindow : Window
+{
+    private enum DragMode
+    {
+        None,
+        Select,
+        Move,
+        Resize,
+        Draw
+    }
+
+    private sealed class ToolStyle(Color color)
+    {
+        public Color Color { get; set; } = color;
+        public int SizeIndex { get; set; } = 1;
+    }
+
+    private const double HandleSize = 11;
+    private const double EdgeTolerance = 6;
+    private const double MinSelection = 3;
+
+    private static readonly Color Red = Color.FromRgb(0xF5, 0x22, 0x2D);
+    private static readonly Color Yellow = Color.FromRgb(0xFF, 0xD6, 0x00);
+    private static readonly Color[] Palette =
+    {
+        Red,
+        Color.FromRgb(0xFA, 0x8C, 0x16),
+        Yellow,
+        Color.FromRgb(0x2F, 0xB3, 0x44),
+        Color.FromRgb(0x1A, 0x82, 0xFF),
+        Color.FromRgb(0x8E, 0x44, 0xEC),
+        Color.FromRgb(0x1F, 0x1F, 0x1F),
+        Colors.White
+    };
+
+    private readonly ScreenCapture _capture;
+    private readonly PixelRect _imageBounds;
+    private readonly AnnotationFactory _factory;
+    private readonly UndoHistory<Drawing> _history = new();
+    private readonly Dictionary<ScreenshotTool, ToolStyle> _styles;
+    private readonly Dictionary<ScreenshotTool, ToggleButton> _toolButtons;
+    private readonly Ellipse[] _handles;
+    private readonly List<Point> _points = new();
+
+    private PixelRect _selection;
+    private PixelRect _dragStartSelection;
+    private SelectionEdge _dragEdges;
+    private DragMode _drag;
+    private Point _dragStart;
+    private ScreenshotTool _tool;
+    private bool _drawingPolyline;
+    private TextBox? _textBox;
+    private double _scale = 1;
+
+    public ScreenshotOverlayWindow(ScreenCapture capture)
+    {
+        InitializeComponent();
+        _capture = capture;
+        _imageBounds = new PixelRect(0, 0, capture.Bounds.Width, capture.Bounds.Height);
+        _factory = new AnnotationFactory(capture.Image, capture.Monitors.Select(m => m.Scale).DefaultIfEmpty(1).Max());
+
+        ScreenImage.Source = capture.Image;
+        foreach (var element in new FrameworkElement[] { Root, Annotations, Surface })
+        {
+            element.Width = _imageBounds.Width;
+            element.Height = _imageBounds.Height;
+        }
+
+        _toolButtons = new()
+        {
+            [ScreenshotTool.Shape] = ShapeButton,
+            [ScreenshotTool.Line] = LineButton,
+            [ScreenshotTool.Pencil] = PencilButton,
+            [ScreenshotTool.Marker] = MarkerButton,
+            [ScreenshotTool.Mosaic] = MosaicButton,
+            [ScreenshotTool.Text] = TextButton,
+            [ScreenshotTool.Eraser] = EraserButton
+        };
+        _styles = _toolButtons.Keys.ToDictionary(t => t, t => new ToolStyle(t == ScreenshotTool.Marker ? Yellow : Red));
+
+        _handles = SelectionGeometry.Handles.Select(_ => new Ellipse
+        {
+            Fill = (System.Windows.Media.Brush)FindResource("ShotAccent"),
+            Stroke = System.Windows.Media.Brushes.White,
+            Visibility = Visibility.Collapsed
+        }).ToArray();
+        foreach (var handle in _handles)
+        {
+            HandleLayer.Children.Add(handle);
+        }
+
+        CreateStyleButtons();
+        UpdateHistoryButtons();
+        UpdateSelectionVisuals();
+    }
+
+    /// <summary>Raised with the picture and its top-left corner in physical screen pixels.</summary>
+    public event Action<BitmapSource, int, int>? PinRequested;
+
+    public void Open()
+    {
+        using (ScreenshotWin32.UsePhysicalPixels())
+        {
+            IntPtr handle = new WindowInteropHelper(this).EnsureHandle();
+            ScreenshotWin32.PlaceTopmost(handle, _capture.Bounds);
+            Show();
+            ScreenshotWin32.PlaceTopmost(handle, _capture.Bounds);
+            ScreenshotWin32.SetForegroundWindow(handle);
+        }
+        Activate();
+        Focus();
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        // FromVisual would be null here: EnsureHandle runs before the content is attached to the window.
+        var source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)!;
+        // The window spans all monitors, so it must not be rescaled to the DPI of one of them.
+        source.AddHook((IntPtr _, int msg, IntPtr _, IntPtr _, ref bool handled) =>
+        {
+            handled |= msg == ScreenshotWin32.WM_DPICHANGED;
+            return IntPtr.Zero;
+        });
+        var fromDevice = source.CompositionTarget.TransformFromDevice;
+        Root.LayoutTransform = new ScaleTransform(fromDevice.M11, fromDevice.M22);
+    }
+
+    // ── Pointer input ───────────────────────────────────────────────────────────
+
+    private void OnSurfaceMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        var p = e.GetPosition(Root);
+        if (_textBox is not null)
+        {
+            CommitText();
+            return;
+        }
+        if (_drawingPolyline)
+        {
+            if (e.ClickCount >= 2)
+            {
+                FinishPolyline();
+            }
+            else
+            {
+                _points[^1] = SnapLine(p);
+                _points.Add(_points[^1]);
+            }
+            return;
+        }
+
+        var edges = HitTestEdges(p);
+        bool inside = !_selection.IsEmpty && _selection.Contains(p.X, p.Y);
+        if (edges != SelectionEdge.None)
+        {
+            BeginDrag(DragMode.Resize, p);
+            _dragEdges = edges;
+        }
+        else if (_tool == ScreenshotTool.None)
+        {
+            if (inside && e.ClickCount == 2)
+            {
+                CopyAndClose();
+                return;
+            }
+            BeginDrag(inside ? DragMode.Move : DragMode.Select, p);
+        }
+        else if (inside)
+        {
+            if (_tool == ScreenshotTool.Text)
+            {
+                // Without this the overlay takes the focus back from the new text box.
+                e.Handled = true;
+                BeginText(p);
+                return;
+            }
+            _points.Clear();
+            _points.Add(p);
+            if (_tool == ScreenshotTool.Line && PolylineKind.IsChecked == true)
+            {
+                _points.Add(p);
+                _drawingPolyline = true;
+                RefreshAnnotations(BuildPreview());
+                return;
+            }
+            BeginDrag(DragMode.Draw, p);
+            RefreshAnnotations(BuildPreview());
+        }
+    }
+
+    private void OnSurfaceMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        var p = e.GetPosition(Root);
+        double dx = p.X - _dragStart.X;
+        double dy = p.Y - _dragStart.Y;
+        switch (_drag)
+        {
+            case DragMode.Select:
+                SetSelection(SelectionGeometry.FromPoints(_dragStart.X, _dragStart.Y, p.X, p.Y, _imageBounds));
+                break;
+            case DragMode.Move:
+                SetSelection(SelectionGeometry.Move(_dragStartSelection, dx, dy, _imageBounds));
+                break;
+            case DragMode.Resize:
+                SetSelection(SelectionGeometry.Resize(_dragStartSelection, _dragEdges, dx, dy, _imageBounds));
+                break;
+            case DragMode.Draw:
+                ExtendDrawing(p);
+                RefreshAnnotations(BuildPreview());
+                break;
+            case DragMode.None when _drawingPolyline:
+                _points[^1] = SnapLine(p);
+                RefreshAnnotations(BuildPreview());
+                break;
+        }
+        UpdateCursor(p);
+    }
+
+    private void OnSurfaceMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_drag == DragMode.None)
+        {
+            return;
+        }
+        var finished = _drag;
+        var preview = finished == DragMode.Draw ? BuildPreview() : null;
+        EndDrag();
+        if (finished == DragMode.Draw)
+        {
+            bool needsExtent = _tool is ScreenshotTool.Shape or ScreenshotTool.Line;
+            Commit(needsExtent && (_points[^1] - _points[0]).Length < 2 ? null : preview);
+        }
+        else if (_selection.Width < MinSelection || _selection.Height < MinSelection)
+        {
+            // An accidental click keeps the selection that was there before.
+            SetSelection(_dragStartSelection);
+        }
+        UpdateSelectionVisuals();
+        UpdateCursor(e.GetPosition(Root));
+    }
+
+    private void OnSurfaceLostCapture(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (_drag != DragMode.None)
+        {
+            _drag = DragMode.None;
+            RefreshAnnotations();
+            UpdateSelectionVisuals();
+        }
+    }
+
+    private void OnSurfaceMouseLeave(object sender, System.Windows.Input.MouseEventArgs e) =>
+        BrushCursor.Visibility = Visibility.Collapsed;
+
+    private void OnSurfaceRightClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_drag != DragMode.None)
+        {
+            return;
+        }
+        if (_drawingPolyline)
+        {
+            FinishPolyline();
+        }
+        else
+        {
+            CancelStep();
+        }
+    }
+
+    private void BeginDrag(DragMode mode, Point p)
+    {
+        _drag = mode;
+        _dragStart = p;
+        _dragStartSelection = _selection;
+        Surface.CaptureMouse();
+        UpdateSelectionVisuals();
+    }
+
+    private void EndDrag()
+    {
+        // Cleared first because releasing the capture raises LostMouseCapture synchronously.
+        _drag = DragMode.None;
+        Surface.ReleaseMouseCapture();
+    }
+
+    private SelectionEdge HitTestEdges(Point p)
+    {
+        double t = EdgeTolerance * _scale;
+        if (_selection.IsEmpty ||
+            p.X < _selection.X - t || p.X > _selection.Right + t || p.Y < _selection.Y - t || p.Y > _selection.Bottom + t)
+        {
+            return SelectionEdge.None;
+        }
+        var edges = SelectionEdge.None;
+        if (Math.Abs(p.X - _selection.Right) <= t)
+        {
+            edges |= SelectionEdge.Right;
+        }
+        else if (Math.Abs(p.X - _selection.X) <= t)
+        {
+            edges |= SelectionEdge.Left;
+        }
+        if (Math.Abs(p.Y - _selection.Bottom) <= t)
+        {
+            edges |= SelectionEdge.Bottom;
+        }
+        else if (Math.Abs(p.Y - _selection.Y) <= t)
+        {
+            edges |= SelectionEdge.Top;
+        }
+        return edges;
+    }
+
+    private void UpdateCursor(Point p)
+    {
+        var edges = _drag switch
+        {
+            DragMode.Resize => _dragEdges,
+            DragMode.None when !_drawingPolyline => HitTestEdges(p),
+            _ => SelectionEdge.None
+        };
+        bool inside = _drag == DragMode.Draw || _selection.Contains(p.X, p.Y);
+        bool showBrush = edges == SelectionEdge.None && inside && _drag is DragMode.None or DragMode.Draw &&
+                         _tool is ScreenshotTool.Line or ScreenshotTool.Pencil or ScreenshotTool.Marker
+                             or ScreenshotTool.Mosaic or ScreenshotTool.Eraser;
+
+        Surface.Cursor = edges switch
+        {
+            SelectionEdge.Left or SelectionEdge.Right => Cursors.SizeWE,
+            SelectionEdge.Top or SelectionEdge.Bottom => Cursors.SizeNS,
+            SelectionEdge.Left | SelectionEdge.Top or SelectionEdge.Right | SelectionEdge.Bottom => Cursors.SizeNWSE,
+            SelectionEdge.Right | SelectionEdge.Top or SelectionEdge.Left | SelectionEdge.Bottom => Cursors.SizeNESW,
+            _ when showBrush => Cursors.None,
+            _ when _drag == DragMode.Move || (inside && _tool == ScreenshotTool.None && _drag == DragMode.None) => Cursors.SizeAll,
+            _ when inside && _tool == ScreenshotTool.Text => Cursors.IBeam,
+            _ when _tool != ScreenshotTool.None && !inside => Cursors.Arrow,
+            _ => Cursors.Cross
+        };
+
+        BrushCursor.Visibility = showBrush ? Visibility.Visible : Visibility.Collapsed;
+        if (showBrush)
+        {
+            bool outline = _tool is ScreenshotTool.Mosaic or ScreenshotTool.Eraser;
+            double size = Math.Max(StrokeWidth, 6 * _scale);
+            BrushCursor.Width = BrushCursor.Height = size;
+            BrushCursor.Fill = outline ? null : new SolidColorBrush(_styles[_tool].Color) { Opacity = _tool == ScreenshotTool.Marker ? 0.5 : 1 };
+            BrushCursor.Stroke = outline ? (System.Windows.Media.Brush)FindResource("ShotAccent") : null;
+            BrushCursor.StrokeThickness = 1.5 * _scale;
+            Canvas.SetLeft(BrushCursor, p.X - size / 2);
+            Canvas.SetTop(BrushCursor, p.Y - size / 2);
+        }
+    }
+
+    // ── Annotations ─────────────────────────────────────────────────────────────
+
+    private double StrokeWidth
+    {
+        get
+        {
+            double width = new[] { 2.0, 4.0, 8.0 }[_styles[_tool].SizeIndex] * _scale;
+            return _tool switch
+            {
+                ScreenshotTool.Marker => width * 4,
+                ScreenshotTool.Mosaic or ScreenshotTool.Eraser => width * 6,
+                _ => width
+            };
+        }
+    }
+
+    private double TextSize => new[] { 16.0, 24.0, 40.0 }[_styles[ScreenshotTool.Text].SizeIndex] * _scale;
+
+    private void ExtendDrawing(Point p)
+    {
+        if (_tool is ScreenshotTool.Shape or ScreenshotTool.Line)
+        {
+            var end = _tool == ScreenshotTool.Shape ? SnapSquare(p) : SnapLine(p, _points[0]);
+            if (_points.Count == 1)
+            {
+                _points.Add(end);
+            }
+            else
+            {
+                _points[1] = end;
+            }
+        }
+        else if ((p - _points[^1]).Length >= 1)
+        {
+            _points.Add(p);
+        }
+    }
+
+    private Drawing? BuildPreview()
+    {
+        var color = _styles[_tool].Color;
+        return _tool switch
+        {
+            ScreenshotTool.Shape => AnnotationFactory.Shape(_points[0], _points[^1], EllipseKind.IsChecked == true, color, StrokeWidth),
+            ScreenshotTool.Line => AnnotationFactory.Line(_points, StraightKind.IsChecked != true, color, StrokeWidth),
+            ScreenshotTool.Pencil => AnnotationFactory.Pencil(_points, color, StrokeWidth),
+            ScreenshotTool.Marker => AnnotationFactory.Marker(_points, color, StrokeWidth),
+            ScreenshotTool.Mosaic => _factory.Mosaic(_points, StrokeWidth),
+            ScreenshotTool.Eraser => _factory.Eraser(_points, StrokeWidth),
+            _ => null
+        };
+    }
+
+    /// <summary>Shift draws squares and circles.</summary>
+    private Point SnapSquare(Point p)
+    {
+        if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+        {
+            return p;
+        }
+        var delta = p - _points[0];
+        double side = Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y));
+        return _points[0] + new Vector(delta.X < 0 ? -side : side, delta.Y < 0 ? -side : side);
+    }
+
+    private Point SnapLine(Point p) => SnapLine(p, _points[^2]);
+
+    /// <summary>Shift snaps lines to multiples of 45 degrees.</summary>
+    private static Point SnapLine(Point p, Point from)
+    {
+        if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+        {
+            return p;
+        }
+        var delta = p - from;
+        double angle = Math.Round(Math.Atan2(delta.Y, delta.X) / (Math.PI / 4)) * (Math.PI / 4);
+        return from + new Vector(Math.Cos(angle), Math.Sin(angle)) * delta.Length;
+    }
+
+    private void FinishPolyline()
+    {
+        _drawingPolyline = false;
+        // The last point only follows the cursor and was never clicked.
+        _points.RemoveAt(_points.Count - 1);
+        Commit(_points.Count >= 2 ? BuildPreview() : null);
+    }
+
+    private void CancelPolyline()
+    {
+        _drawingPolyline = false;
+        RefreshAnnotations();
+    }
+
+    private void BeginText(Point p)
+    {
+        var color = new SolidColorBrush(_styles[ScreenshotTool.Text].Color);
+        _textBox = new TextBox
+        {
+            AcceptsReturn = true,
+            Background = System.Windows.Media.Brushes.Transparent,
+            Foreground = color,
+            CaretBrush = color,
+            BorderBrush = (System.Windows.Media.Brush)FindResource("ShotAccent"),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(0),
+            FontFamily = AnnotationFactory.TextFont,
+            FontSize = TextSize,
+            MinWidth = TextSize * 2
+        };
+        Canvas.SetLeft(_textBox, p.X);
+        Canvas.SetTop(_textBox, p.Y - TextSize * 0.7);
+        Root.Children.Insert(Root.Children.IndexOf(Surface) + 1, _textBox);
+        _textBox.Focus();
+    }
+
+    private void CommitText()
+    {
+        if (_textBox is not { } box)
+        {
+            return;
+        }
+        // The box indents its text by its border plus 2 units; match it so the text does not jump.
+        var origin = new Point(Canvas.GetLeft(box) + 3, Canvas.GetTop(box) + 1);
+        string text = box.Text.TrimEnd();
+        RemoveTextBox();
+        if (text.Length > 0)
+        {
+            Commit(AnnotationFactory.Text(text, origin, ((SolidColorBrush)box.Foreground).Color, box.FontSize));
+        }
+    }
+
+    private void RemoveTextBox()
+    {
+        Root.Children.Remove(_textBox);
+        _textBox = null;
+        Focus();
+    }
+
+    /// <summary>Completes whatever is half-finished before a toolbar command runs.</summary>
+    private void CommitPending()
+    {
+        CommitText();
+        if (_drawingPolyline)
+        {
+            FinishPolyline();
+        }
+    }
+
+    private void Commit(Drawing? drawing)
+    {
+        if (drawing is not null)
+        {
+            _history.Add(drawing);
+        }
+        UpdateHistoryButtons();
+        RefreshAnnotations();
+    }
+
+    private void RefreshAnnotations(Drawing? preview = null) => Annotations.Update(_history.Items, preview);
+
+    private void UpdateHistoryButtons()
+    {
+        UndoButton.IsEnabled = _history.CanUndo;
+        RedoButton.IsEnabled = _history.CanRedo;
+    }
+
+    // ── Selection visuals ───────────────────────────────────────────────────────
+
+    private void SetSelection(PixelRect selection)
+    {
+        _selection = selection;
+        UpdateSelectionVisuals();
+    }
+
+    private void UpdateSelectionVisuals()
+    {
+        var full = new RectangleGeometry(new Rect(0, 0, _imageBounds.Width, _imageBounds.Height));
+        bool visible = !_selection.IsEmpty;
+        var rect = visible ? new Rect(_selection.X, _selection.Y, _selection.Width, _selection.Height) : Rect.Empty;
+        Dim.Data = visible
+            ? new GeometryGroup { FillRule = FillRule.EvenOdd, Children = { full, new RectangleGeometry(rect) } }
+            : full;
+        Annotations.Clip = new RectangleGeometry(rect);
+
+        var visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        Outline.Visibility = visibility;
+        SizeLabel.Visibility = visibility;
+        foreach (var handle in _handles)
+        {
+            handle.Visibility = visibility;
+        }
+        bool showToolbar = visible && _drag is DragMode.None or DragMode.Draw;
+        Toolbar.Visibility = showToolbar ? Visibility.Visible : Visibility.Collapsed;
+        OptionsBar.Visibility = showToolbar && _tool != ScreenshotTool.None ? Visibility.Visible : Visibility.Collapsed;
+        if (!visible)
+        {
+            return;
+        }
+
+        var monitor = _capture.MonitorAt(_selection.Right - 1, _selection.Bottom - 1);
+        _scale = monitor.Scale;
+
+        // The outline sits just outside the selection so it never covers the picture.
+        double stroke = 2 * _scale;
+        Outline.StrokeThickness = stroke;
+        Outline.Width = rect.Width + stroke * 2;
+        Outline.Height = rect.Height + stroke * 2;
+        Canvas.SetLeft(Outline, rect.X - stroke);
+        Canvas.SetTop(Outline, rect.Y - stroke);
+
+        for (int i = 0; i < _handles.Length; i++)
+        {
+            var (x, y) = SelectionGeometry.GetHandlePosition(_selection, SelectionGeometry.Handles[i]);
+            double size = HandleSize * _scale;
+            _handles[i].Width = _handles[i].Height = size;
+            _handles[i].StrokeThickness = 1.5 * _scale;
+            Canvas.SetLeft(_handles[i], x - size / 2);
+            Canvas.SetTop(_handles[i], y - size / 2);
+        }
+
+        SizeText.Text = $"{_selection.Width} × {_selection.Height}";
+        var labelSize = MeasureScaled(SizeLabel);
+        double labelY = rect.Y - labelSize.Height - 8 * _scale;
+        Canvas.SetLeft(SizeLabel, rect.X);
+        Canvas.SetTop(SizeLabel, labelY >= monitor.Bounds.Y ? labelY : rect.Y + 8 * _scale);
+
+        if (showToolbar)
+        {
+            PlaceToolbars(monitor.Bounds);
+        }
+    }
+
+    private void PlaceToolbars(PixelRect monitor)
+    {
+        double gap = 8 * _scale;
+        var size = MeasureScaled(Toolbar);
+        var (x, y) = SelectionGeometry.PlaceToolbar(_selection, size.Width, size.Height, gap, monitor);
+        Canvas.SetLeft(Toolbar, x);
+        Canvas.SetTop(Toolbar, y);
+        if (y < _selection.Y && x < _selection.X + SizeLabel.DesiredSize.Width)
+        {
+            // Both are above the selection and would overlap.
+            Canvas.SetTop(SizeLabel, _selection.Y + gap);
+        }
+        if (_tool == ScreenshotTool.None)
+        {
+            return;
+        }
+
+        var options = MeasureScaled(OptionsBar);
+        gap = 4 * _scale;
+        double below = y + size.Height + gap;
+        bool toolbarAboveSelection = y + size.Height <= _selection.Y;
+        bool fitsBelow = !toolbarAboveSelection && below + options.Height <= monitor.Bottom;
+        Canvas.SetLeft(OptionsBar, x);
+        Canvas.SetTop(OptionsBar, fitsBelow || y - gap - options.Height < monitor.Y ? below : y - gap - options.Height);
+    }
+
+    /// <summary>Scales an element for the selection's monitor and returns its size in pixels.</summary>
+    private System.Windows.Size MeasureScaled(FrameworkElement element)
+    {
+        element.LayoutTransform = new ScaleTransform(_scale, _scale);
+        element.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        return element.DesiredSize;
+    }
+
+    // ── Toolbar ─────────────────────────────────────────────────────────────────
+
+    private void CreateStyleButtons()
+    {
+        var swatch = (Style)FindResource("SwatchButton");
+        foreach (double diameter in new[] { 6.0, 10.0, 16.0 })
+        {
+            SizeButtons.Children.Add(new ToggleButton
+            {
+                Style = swatch,
+                Tag = diameter,
+                Background = (System.Windows.Media.Brush)FindResource("ShotIcon")
+            });
+        }
+        foreach (var color in Palette)
+        {
+            ColorButtons.Children.Add(new ToggleButton { Style = swatch, Tag = 16.0, Background = new SolidColorBrush(color) });
+        }
+        string[] sizeKeys = { "ShotSizeSmall", "ShotSizeMedium", "ShotSizeLarge" };
+        for (int i = 0; i < sizeKeys.Length; i++)
+        {
+            var button = (ToggleButton)SizeButtons.Children[i];
+            button.SetResourceReference(ToolTipProperty, sizeKeys[i]);
+            button.SetResourceReference(AutomationProperties.NameProperty, sizeKeys[i]);
+        }
+    }
+
+    private void SelectTool(ScreenshotTool tool)
+    {
+        CommitPending();
+        _tool = tool;
+        foreach (var (candidate, button) in _toolButtons)
+        {
+            button.IsChecked = candidate == tool;
+        }
+        if (tool != ScreenshotTool.None)
+        {
+            ShapeKinds.Visibility = tool == ScreenshotTool.Shape ? Visibility.Visible : Visibility.Collapsed;
+            LineKinds.Visibility = tool == ScreenshotTool.Line ? Visibility.Visible : Visibility.Collapsed;
+            ColorButtons.Visibility = tool is ScreenshotTool.Mosaic or ScreenshotTool.Eraser ? Visibility.Collapsed : Visibility.Visible;
+            CheckOnly(SizeButtons, _styles[tool].SizeIndex);
+            CheckOnly(ColorButtons, Array.IndexOf(Palette, _styles[tool].Color));
+        }
+        UpdateSelectionVisuals();
+    }
+
+    private static int CheckOnly(System.Windows.Controls.Panel group, int index)
+    {
+        for (int i = 0; i < group.Children.Count; i++)
+        {
+            ((ToggleButton)group.Children[i]).IsChecked = i == index;
+        }
+        return index;
+    }
+
+    private static int CheckOnly(System.Windows.Controls.Panel group, RoutedEventArgs e) =>
+        CheckOnly(group, group.Children.IndexOf((UIElement)e.OriginalSource));
+
+    private void OnToolClick(object sender, RoutedEventArgs e)
+    {
+        var tool = _toolButtons.First(pair => ReferenceEquals(pair.Value, e.OriginalSource)).Key;
+        SelectTool(tool == _tool ? ScreenshotTool.None : tool);
+    }
+
+    private void OnShapeKindClick(object sender, RoutedEventArgs e) => CheckOnly(ShapeKinds, e);
+
+    private void OnLineKindClick(object sender, RoutedEventArgs e)
+    {
+        CommitPending();
+        CheckOnly(LineKinds, e);
+    }
+
+    private void OnSizeClick(object sender, RoutedEventArgs e)
+    {
+        _styles[_tool].SizeIndex = CheckOnly(SizeButtons, e);
+        if (_textBox is not null)
+        {
+            _textBox.FontSize = TextSize;
+        }
+    }
+
+    private void OnColorClick(object sender, RoutedEventArgs e)
+    {
+        _styles[_tool].Color = Palette[CheckOnly(ColorButtons, e)];
+        if (_textBox is not null)
+        {
+            _textBox.Foreground = _textBox.CaretBrush = new SolidColorBrush(_styles[_tool].Color);
+        }
+    }
+
+    private void OnUndoClick(object sender, RoutedEventArgs e) => Undo();
+    private void OnRedoClick(object sender, RoutedEventArgs e) => Redo();
+    private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+    private void OnSaveClick(object sender, RoutedEventArgs e) => SaveAndClose();
+    private void OnCopyClick(object sender, RoutedEventArgs e) => CopyAndClose();
+
+    private void OnPinClick(object sender, RoutedEventArgs e)
+    {
+        CommitPending();
+        PinRequested?.Invoke(RenderResult(), _capture.Bounds.X + _selection.X, _capture.Bounds.Y + _selection.Y);
+        Close();
+    }
+
+    private void Undo()
+    {
+        CommitPending();
+        _history.Undo();
+        Commit(null);
+    }
+
+    private void Redo()
+    {
+        CommitPending();
+        _history.Redo();
+        Commit(null);
+    }
+
+    private void CopyAndClose()
+    {
+        CommitPending();
+        if (ScreenshotOutput.Copy(this, RenderResult()))
+        {
+            Close();
+        }
+    }
+
+    private void SaveAndClose()
+    {
+        CommitPending();
+        if (ScreenshotOutput.Save(this, RenderResult()))
+        {
+            Close();
+        }
+    }
+
+    private BitmapSource RenderResult()
+    {
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.PushTransform(new TranslateTransform(-_selection.X, -_selection.Y));
+            dc.DrawImage(_capture.Image, new Rect(0, 0, _imageBounds.Width, _imageBounds.Height));
+            foreach (var item in _history.Items)
+            {
+                dc.DrawDrawing(item);
+            }
+        }
+        var target = new RenderTargetBitmap(_selection.Width, _selection.Height, 96, 96, PixelFormats.Pbgra32);
+        target.Render(visual);
+        // Screenshots are opaque; dropping alpha avoids black pictures in programs that misread it.
+        var result = new FormatConvertedBitmap(target, PixelFormats.Bgr24, null, 0);
+        result.Freeze();
+        return result;
+    }
+
+    // ── Keyboard ────────────────────────────────────────────────────────────────
+
+    /// <summary>Steps back once: text, polyline, active tool, and finally the overlay itself.</summary>
+    private void CancelStep()
+    {
+        if (_textBox is not null)
+        {
+            RemoveTextBox();
+        }
+        else if (_drawingPolyline)
+        {
+            CancelPolyline();
+        }
+        else if (_tool != ScreenshotTool.None)
+        {
+            SelectTool(ScreenshotTool.None);
+        }
+        else
+        {
+            Close();
+        }
+    }
+
+    protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (_drag != DragMode.None)
+        {
+            return;
+        }
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            CancelStep();
+            return;
+        }
+        // While typing, Enter, Ctrl+C and Ctrl+Z belong to the text box.
+        if (_textBox is not null || _selection.IsEmpty)
+        {
+            return;
+        }
+
+        bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+        Action? action = e.Key switch
+        {
+            Key.Enter when _drawingPolyline => FinishPolyline,
+            Key.Enter => CopyAndClose,
+            Key.C when ctrl => CopyAndClose,
+            Key.S when ctrl => SaveAndClose,
+            Key.Z when ctrl && shift => Redo,
+            Key.Z when ctrl => Undo,
+            Key.Y when ctrl => Redo,
+            _ => null
+        };
+        if (action is not null)
+        {
+            e.Handled = true;
+            action();
+        }
+    }
+}

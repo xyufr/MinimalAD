@@ -9,6 +9,7 @@
 - **Windows 11 原生任务栏实时监控（Taskbar Performance Monitor）**：参考 TrafficMonitor / TaskbarMonitor / macOS Stats 设计，无需 DLL 注入或修改 Explorer 进程，直接在 Windows 11 任务栏右侧显示实时性能指标（默认精简显示 **CPU / RAM / DEF**），支持 **Compact / Standard / Graph** 三种显示模式、浅色/深色主题自动切换、每显示器 DPI 缩放、多显示器副屏任务栏及 Explorer 重启自动恢复，并提供浮动停靠窗口和系统托盘两种兼容备选模式。
 - **Microsoft Defender (`MsMpEng.exe`) 专项监控与告警**：基于原生 `NtQuerySystemInformation` 无需管理员权限即可实时读取 `MsMpEng.exe` 的 CPU、内存与磁盘读写速度，统计 24 小时平均/峰值 CPU、运行模式（`Active` / `Passive` / `Disabled` / `Unknown`）与实时保护状态；当 Defender CPU 持续超限（默认 `>= 30%` 持续 `10s`）时自动发送 Windows 通知并记录同期活跃开发进程（Visual Studio / MSBuild / dotnet / NuGet）。
 - **macOS Stats 风格点击展开详细面板**：点击任务栏监控条即可展开 Fluent Design 详细面板，展示 CPU 各逻辑核心使用率、CPU/RAM/GPU/DEF 实时历史曲线（支持 `60s` / `5m` / `30m` / `24h`）、CPU/内存/磁盘 I/O 前 10 进程排名、Defender 状态、MinimalAD 自身资源占用以及 Windows 任务管理器快捷入口。
+- **截图与标注**：按 `Ctrl+PrtSc`，或使用托盘菜单、主界面的“截图”按钮。拖动选择区域后，可用形状、箭头/折线、画笔、荧光笔、马赛克、文字和橡皮擦标注（支持撤销/重做），再复制、保存或钉在屏幕上。所有内容只保留在本机。
 - **三种界面主题**：主界面右上角调色板图标可即时切换 `Light`（默认）/ `Sunny`（暖米色）/ `Dark`，按用户保存；性能详细面板在主题为 `Auto` 时跟随界面主题，任务栏监控条仍跟随 Windows 任务栏深浅色。
 - **完全解耦独立运行**：性能监控模块完全独立于防病毒服务，即使未安装或未启动 `MinimalADService`，性能监控功能仍可独立正常运行。
 - **开发者友好**：内置未变化文件扫描缓存（`6.9x` 提速）与可信开发目录构建产物智能过滤（自动跳过 `bin/`、`obj/`、`.vs/`、`.git/`、`.pdb`、`.ilk`、`.nupkg` 等编译中间文件）。
@@ -79,7 +80,7 @@ MinimalAD/
 ├── src/
 │   ├── MinimalAD.Core/                  # 核心引擎、特征库解析与更新、扫描缓存、开发目录过滤、隔离区、只读 WSC 审计、原生性能采集器与环形缓冲区 (Performance/)
 │   ├── MinimalAD.Service/               # Windows Service 后台服务 (MinimalADService) + Named Pipe IPC
-│   ├── MinimalAD.UI/                    # WPF 图形界面 + 系统托盘图标 (NotifyIcon) + Windows 11 任务栏性能监控组件与 Fluent 详细面板 (Performance/) + 界面主题 (Themes/) + 中英文资源 (Localization/)
+│   ├── MinimalAD.UI/                    # WPF 图形界面 + 系统托盘图标 (NotifyIcon) + Windows 11 任务栏性能监控组件与 Fluent 详细面板 (Performance/) + 截图标注 (Screenshot/) + 界面主题 (Themes/) + 中英文资源 (Localization/)
 │   └── MinimalAD.Installer/             # 安装程序 / 卸载程序 / WSC 审计 / EICAR 测试 / 性能与稳定性基准工具 (MinimalAD.Setup.exe)
 ├── installer/
 │   ├── Build-SingleExe.ps1              # 一键构建单文件 MinimalAD.exe（内置服务载荷）

@@ -1,0 +1,110 @@
+using System.ComponentModel;
+using System.Windows.Interop;
+using MinimalAD.UI.Localization;
+
+namespace MinimalAD.UI.Screenshot;
+
+/// <summary>Owns the global hotkey, the capture overlay and pinned pictures.</summary>
+internal sealed class ScreenshotManager : IDisposable
+{
+    public const string HotkeyText = "Ctrl+PrtSc";
+    private const int HotkeyId = 0x4D41;
+    private static readonly IntPtr HWND_MESSAGE = new(-3);
+
+    private readonly HwndSource _hotkeyWindow;
+    private readonly Action<string> _onError;
+    private readonly List<PinnedImageWindow> _pinned = new();
+    private ScreenshotOverlayWindow? _overlay;
+    private bool _starting;
+
+    public ScreenshotManager(Action<string> onError)
+    {
+        _onError = onError;
+        _hotkeyWindow = new HwndSource(new HwndSourceParameters("MinimalAD.Screenshot")
+        {
+            ParentWindow = HWND_MESSAGE,
+            WindowStyle = 0
+        });
+        _hotkeyWindow.AddHook(OnMessage);
+        HotkeyRegistered = ScreenshotWin32.RegisterHotKey(_hotkeyWindow.Handle, HotkeyId,
+            ScreenshotWin32.MOD_CONTROL | ScreenshotWin32.MOD_NOREPEAT, ScreenshotWin32.VK_SNAPSHOT);
+    }
+
+    /// <summary>False when another application already owns the hotkey; the tray menu and button still work.</summary>
+    public bool HotkeyRegistered { get; }
+
+    /// <summary>
+    /// Freezes the screen and shows the overlay; completes when the overlay closes.
+    /// <paramref name="delay"/> gives a closing menu or window time to disappear from the picture.
+    /// </summary>
+    public async Task CaptureAsync(TimeSpan delay)
+    {
+        if (_starting || _overlay is not null)
+        {
+            _overlay?.Activate();
+            return;
+        }
+
+        var closed = new TaskCompletionSource();
+        _starting = true;
+        try
+        {
+            if (delay > TimeSpan.Zero)
+            {
+                await Task.Delay(delay);
+            }
+            _overlay = new ScreenshotOverlayWindow(ScreenCapture.TakeDesktop());
+            _overlay.PinRequested += (image, x, y) => Pin(image, x, y);
+            _overlay.Closed += (_, _) =>
+            {
+                _overlay = null;
+                closed.TrySetResult();
+            };
+            _overlay.Open();
+        }
+        catch (Exception ex) when (ex is Win32Exception or System.Runtime.InteropServices.ExternalException or OutOfMemoryException)
+        {
+            // For example while the desktop is locked or a UAC prompt is showing.
+            _overlay?.Close();
+            _overlay = null;
+            _onError(LocalizationManager.Format("ShotCaptureFailedFmt", ex.Message));
+            return;
+        }
+        finally
+        {
+            _starting = false;
+        }
+        await closed.Task;
+    }
+
+    private void Pin(System.Windows.Media.Imaging.BitmapSource image, int x, int y)
+    {
+        var window = PinnedImageWindow.Open(image, x, y);
+        _pinned.Add(window);
+        window.Closed += (_, _) => _pinned.Remove(window);
+    }
+
+    private IntPtr OnMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == ScreenshotWin32.WM_HOTKEY && wParam.ToInt32() == HotkeyId)
+        {
+            handled = true;
+            _ = CaptureAsync(TimeSpan.Zero);
+        }
+        return IntPtr.Zero;
+    }
+
+    public void Dispose()
+    {
+        if (HotkeyRegistered)
+        {
+            ScreenshotWin32.UnregisterHotKey(_hotkeyWindow.Handle, HotkeyId);
+        }
+        _hotkeyWindow.Dispose();
+        _overlay?.Close();
+        foreach (var window in _pinned.ToArray())
+        {
+            window.Close();
+        }
+    }
+}

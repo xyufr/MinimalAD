@@ -365,6 +365,8 @@
                     <Border x:Name="ServiceBadge" VerticalAlignment="Center" Background="{DynamicResource BadgeInfoBg}" CornerRadius="12" Padding="10,4" Margin="0,0,8,0">
                         <TextBlock x:Name="ServiceBadgeText" Text="{DynamicResource ServiceChecking}" FontSize="12" Foreground="{DynamicResource BadgeInfoFg}"/>
                     </Border>
+                    <Button Content="{DynamicResource BtnScreenshot}" Margin="0,0,8,0"
+                            Style="{StaticResource SecondaryButton}" Click="OnScreenshotClick"/>
                     <Button Content="{DynamicResource BtnRefresh}" Style="{StaticResource SecondaryButton}" Click="OnRefreshClick"/>
                     <ComboBox x:Name="ThemeCombo" Tag="Theme" Width="56" Margin="8,0,0,0"
                               AutomationProperties.Name="{DynamicResource ThemeLabel}"
