@@ -488,7 +488,8 @@
                                 <Button Content="{DynamicResource BtnScanFolder}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="OnScanFolderClick"/>
                                 <Button Content="{DynamicResource BtnQuickDownloads}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnQuickDownloadsClick"/>
                                 <Button Content="{DynamicResource BtnUpdateSig}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnUpdateSignaturesClick"/>
-                                <Button Content="{DynamicResource BtnClearCache}" Style="{StaticResource SecondaryButton}" Click="OnClearCacheClick"/>
+                                <Button Content="{DynamicResource BtnClearCache}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnClearCacheClick"/>
+                                <Button Content="{DynamicResource BtnScreenshotSettings}" Style="{StaticResource SecondaryButton}" Click="OnScreenshotSettingsClick"/>
                             </WrapPanel>
                         </Border>
 
@@ -888,8 +889,7 @@
                                 <Button Content="{DynamicResource PerfBtnSave}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="OnPerfSaveSettingsClick"/>
                                 <Button Content="{DynamicResource PerfBtnOpenPanel}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnPerfOpenDetailClick"/>
                                 <Button Content="{DynamicResource PerfBtnExportCsv}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnPerfExportCsvClick"/>
-                                <Button Content="{DynamicResource PerfBtnRestoreDefault}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnPerfRestoreDefaultsClick"/>
-                                <Button Content="{DynamicResource BtnScreenshotSettings}" Style="{StaticResource SecondaryButton}" Click="OnScreenshotSettingsClick"/>
+                                <Button Content="{DynamicResource PerfBtnRestoreDefault}" Style="{StaticResource SecondaryButton}" Click="OnPerfRestoreDefaultsClick"/>
                             </WrapPanel>
                         </Border>
                     </StackPanel>
