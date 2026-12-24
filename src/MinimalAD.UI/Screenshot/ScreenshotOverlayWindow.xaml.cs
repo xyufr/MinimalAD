@@ -83,6 +83,8 @@ internal partial class ScreenshotOverlayWindow : Window
     private readonly RectangleGeometry _clipGeometry = new();
 
     private PixelRect _selection;
+    /// <summary>The window selected when the overlay opened; empty once the user starts annotating.</summary>
+    private PixelRect _suggestedSelection;
     private PixelRect _dragStartSelection;
     private SelectionEdge _dragEdges;
     private DragMode _drag;
@@ -168,7 +170,14 @@ internal partial class ScreenshotOverlayWindow : Window
     /// <summary>Raised just before closing, with the area to scroll in physical screen pixels and its monitor.</summary>
     public event Action<PixelRect, ScreenshotWin32.MonitorArea>? ScrollRequested;
 
-    public void Open()
+    /// <summary>
+    /// While the suggestion is unchanged, dragging inside it selects a new area. Otherwise a maximized window would
+    /// leave no room to do so.
+    /// </summary>
+    private bool IsSuggestedSelection => !_selection.IsEmpty && _selection == _suggestedSelection;
+
+    /// <summary>Shows the overlay, optionally with an area in physical screen pixels already selected.</summary>
+    public void Open(PixelRect? suggestion = null)
     {
         using (ScreenshotWin32.UsePhysicalPixels())
         {
@@ -177,6 +186,18 @@ internal partial class ScreenshotOverlayWindow : Window
             Show();
             ScreenshotWin32.PlaceTopmost(handle, _capture.Bounds);
             ScreenshotWin32.SetForegroundWindow(handle);
+        }
+        if (suggestion is { } area)
+        {
+            // Parts of the window can be outside the desktop.
+            double x = area.X - _capture.Bounds.X;
+            double y = area.Y - _capture.Bounds.Y;
+            var visible = SelectionGeometry.FromPoints(x, y, x + area.Width, y + area.Height, _imageBounds);
+            if (visible.Width >= MinSelection && visible.Height >= MinSelection)
+            {
+                _suggestedSelection = visible;
+                SetSelection(visible);
+            }
         }
         Activate();
         Focus();
@@ -246,7 +267,7 @@ internal partial class ScreenshotOverlayWindow : Window
                 CopyAndClose();
                 return;
             }
-            BeginDrag(inside ? DragMode.Move : DragMode.Select, p);
+            BeginDrag(inside && !IsSuggestedSelection ? DragMode.Move : DragMode.Select, p);
         }
         else if (inside)
         {
@@ -428,7 +449,7 @@ internal partial class ScreenshotOverlayWindow : Window
             SelectionEdge.Left | SelectionEdge.Top or SelectionEdge.Right | SelectionEdge.Bottom => Cursors.SizeNWSE,
             SelectionEdge.Right | SelectionEdge.Top or SelectionEdge.Left | SelectionEdge.Bottom => Cursors.SizeNESW,
             _ when showBrush => Cursors.None,
-            _ when _drag == DragMode.Move || (inside && _tool == ScreenshotTool.None && _drag == DragMode.None) => Cursors.SizeAll,
+            _ when _drag == DragMode.Move || (inside && !IsSuggestedSelection && _tool == ScreenshotTool.None && _drag == DragMode.None) => Cursors.SizeAll,
             _ when inside && _tool == ScreenshotTool.Text => Cursors.IBeam,
             _ when _tool != ScreenshotTool.None && !inside => Cursors.Arrow,
             _ => Cursors.Cross
@@ -911,6 +932,10 @@ internal partial class ScreenshotOverlayWindow : Window
         CommitPending();
         Magnifier.Visibility = Visibility.Collapsed;
         _tool = tool;
+        if (tool != ScreenshotTool.None)
+        {
+            _suggestedSelection = default;
+        }
         foreach (var (candidate, button) in _toolButtons)
         {
             button.IsChecked = candidate == tool;

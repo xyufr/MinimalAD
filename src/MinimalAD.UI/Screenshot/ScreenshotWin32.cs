@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using MinimalAD.Core.Screenshot;
@@ -24,6 +25,9 @@ internal static class ScreenshotWin32
     private const int SM_YVIRTUALSCREEN = 77;
     private const int SM_CXVIRTUALSCREEN = 78;
     private const int SM_CYVIRTUALSCREEN = 79;
+    private const uint MONITOR_DEFAULTTONEAREST = 2;
+    private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+    private const int DWMWA_CLOAKED = 14;
     private const uint SRCCOPY = 0x00CC0020;
     private const uint DIB_RGB_COLORS = 0;
     private static readonly IntPtr HWND_TOPMOST = new(-1);
@@ -52,6 +56,45 @@ internal static class ScreenshotWin32
             return true;
         }, IntPtr.Zero);
         return monitors;
+    }
+
+    /// <summary>
+    /// Visible frame of the active window in physical screen pixels, without its shadow.
+    /// Null when there is none, for example while the desktop or the taskbar is active.
+    /// </summary>
+    internal static PixelRect? GetActiveWindowBounds()
+    {
+        using var _ = UsePhysicalPixels();
+        IntPtr window = GetForegroundWindow();
+        if (window == IntPtr.Zero || !IsWindowVisible(window) || IsIconic(window))
+        {
+            return null;
+        }
+        var className = new StringBuilder(256);
+        GetClassName(window, className, className.Capacity);
+        if (className.ToString() is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd")
+        {
+            return null;
+        }
+        // Suspended store apps and windows on another virtual desktop count as visible but are not drawn.
+        if (DwmGetWindowAttribute(window, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0)
+        {
+            return null;
+        }
+        if (DwmGetWindowAttribute(window, DWMWA_EXTENDED_FRAME_BOUNDS, out RECT r, Marshal.SizeOf<RECT>()) != 0)
+        {
+            return null;
+        }
+        // The borders of a maximized window can reach into the neighbouring monitor.
+        var info = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
+        if (IsZoomed(window) && GetMonitorInfo(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), ref info))
+        {
+            r.Left = Math.Max(r.Left, info.rcMonitor.Left);
+            r.Top = Math.Max(r.Top, info.rcMonitor.Top);
+            r.Right = Math.Min(r.Right, info.rcMonitor.Right);
+            r.Bottom = Math.Min(r.Bottom, info.rcMonitor.Bottom);
+        }
+        return new PixelRect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
     }
 
     internal static BitmapSource CaptureScreenBgr32(PixelRect bounds)
@@ -167,6 +210,37 @@ internal static class ScreenshotWin32
 
     /// <summary>Turns the mouse wheel at the pointer position; negative scrolls down.</summary>
     internal static void Wheel(int delta) => mouse_event(MOUSEEVENTF_WHEEL, 0, 0, delta, IntPtr.Zero);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsZoomed(IntPtr hWnd);
+
+    [DllImport("user32.dll", EntryPoint = "GetClassNameW", CharSet = CharSet.Unicode)]
+    private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hWnd, uint dwFlags);
+
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out RECT pvAttribute, int cbAttribute);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
 
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
     private static extern nint GetWindowLongPtr(IntPtr hWnd, int nIndex);
@@ -284,6 +358,15 @@ internal static class ScreenshotWin32
         public int Top;
         public int Right;
         public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MONITORINFO
+    {
+        public uint cbSize;
+        public RECT rcMonitor;
+        public RECT rcWork;
+        public uint dwFlags;
     }
 
     private sealed class DpiScope(IntPtr previous) : IDisposable

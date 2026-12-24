@@ -83,8 +83,9 @@ internal sealed class ScreenshotManager : IDisposable
     /// <summary>
     /// Freezes the screen and shows the overlay; completes when the overlay and a scrolling capture have ended.
     /// <paramref name="delay"/> gives a closing menu or window time to disappear from the picture.
+    /// <paramref name="selectActiveWindow"/> starts with the active window selected instead of an empty selection.
     /// </summary>
-    public async Task CaptureAsync(TimeSpan delay)
+    public async Task CaptureAsync(TimeSpan delay, bool selectActiveWindow = false)
     {
         if (_starting || _scrolling || _overlay is not null)
         {
@@ -101,6 +102,8 @@ internal sealed class ScreenshotManager : IDisposable
             {
                 await Task.Delay(delay);
             }
+            // Read before the overlay opens and becomes the active window itself.
+            var activeWindow = selectActiveWindow ? ScreenshotWin32.GetActiveWindowBounds() : null;
             _overlay = new ScreenshotOverlayWindow(ScreenCapture.TakeDesktop());
             _overlay.PinRequested += (image, x, y) => Pin(image, x, y);
             _overlay.TextRequested += ReadText;
@@ -111,7 +114,7 @@ internal sealed class ScreenshotManager : IDisposable
                 MemorySaver.CleanUpSoon();
                 closed.TrySetResult();
             };
-            _overlay.Open();
+            _overlay.Open(activeWindow);
         }
         catch (Exception ex) when (ex is Win32Exception or System.Runtime.InteropServices.ExternalException or OutOfMemoryException)
         {
@@ -189,7 +192,7 @@ internal sealed class ScreenshotManager : IDisposable
         if (msg == ScreenshotWin32.WM_HOTKEY && wParam.ToInt32() == HotkeyId)
         {
             handled = true;
-            _ = CaptureAsync(TimeSpan.Zero);
+            _ = CaptureAsync(TimeSpan.Zero, selectActiveWindow: true);
         }
         return IntPtr.Zero;
     }
