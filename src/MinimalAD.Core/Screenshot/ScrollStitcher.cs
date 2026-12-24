@@ -15,6 +15,17 @@ public enum ScrollStep
     Partial
 }
 
+/// <summary>Why a picture does not continue the joined one.</summary>
+public enum ScrollMismatch
+{
+    /// <summary>Scrolled too far in either direction, or something else is shown.</summary>
+    Unknown,
+    /// <summary>The content is a little above the end of the joined picture.</summary>
+    ScrolledUp,
+    /// <summary>Nothing scrolled, but a part looks different, such as a menu, an animation or a loaded image.</summary>
+    ContentChanged
+}
+
 /// <summary>
 /// Joins pictures of a scrolling area into one tall picture. Pictures are 32-bit BGR without padding, all of one size.
 /// Fixed headers, footers and sidebars are handled because only pixels that changed decide how far the content moved.
@@ -26,6 +37,13 @@ public sealed class ScrollStitcher
     private const int MaxSamples = 6000;
     private const int MinSamples = 30;
     private const double MinScore = 0.75;
+
+    // A large floating banner hides most of what both pictures show. A few exact matches are enough if nothing else fits.
+    private const double MinClearScore = 0.12;
+    private const int MinClearMatches = 60;
+    private const int MinClearRows = 12;
+    private const int CellsPerSide = 8;
+    private const double MinSameCells = 0.6;
 
     // The joined picture from top to bottom. It always ends with the rows of the previous picture.
     private readonly List<Part> _parts = new();
@@ -39,6 +57,12 @@ public sealed class ScrollStitcher
     private bool _hasFixedRows;
     private int _height;
     private byte[] _previous;
+
+    /// <summary>Rows of the previous picture above this are not in the joined one; older pictures show them better.</summary>
+    private int _previousSeam;
+
+    /// <summary>Same position as <see cref="_previous"/>, but with changed content. Never part of the result itself.</summary>
+    private byte[]? _changed;
 
     public ScrollStitcher(int width, int height, byte[] first)
     {
@@ -69,18 +93,87 @@ public sealed class ScrollStitcher
     public double LastStillPart { get; private set; }
 
     /// <param name="maxStillPart">With more unmoved content than this, the result is <see cref="ScrollStep.Partial"/>.</param>
-    /// <param name="expectedShift">Decides between equally good positions in repeating content; 0 if unknown.</param>
+    /// <param name="expectedShift">
+    /// Decides between equally good positions in repeating content, and must fit if only little of the content does.
+    /// 0 if unknown.
+    /// </param>
     public ScrollStep Add(byte[] frame, int expectedShift = 0, double maxStillPart = 1)
     {
         if (frame.Length != _previous.Length)
         {
             throw new ArgumentException("The picture has the wrong size.", nameof(frame));
         }
+        var step = Add(_previous, frame, expectedShift, maxStillPart);
+        if (step == ScrollStep.NoOverlap && _changed is not null)
+        {
+            step = Add(_changed, frame, expectedShift, maxStillPart);
+        }
+        return step;
+    }
+
+    /// <summary>
+    /// Explains <see cref="ScrollStep.NoOverlap"/>. After <see cref="ScrollMismatch.ContentChanged"/> the next pictures
+    /// can also continue from <paramref name="frame"/>.
+    /// </summary>
+    /// <param name="maxStillPart">As in <see cref="Add(byte[], int, double)"/>: this much stays still in a normal scroll.</param>
+    public ScrollMismatch Explain(byte[] frame, double maxStillPart)
+    {
+        if (frame.Length != _previous.Length)
+        {
+            throw new ArgumentException("The picture has the wrong size.", nameof(frame));
+        }
+        double limit = Math.Max(MinSameCells, maxStillPart);
+        if (MeasureSameCells(_previous, frame) > limit || (_changed is not null && MeasureSameCells(_changed, frame) > limit))
+        {
+            _changed = (byte[])frame.Clone();
+            return ScrollMismatch.ContentChanged;
+        }
+
+        double stillPart = LastStillPart;
+        // Seen backwards, scrolling up is scrolling down.
+        var (step, _) = FindShift(frame, _previous, CountUnchangedRows(_previous, frame, fromTop: false), 0);
+        LastStillPart = stillPart;
+        return step == ScrollStep.Added ? ScrollMismatch.ScrolledUp : ScrollMismatch.Unknown;
+    }
+
+    /// <summary>
+    /// Part of the cells with content that look exactly the same. Whole cells, because table lines and regular text
+    /// fit in many places after a scroll as well.
+    /// </summary>
+    private double MeasureSameCells(byte[] before, byte[] after)
+    {
+        var a = MemoryMarshal.Cast<byte, uint>(before);
+        var b = MemoryMarshal.Cast<byte, uint>(after);
+        Span<bool> hasContent = stackalloc bool[CellsPerSide * CellsPerSide];
+        Span<bool> differs = stackalloc bool[CellsPerSide * CellsPerSide];
+        // A fixed header and footer look the same wherever the page is.
+        int top = _fixedTop, rows = _height - _fixedBottom - top;
+        for (int y = 1; y < rows; y++)
+        {
+            int row = (top + y) * Width, cellRow = y * CellsPerSide / rows * CellsPerSide;
+            for (int x = 0; x < Width; x++)
+            {
+                int cell = cellRow + x * CellsPerSide / Width;
+                hasContent[cell] |= !Same(b[row + x], b[row + x - Width], EdgeContrast);
+                differs[cell] |= !Same(a[row + x], b[row + x], ColorTolerance);
+            }
+        }
+        int same = 0, total = 0;
+        for (int i = 0; i < hasContent.Length; i++)
+        {
+            total += hasContent[i] || differs[i] ? 1 : 0;
+            same += hasContent[i] && !differs[i] ? 1 : 0;
+        }
+        return total == 0 ? 0 : same / (double)total;
+    }
+
+    private ScrollStep Add(byte[] previous, byte[] frame, int expectedShift, double maxStillPart)
+    {
         // Rows at the bottom that did not change can be a fixed footer. They cannot show where the content went, and
         // they are replaced instead of kept.
-        int footer = CountUnchangedRows(frame, fromTop: false);
-        int header = CountUnchangedRows(frame, fromTop: true);
-        var (step, shift) = FindShift(_previous, frame, footer, expectedShift);
+        int footer = CountUnchangedRows(previous, frame, fromTop: false);
+        int header = CountUnchangedRows(previous, frame, fromTop: true);
+        var (step, shift) = FindShift(previous, frame, footer, expectedShift);
         if (step != ScrollStep.Added)
         {
             return step;
@@ -98,15 +191,82 @@ public sealed class ScrollStitcher
         int overlap = _height - shift;
         int last = overlap - Math.Min(footer, overlap);
         int first = Math.Min(header, last);
-        int seam = (first + last) / 2;
+        int seam = FindSeam(previous, frame, shift, first, last);
+        _previousSeam = seam;
         RemoveBottomRows(overlap - seam);
         int stride = Width * 4;
         int added = _height - seam;
         Append(frame.AsSpan((_height - added) * stride, added * stride).ToArray(), added);
         _previous = (byte[])frame.Clone();
+        _changed = null;
         LastShift = shift;
         return ScrollStep.Added;
     }
+
+    /// <summary>
+    /// The middle of the largest part that looks the same in both pictures. Floating banners and half-transparent headers
+    /// do not, and would otherwise be repeated in every step.
+    /// </summary>
+    private int FindSeam(byte[] before, byte[] after, int shift, int first, int last)
+    {
+        if (last <= first)
+        {
+            return first;
+        }
+        var a = MemoryMarshal.Cast<byte, uint>(before);
+        var b = MemoryMarshal.Cast<byte, uint>(after);
+        int rows = last - first;
+        var different = new int[rows];
+        // Above the seam everything comes from the previous picture, possibly with a floating banner, and below it from
+        // the new one, possibly with a header. Edges that stayed in place give them away.
+        var banner = new int[rows];
+        var header = new int[rows];
+        for (int y = 0; y < rows; y++)
+        {
+            int row = (first + y) * Width, source = row + shift * Width;
+            for (int x = 0; x < Width; x++)
+            {
+                if (Same(a[source + x], b[row + x], ColorTolerance))
+                {
+                    continue;
+                }
+                different[y]++;
+                banner[y] += first + y + shift >= _previousSeam && IsFixedEdge(a, b, source + x) ? 1 : 0;
+                header[y] += IsFixedEdge(a, b, row + x) ? 1 : 0;
+            }
+        }
+        // Cut where the fewest of these end up in the picture.
+        var kept = new long[rows + 1];
+        kept[0] = header.Sum(n => (long)n);
+        for (int y = 0; y < rows; y++)
+        {
+            kept[y + 1] = kept[y] + banner[y] - header[y];
+        }
+        long fewest = kept.Min() + Width / 50;
+        // Something fixed at the side, such as the scroll bar, differs in every row.
+        var sorted = (int[])different.Clone();
+        Array.Sort(sorted);
+        int allowed = sorted[sorted.Length / 10] + Width / 50;
+        int bestStart = 0, bestLength = 0, start = 0;
+        for (int i = 0; i <= different.Length; i++)
+        {
+            if (i < different.Length && different[i] <= allowed && kept[i] <= fewest)
+            {
+                continue;
+            }
+            if (i - start > bestLength)
+            {
+                (bestStart, bestLength) = (start, i - start);
+            }
+            start = i + 1;
+        }
+        return first + (bestLength > 0 ? bestStart + bestLength / 2 : Array.IndexOf(kept, kept.Min()));
+    }
+
+    private bool IsFixedEdge(ReadOnlySpan<uint> before, ReadOnlySpan<uint> after, int index) =>
+        index >= Width && Same(before[index], after[index], ColorTolerance)
+        && Same(before[index - Width], after[index - Width], ColorTolerance)
+        && !Same(after[index], after[index - Width], EdgeContrast);
 
     /// <summary>
     /// Changes the height of the pictures after the user moved the lower edge of the area. The joined picture gets longer
@@ -128,6 +288,7 @@ public sealed class ScrollStitcher
         Append(frame.AsSpan(seam * Width * 4).ToArray(), height - seam);
         _height = height;
         _previous = (byte[])frame.Clone();
+        _changed = null;
     }
 
     /// <summary>Copies rows of the joined picture. Can be used from any thread once nothing is added any more.</summary>
@@ -249,7 +410,7 @@ public sealed class ScrollStitcher
             {
                 foreach (int ignored in new[] { margin, 0 })
                 {
-                    int shift = MatchShift(a, b, width, height, changed, ignored, end - ignored * width, exact, expected);
+                    int shift = MatchShift(before, after, width, height, changed, ignored, end - ignored * width, exact, expected);
                     if (shift > 0)
                     {
                         LastStillPart = MeasureStillPart(a, b, changed, still, shift);
@@ -288,15 +449,17 @@ public sealed class ScrollStitcher
 
     /// <summary>Compares every possible shift and returns the best one, or 0 if none is convincing.</summary>
     /// <param name="exact">False also accepts content that moved by a fraction of a pixel.</param>
-    private static int MatchShift(ReadOnlySpan<uint> before, ReadOnlySpan<uint> after, int width, int height,
+    private static int MatchShift(byte[] beforeBytes, byte[] afterBytes, int width, int height,
         List<int> changed, int firstRow, int end, bool exact, int expected)
     {
         int stride = Math.Max(1, changed.Count / MaxSamples);
         int needed = Math.Max(MinSamples / 2, changed.Count / stride / 20);
         var scores = new double[height];
-        double best = 0;
-        for (int shift = 1; shift < height; shift++)
+        var matches = new int[height];
+        Parallel.For(1, height, shift =>
         {
+            var before = MemoryMarshal.Cast<byte, uint>(beforeBytes);
+            var after = MemoryMarshal.Cast<byte, uint>(afterBytes);
             int offset = shift * width;
             int tested = 0, matched = 0;
             for (int n = 0; n < changed.Count; n += stride)
@@ -323,12 +486,13 @@ public sealed class ScrollStitcher
             if (tested >= needed)
             {
                 scores[shift] = matched / (double)tested;
-                best = Math.Max(best, scores[shift]);
+                matches[shift] = matched;
             }
-        }
+        });
+        double best = scores.Max();
         if (best < MinScore)
         {
-            return 0;
+            return exact ? FindClearShift(beforeBytes, afterBytes, width, changed, stride, firstRow, end, scores, matches, expected) : 0;
         }
 
         int found = 0;
@@ -338,6 +502,11 @@ public sealed class ScrollStitcher
             {
                 found = shift;
             }
+        }
+        // Being close to the expected position must not cost a row.
+        for (int shift = Math.Max(1, found - 3), last = Math.Min(found + 3, height - 1); shift <= last; shift++)
+        {
+            found = scores[shift] > scores[found] ? shift : found;
         }
         if (!exact)
         {
@@ -351,6 +520,67 @@ public sealed class ScrollStitcher
             }
         }
         return found;
+    }
+
+    /// <summary>
+    /// The shift with the most matches, if it fits far better than all others and in enough rows. One line that fits by
+    /// chance is not enough.
+    /// </summary>
+    private static int FindClearShift(byte[] beforeBytes, byte[] afterBytes, int width, List<int> changed, int stride,
+        int firstRow, int end, double[] scores, int[] matches, int expected)
+    {
+        int found = Array.IndexOf(matches, matches.Max());
+        if (expected > 0)
+        {
+            // Sections that open or close by themselves move parts of the page. The wheel says which part to follow.
+            int nearby = expected;
+            for (int shift = Math.Max(1, expected - 3); shift <= Math.Min(expected + 3, scores.Length - 1); shift++)
+            {
+                nearby = matches[shift] > matches[Math.Min(nearby, scores.Length - 1)] ? shift : nearby;
+            }
+            var sorted = (int[])matches.Clone();
+            Array.Sort(sorted);
+            if (nearby < scores.Length && matches[nearby] >= Math.Max(MinClearMatches, 5 * sorted[sorted.Length / 2])
+                && matches[nearby] >= matches[found] / 4 && scores[nearby] >= MinClearScore && CountMatchingRows(nearby) >= MinClearRows)
+            {
+                return nearby;
+            }
+            if (Math.Abs(found - expected) > Math.Max(3, expected / 50))
+            {
+                // Too uncertain. A shorter step shows more of the same content.
+                return 0;
+            }
+        }
+        if (matches[found] < MinClearMatches || scores[found] < MinClearScore)
+        {
+            return 0;
+        }
+        for (int shift = 1; shift < scores.Length; shift++)
+        {
+            if (Math.Abs(shift - found) > 3 && (scores[shift] > scores[found] / 2 || matches[shift] > matches[found] / 2))
+            {
+                return 0;
+            }
+        }
+        return CountMatchingRows(found) >= MinClearRows ? found : 0;
+
+        int CountMatchingRows(int shift)
+        {
+            var before = MemoryMarshal.Cast<byte, uint>(beforeBytes);
+            var after = MemoryMarshal.Cast<byte, uint>(afterBytes);
+            var rows = new HashSet<int>();
+            int offset = shift * width;
+            for (int n = 0; n < changed.Count; n += stride)
+            {
+                int i = changed[n];
+                if (i >= firstRow * width && i + offset < end && Same(after[i], before[i + offset], ColorTolerance)
+                    && Same(after[i - width], before[i + offset - width], ColorTolerance))
+                {
+                    rows.Add(i / width);
+                }
+            }
+            return rows.Count;
+        }
     }
 
     /// <summary>True if the colour can be a mix of the pixel and the one above or below it.</summary>
@@ -372,9 +602,9 @@ public sealed class ScrollStitcher
     }
 
     /// <summary>Counts from the top or bottom edge until the first row that differs from the previous picture.</summary>
-    private int CountUnchangedRows(byte[] frame, bool fromTop)
+    private int CountUnchangedRows(byte[] previous, byte[] frame, bool fromTop)
     {
-        var a = MemoryMarshal.Cast<byte, uint>(_previous);
+        var a = MemoryMarshal.Cast<byte, uint>(previous);
         var b = MemoryMarshal.Cast<byte, uint>(frame);
         // The scroll bar moves next to a fixed header or footer.
         int allowed = Width / 50;

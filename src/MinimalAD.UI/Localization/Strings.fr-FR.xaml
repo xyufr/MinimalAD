@@ -326,7 +326,9 @@
     <sys:String x:Key="ShotScrollBroken">Arrêté, raccord impossible</sys:String>
     <sys:String x:Key="ShotScrollStill">Aucun défilement</sys:String>
     <sys:String x:Key="ShotScrollAdjustHint">Tirez la poignée du bas ou faites défiler vous-même</sys:String>
-    <sys:String x:Key="ShotScrollBackHint">Raccord impossible. Revenez à la dernière partie.</sys:String>
+    <sys:String x:Key="ShotScrollBackHint">Fin perdue. Revenez-y, puis défilez lentement.</sys:String>
+    <sys:String x:Key="ShotScrollUpHint">Vous êtes remonté. Redescendez à la fin.</sys:String>
+    <sys:String x:Key="ShotScrollChangedHint">Le contenu a changé. Vous pouvez continuer.</sys:String>
     <sys:String x:Key="ShotScrollStop">Arrêter (Échap)</sys:String>
     <sys:String x:Key="ShotScrollLimit">La longueur maximale est atteinte. La suite du contenu n’a pas été capturée.</sys:String>
     <sys:String x:Key="ShotScrollLost">Le contenu a trop changé pour continuer : l’image s’arrête ici. Essayez une zone plus haute ou sans animation.</sys:String>

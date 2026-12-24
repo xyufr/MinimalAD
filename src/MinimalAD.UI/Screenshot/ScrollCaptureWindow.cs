@@ -442,7 +442,7 @@ internal sealed class ScrollCaptureWindow : Window
             }
             ShowStatus("ShotScrollRunning", ScrollPicture.IsPdfOnly(stitcher) ? "ShotScrollPdfHint" : "ShotScrollRunningHint", stitcher.Height);
 
-            int notches = _notchHeight > 0 ? Math.Clamp((int)(_area.Height * StepPart / _notchHeight), 1, MaxNotches) : 1;
+            int notches = _notchHeight > 0 ? Math.Clamp((int)(_area.Height * StepPart * (1 - _stillPart) / _notchHeight), 1, MaxNotches) : 1;
             int expected = (int)(notches * _notchHeight);
             var step = await StepAsync(stitcher, notches, expected, StillLimit);
             if (step == ScrollStep.Partial)
@@ -452,11 +452,17 @@ internal sealed class ScrollCaptureWindow : Window
 
             bool exact = step == ScrollStep.Added;
             lost |= step == ScrollStep.NoOverlap;
-            for (int i = 0; i < 3 && step == ScrollStep.NoOverlap && !_stop && CanScroll(); i++)
+            int back = Math.Max(1, notches / 2);
+            for (int i = 1; i <= 3 && step == ScrollStep.NoOverlap && !_stop && CanScroll(); i++)
             {
                 // It went too far, or something else moved: go back a little and compare again.
-                ScreenshotWin32.Wheel(Math.Max(1, notches / 2) * WheelNotch);
-                step = await AddFrameAsync(stitcher, 0, StillLimit);
+                ScreenshotWin32.Wheel(back * WheelNotch);
+                step = await AddFrameAsync(stitcher, (int)(Math.Max(0, notches - i * back) * _notchHeight), StillLimit);
+            }
+            if (lost && step is ScrollStep.NoOverlap or ScrollStep.Unchanged && !_stop && CanScroll())
+            {
+                // At the end of the page the last step is shorter than expected, and a banner can cover most of it.
+                step = await StepAsync(stitcher, notches, 0, 1);
             }
 
             if (step == ScrollStep.Added)
@@ -498,6 +504,7 @@ internal sealed class ScrollCaptureWindow : Window
 
         // False while the area shows something that does not continue the picture.
         bool aligned = note != "ShotScrollLost";
+        string mismatchHint = "ShotScrollBackHint";
         byte[] last = Array.Empty<byte>();
         while (!_finish && !_continue)
         {
@@ -513,7 +520,7 @@ internal sealed class ScrollCaptureWindow : Window
                 {
                     note = null;
                 }
-                ShowStatus("ShotScrollStopped", aligned ? "ShotScrollAdjustHint" : "ShotScrollBackHint", stitcher.Height);
+                ShowStatus("ShotScrollStopped", aligned ? "ShotScrollAdjustHint" : mismatchHint, stitcher.Height);
                 last = Array.Empty<byte>();
                 continue;
             }
@@ -531,8 +538,13 @@ internal sealed class ScrollCaptureWindow : Window
                 ShowStatus("ShotScrollFull", "ShotScrollAdjustHint", stitcher.Height);
                 continue;
             }
-            var step = await Task.Run(() => stitcher.Add(frame, 0, StillLimit));
-            aligned = step != ScrollStep.NoOverlap;
+            var (step, mismatch) = await Task.Run(() =>
+            {
+                var result = stitcher.Add(frame, 0, StillLimit);
+                return (result, result == ScrollStep.NoOverlap ? stitcher.Explain(frame, StillLimit) : ScrollMismatch.Unknown);
+            });
+            // Changed content is still at the right position.
+            aligned = step != ScrollStep.NoOverlap || mismatch == ScrollMismatch.ContentChanged;
             if (step == ScrollStep.Added)
             {
                 note = null;
@@ -540,8 +552,14 @@ internal sealed class ScrollCaptureWindow : Window
             }
             else if (step == ScrollStep.NoOverlap)
             {
-                // Scrolled up, or down too fast. The capture continues as soon as the last part is visible again.
-                ShowStatus("ShotScrollStopped", "ShotScrollBackHint", stitcher.Height);
+                // The capture continues as soon as the last part is visible again.
+                mismatchHint = mismatch switch
+                {
+                    ScrollMismatch.ScrolledUp => "ShotScrollUpHint",
+                    ScrollMismatch.ContentChanged => "ShotScrollChangedHint",
+                    _ => "ShotScrollBackHint"
+                };
+                ShowStatus("ShotScrollStopped", mismatchHint, stitcher.Height);
             }
             else if (step == ScrollStep.Partial)
             {
@@ -579,7 +597,14 @@ internal sealed class ScrollCaptureWindow : Window
     private async Task<ScrollStep> AddFrameAsync(ScrollStitcher stitcher, int expectedShift, double maxStillPart)
     {
         byte[] frame = await CaptureSettledAsync();
-        return await Task.Run(() => stitcher.Add(frame, expectedShift, maxStillPart));
+        return await Task.Run(() =>
+        {
+            var step = stitcher.Add(frame, expectedShift, maxStillPart);
+            // An animation, for example at the end of the page, is not a scroll.
+            return step == ScrollStep.NoOverlap && stitcher.Explain(frame, maxStillPart) == ScrollMismatch.ContentChanged
+                ? ScrollStep.Unchanged
+                : step;
+        });
     }
 
     private bool CanScroll()

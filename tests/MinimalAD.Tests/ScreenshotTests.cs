@@ -253,6 +253,141 @@ public sealed class ScreenshotTests
         Assert.Equal(450, stitcher.Height);
     }
 
+    [Fact]
+    public void ScrollStitcher_Explains_ScrollingUpAndTooFar()
+    {
+        var page = CreatePage(3000);
+        var stitcher = new ScrollStitcher(PageWidth, 300, TakeFrame(page, 900, 300, 30, 0));
+        Assert.Equal(ScrollStep.Added, stitcher.Add(TakeFrame(page, 1000, 300, 30, 0)));
+        foreach (var (scroll, expected) in new[] { (900, ScrollMismatch.ScrolledUp), (100, ScrollMismatch.Unknown), (2000, ScrollMismatch.Unknown) })
+        {
+            byte[] frame = TakeFrame(page, scroll, 300, 30, 0);
+            Assert.Equal(ScrollStep.NoOverlap, stitcher.Add(frame, 0, 0.5));
+            Assert.Equal(expected, stitcher.Explain(frame, 0.5));
+        }
+        Assert.Equal(ScrollStep.Added, stitcher.Add(TakeFrame(page, 1120, 300, 30, 0), 0, 0.5));
+        Assert.Equal(520, stitcher.Height);
+    }
+
+    [Fact]
+    public void ScrollStitcher_ContinuesAfterChangedContent_WithoutKeepingIt()
+    {
+        var page = CreatePage(3000);
+        // A menu that covers a part of the page, and stays while the page scrolls.
+        byte[] WithMenu(int scroll)
+        {
+            byte[] frame = TakeFrame(page, scroll, 300, 0, 0);
+            for (int y = 20; y < 130; y++)
+            {
+                frame.AsSpan((y * PageWidth + 10) * 4, 85 * 4).Fill((byte)(y % 8 < 4 ? 0x40 : 0xC0));
+            }
+            return frame;
+        }
+
+        var stitcher = new ScrollStitcher(PageWidth, 300, TakeFrame(page, 0, 300, 0, 0));
+        Assert.Equal(ScrollStep.NoOverlap, stitcher.Add(WithMenu(0), 0, 0.5));
+        Assert.Equal(ScrollMismatch.ContentChanged, stitcher.Explain(WithMenu(0), 0.5));
+        Assert.Equal(300, stitcher.Height);
+        Assert.Equal(TakeFrame(page, 0, 300, 0, 0), ReadAll(stitcher));
+
+        Assert.Equal(ScrollStep.Added, stitcher.Add(TakeFrame(page, 100, 300, 0, 0), 0, 0.5));
+        Assert.Equal(400, stitcher.Height);
+    }
+
+    [Fact]
+    public void ScrollStitcher_ContinuesFromChangedContent_WhenTheOldOneIsGone()
+    {
+        int[] page = CreatePage(3000), other = CreatePage(3000);
+        // An image loaded in the lower part: only the new content fits the next pictures.
+        for (int y = 240; y < 3000; y++)
+        {
+            Array.Copy(CreateNoiseRow(y), 0, other, y * PageWidth, PageWidth);
+        }
+        var stitcher = new ScrollStitcher(PageWidth, 300, TakeFrame(page, 0, 300, 0, 0));
+        byte[] changed = TakeFrame(other, 0, 300, 0, 0);
+        Assert.Equal(ScrollStep.NoOverlap, stitcher.Add(changed));
+        Assert.Equal(ScrollStep.NoOverlap, stitcher.Add(TakeFrame(other, 150, 300, 0, 0)));
+        Assert.Equal(ScrollMismatch.ContentChanged, stitcher.Explain(changed, 0.3));
+        Assert.Equal(ScrollStep.Added, stitcher.Add(TakeFrame(other, 150, 300, 0, 0)));
+        Assert.Equal(150, stitcher.LastShift);
+        Assert.Equal(450, stitcher.Height);
+    }
+
+    /// <summary>A banner that covers the lower part, animates and leaves a strip of the page free at the side.</summary>
+    [Fact]
+    public void ScrollStitcher_JoinsBehindAnimatedBanner_WithoutRepeatingIt()
+    {
+        const int view = 400, banner = 130, step = 150;
+        var page = CreatePage(3000);
+        byte[] Take(int scroll)
+        {
+            byte[] frame = TakeFrame(page, scroll, view, 30, 0);
+            for (int y = view - banner; y < view; y++)
+            {
+                var fixedPart = new Random(y);
+                var animated = new Random(y + scroll * 1000);
+                for (int x = 20; x < PageWidth - 3; x++)
+                {
+                    BitConverter.TryWriteBytes(frame.AsSpan((y * PageWidth + x) * 4), (x < 80 ? animated : fixedPart).Next(0x1000000));
+                }
+            }
+            return frame;
+        }
+
+        var stitcher = new ScrollStitcher(PageWidth, view, Take(0));
+        for (int scroll = step; scroll <= 1500; scroll += step)
+        {
+            Assert.Equal(ScrollStep.Added, stitcher.Add(Take(scroll), step));
+            Assert.Equal(step, stitcher.LastShift);
+        }
+        Assert.Equal(1500 + view, stitcher.Height);
+        Assert.Equal(ScrollStep.Added, stitcher.Add(Take(1570), 70));
+        // A step shorter than the header must not bring the header back.
+        Assert.Equal(ScrollStep.Added, stitcher.Add(Take(1577), 7));
+        Assert.Equal(1577 + view, stitcher.Height);
+        byte[] result = ReadAll(stitcher), expected = TakeFrame(page, 0, 1577 + view, 0, 0);
+        for (int y = 30; y < stitcher.Height - banner; y++)
+        {
+            Assert.Equal(expected.AsSpan(y * PageWidth * 4, 600).ToArray(), result.AsSpan(y * PageWidth * 4, 600).ToArray());
+        }
+    }
+
+    /// <summary>The larger part of what both pictures show moved by itself while the page scrolled.</summary>
+    [Fact]
+    public void ScrollStitcher_FollowsTheWheel_WhenPartsOfThePageMove()
+    {
+        const int view = 400, step = 160, moved = 40;
+        int[] page = CreatePage(2000), later = (int[])page.Clone();
+        Array.Copy(page, 200 * PageWidth, later, (200 + moved) * PageWidth, 80 * PageWidth);
+        Array.Fill(later, 0xFFFFFF, 200 * PageWidth, moved * PageWidth);
+        var stitcher = new ScrollStitcher(PageWidth, view, TakeFrame(page, 0, view, 0, 0));
+        // Nothing fits the distance and the rest is uncertain: better a second look than a wrong join.
+        Assert.Equal(ScrollStep.NoOverlap, stitcher.Add(TakeFrame(later, step, view, 0, 0), 240));
+        Assert.Equal(ScrollStep.Added, stitcher.Add(TakeFrame(later, step, view, 0, 0), step));
+        Assert.Equal(step, stitcher.LastShift);
+        Assert.Equal(view + step, stitcher.Height);
+    }
+
+    private static int[] CreateNoiseRow(int y)
+    {
+        var random = new Random(y);
+        return Enumerable.Range(0, PageWidth).Select(_ => random.Next(0x1000000)).ToArray();
+    }
+
+    /// <summary>The lines of a table are at the same places after a scroll; that must not look like changed content.</summary>
+    [Fact]
+    public void ScrollStitcher_DoesNotTakeAScrolledTable_ForChangedContent()
+    {
+        var page = CreatePage(6000);
+        for (int y = 0; y < 6000; y += 20)
+        {
+            Array.Fill(page, 0x404040, y * PageWidth, PageWidth);
+        }
+        var stitcher = new ScrollStitcher(PageWidth, 300, TakeFrame(page, 0, 300, 0, 0));
+        byte[] frame = TakeFrame(page, 4000, 300, 0, 0);
+        Assert.NotEqual(ScrollMismatch.ContentChanged, stitcher.Explain(frame, 0.5));
+    }
+
     [Theory]
     [InlineData(380)]
     [InlineData(300)]

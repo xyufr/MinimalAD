@@ -326,7 +326,9 @@
     <sys:String x:Key="ShotScrollBroken">内容接不上，已停下</sys:String>
     <sys:String x:Key="ShotScrollStill">选区没有滚动</sys:String>
     <sys:String x:Key="ShotScrollAdjustHint">可拖动下边缘的手柄调整，或自己向下滚动</sys:String>
-    <sys:String x:Key="ShotScrollBackHint">这里接不上，请滚回刚才截到的位置</sys:String>
+    <sys:String x:Key="ShotScrollBackHint">和末尾接不上，请滚回末尾，再慢慢向下滚</sys:String>
+    <sys:String x:Key="ShotScrollUpHint">已滚到上面，向下滚回末尾即可继续</sys:String>
+    <sys:String x:Key="ShotScrollChangedHint">画面内容有变化，可以继续向下滚动</sys:String>
     <sys:String x:Key="ShotScrollStop">停止 (Esc)</sys:String>
     <sys:String x:Key="ShotScrollLimit">已达到最大长度，后面的内容没有截取。</sys:String>
     <sys:String x:Key="ShotScrollLost">内容变化太大，无法继续拼接，图片只到这里为止。可以选择更高的区域，或避开动画后重试。</sys:String>

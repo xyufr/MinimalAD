@@ -326,7 +326,9 @@
     <sys:String x:Key="ShotScrollBroken">Stopped, no match</sys:String>
     <sys:String x:Key="ShotScrollStill">Did not scroll</sys:String>
     <sys:String x:Key="ShotScrollAdjustHint">Drag the handle below, or scroll down yourself</sys:String>
-    <sys:String x:Key="ShotScrollBackHint">No match here. Scroll back to the last part.</sys:String>
+    <sys:String x:Key="ShotScrollBackHint">Lost the end. Go back to it, then scroll slowly.</sys:String>
+    <sys:String x:Key="ShotScrollUpHint">You scrolled up. Scroll down to the end to go on.</sys:String>
+    <sys:String x:Key="ShotScrollChangedHint">The content changed. You can keep scrolling down.</sys:String>
     <sys:String x:Key="ShotScrollStop">Stop (Esc)</sys:String>
     <sys:String x:Key="ShotScrollLimit">The maximum length was reached. The content after it is missing.</sys:String>
     <sys:String x:Key="ShotScrollLost">The content changed too much to continue, so the picture ends here. Try a taller area, or one without animations.</sys:String>
