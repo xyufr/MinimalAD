@@ -6,7 +6,7 @@
 
 > **On a Mac?** [MinimalAD for macOS](https://github.com/xyufr/MinimalAD-mac) is the native version for macOS 14 or later. It has the performance monitor and the screenshot tool, but no antivirus.
 
-![MinimalAD main window, performance detail panel and screenshot toolbar in the Sunny theme](docs/images/minimalad-overview.webp)
+![MinimalAD main window, performance detail panel, screenshot toolbar and screen recording bar in the Sunny theme](docs/images/minimalad-overview.webp)
 
 - **No bloat**: no ads, browser plugins, VPN or promotional pop-ups, and no Electron or WebView2.
 - **Very low overhead**: the background antivirus service uses **`0.0000%`** CPU at steady-state idle (**`9.51 MB`** private memory). The **Taskbar Performance Monitor** module averages **`< 0.1%`** CPU and adds far less than **`15 MB`** of memory. That figure is for the module only: the whole tray app uses more, and most when the main window or the detail panel is open. It returns unused memory after they close.

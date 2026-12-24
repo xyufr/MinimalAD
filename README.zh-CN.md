@@ -6,7 +6,7 @@
 
 > **使用 Mac？** 对应的 macOS 版在 [MinimalAD for macOS](https://github.com/xyufr/MinimalAD-mac)，支持 macOS 14 及以上，包含性能监控和截图工具，不含防病毒功能。
 
-![MinimalAD 主窗口、性能详细面板和截图工具条（Sunny 主题）](docs/images/minimalad-overview.webp)
+![MinimalAD 主窗口、性能详细面板、截图工具条和录屏工具条（Sunny 主题）](docs/images/minimalad-overview.webp)
 
 - **零膨胀**：无广告、无浏览器插件、无 VPN、无弹窗推广，不使用 Electron 或 WebView2。
 - **极低开销**：后台防病毒服务稳态空闲 CPU **`0.0000%`**（私有内存 **`9.51 MB`**）；新增 **Taskbar Performance Monitor** 性能监控模块平均 CPU 占用 **`< 0.1%`**，增量内存远低于 **`15 MB`**。这个数字只指监控模块；整个托盘程序占用更多，打开主窗口或详细面板时最高，关闭后会自动释放不再使用的内存。
