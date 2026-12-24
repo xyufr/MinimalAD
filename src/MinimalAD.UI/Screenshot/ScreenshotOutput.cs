@@ -101,7 +101,7 @@ internal static class ScreenshotOutput
             DefaultExt = extension,
             AddExtension = true,
             FileName = $"MinimalAD_{DateTime.Now:yyyyMMdd_HHmmss}{extension}",
-            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
         };
         return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
     }
