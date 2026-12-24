@@ -4,6 +4,8 @@
 
 **MinimalAD** is a minimal, lightweight antivirus and system performance monitor with a built-in screenshot tool for Windows 11 Pro x64, built with **C# + .NET 8 + WPF + Windows Service + native Win32/PDH/NT APIs**. It is designed for software development workflows such as **Visual Studio, MSBuild and .NET**.
 
+![MinimalAD main window, performance detail panel, taskbar monitor and screenshot toolbar in the Sunny theme](docs/images/minimalad-overview.webp)
+
 - **No bloat**: no ads, browser plugins, VPN or promotional pop-ups, and no Electron or WebView2.
 - **Very low overhead**: the background antivirus service uses **`0.0000%`** CPU at steady-state idle (**`9.51 MB`** private memory). The **Taskbar Performance Monitor** module averages **`< 0.1%`** CPU and adds far less than **`15 MB`** of memory. That figure is for the module only: the whole tray app uses more, and most when the main window or the detail panel is open. It returns unused memory after they close.
 - **Native Windows 11 taskbar monitoring (Taskbar Performance Monitor)**: inspired by TrafficMonitor, TaskbarMonitor and macOS Stats. It shows live metrics on the right side of the Windows 11 taskbar (**CPU / RAM / DEF** by default) without DLL injection or changes to the Explorer process. It supports **Compact / Standard / Graph** display modes, automatic light/dark switching, per-monitor DPI scaling, taskbars on secondary monitors and automatic recovery after Explorer restarts. A docked floating window and a system tray mode are available as fallbacks.
