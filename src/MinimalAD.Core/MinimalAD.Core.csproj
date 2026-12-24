@@ -2,8 +2,12 @@
   <PropertyGroup>
     <RootNamespace>MinimalAD.Core</RootNamespace>
     <AssemblyName>MinimalAD.Core</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Management" Version="6.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MinimalAD.Tests" />
   </ItemGroup>
 </Project>

@@ -348,4 +348,122 @@
     <sys:String x:Key="UpdateBalloonFmt">MinimalAD v{0} is available. Open the main window to update.</sys:String>
     <sys:String x:Key="UpdateAutoCheck">Check for updates automatically</sys:String>
     <sys:String x:Key="UpdateAutoCheckHint">Asks GitHub for the latest version after startup and then once a day. When off, use the link next to the version number.</sys:String>
+
+    <!-- Startup programs -->
+    <sys:String x:Key="TabStartup">Startup</sys:String>
+    <sys:String x:Key="StartupTitle">Startup programs</sys:String>
+    <sys:String x:Key="StartupDesc">Programs that start at sign-in or boot, from Run and RunOnce keys, startup folders and scheduled tasks. Services, store apps and other users are not covered. Disabling deletes nothing. A note is a fact to look at, not a sign of malware.</sys:String>
+    <sys:String x:Key="StartupRefresh">Refresh list</sys:String>
+    <sys:String x:Key="StartupOpenLocation">Open file location</sys:String>
+    <sys:String x:Key="StartupScan">Scan this file</sys:String>
+    <sys:String x:Key="StartupScanHint">Works like a manual scan: a detected threat may be moved to quarantine, depending on your settings.</sys:String>
+    <sys:String x:Key="StartupHideWindows">Hide tasks signed by Windows</sys:String>
+    <sys:String x:Key="StartupHideWindowsHint">Hides tasks under \Microsoft\Windows\ whose file is signed by Microsoft Windows and that have no notes.</sys:String>
+    <sys:String x:Key="StartupLoading">Reading startup programs and checking signatures...</sys:String>
+    <sys:String x:Key="StartupSummaryFmt">{0} items: {1} enabled, {2} with notes. Hidden: {3} disabled, {4} Windows tasks.</sys:String>
+    <sys:String x:Key="StartupTasksHidden">Running with standard rights; some scheduled tasks may not be listed.</sys:String>
+    <sys:String x:Key="StartupDeniedFmt">No permission to read: {0}</sys:String>
+    <sys:String x:Key="StartupErrorFmt">Could not read {0}: {1}</sys:String>
+    <sys:String x:Key="StartupFileGone">The file is no longer there. Refresh the list.</sys:String>
+    <sys:String x:Key="StartupColName">Name</sys:String>
+    <sys:String x:Key="StartupColState">State</sys:String>
+    <sys:String x:Key="StartupColPublisher">Publisher</sys:String>
+    <sys:String x:Key="StartupColSource">Source</sys:String>
+    <sys:String x:Key="StartupColNotes">Notes</sys:String>
+    <sys:String x:Key="StartupUnverifiedFmt">{0} (not verified)</sys:String>
+    <sys:String x:Key="StartupDetailCommand" xml:space="preserve">Command: </sys:String>
+    <sys:String x:Key="StartupDetailFile" xml:space="preserve">File: </sys:String>
+    <sys:String x:Key="StartupDetailLocation" xml:space="preserve">Location: </sys:String>
+    <sys:String x:Key="StartupDetailNotes" xml:space="preserve">Notes: </sys:String>
+    <sys:String x:Key="StartupState_Unknown">Unknown</sys:String>
+    <sys:String x:Key="StartupState_Enabled">Enabled</sys:String>
+    <sys:String x:Key="StartupState_Disabled">Disabled</sys:String>
+    <sys:String x:Key="StartupTaskLabel">Scheduled task</sys:String>
+    <sys:String x:Key="StartupSource_RunCurrentUser">Registry, you</sys:String>
+    <sys:String x:Key="StartupSource_RunAllUsers">Registry, all users</sys:String>
+    <sys:String x:Key="StartupSource_RunOnceCurrentUser">Run once, you</sys:String>
+    <sys:String x:Key="StartupSource_RunOnceAllUsers">Run once, all users</sys:String>
+    <sys:String x:Key="StartupSource_FolderCurrentUser">Folder, you</sys:String>
+    <sys:String x:Key="StartupSource_FolderAllUsers">Folder, all users</sys:String>
+    <sys:String x:Key="StartupSource_TaskAtLogon">Task at sign-in</sys:String>
+    <sys:String x:Key="StartupSource_TaskAtBoot">Task at boot</sys:String>
+    <sys:String x:Key="StartupNote_FileMissing">File not found</sys:String>
+    <sys:String x:Key="StartupNote_FileUnknown">File could not be determined</sys:String>
+    <sys:String x:Key="StartupNote_NotSigned">Not signed</sys:String>
+    <sys:String x:Key="StartupNote_InvalidSignature">Signature not valid</sys:String>
+    <sys:String x:Key="StartupNote_SignatureUnchecked">Signature could not be checked</sys:String>
+    <sys:String x:Key="StartupNote_TempFolder">In a temporary folder</sys:String>
+    <sys:String x:Key="StartupNote_NetworkFile">On a network location, not checked</sys:String>
+    <sys:String x:Key="StartupNote_RunsCommand">Runs a script or command</sys:String>
+    <sys:String x:Key="StartupDisable">Disable</sys:String>
+    <sys:String x:Key="StartupEnable">Enable</sys:String>
+    <sys:String x:Key="StartupToggleHint">Changes the same setting as Task Manager or Task Scheduler. Nothing is deleted, and a running program keeps running. Items for all users need administrator approval.</sys:String>
+    <sys:String x:Key="StartupNoSwitchHint">Cannot be switched here: it is a run-once item, a Windows task, or a task whose startup trigger is already off.</sys:String>
+    <sys:String x:Key="StartupTaskConfirmFmt">Disable the scheduled task "{0}"? It will also stop running at its other scheduled times, for example to install updates. You can enable it again here.</sys:String>
+    <sys:String x:Key="StartupEnabledFmt">Enabled: {0}</sys:String>
+    <sys:String x:Key="StartupDisabledFmt">Disabled: {0}</sys:String>
+    <sys:String x:Key="StartupSwitchCancelledFmt">Not changed, approval was declined: {0}</sys:String>
+    <sys:String x:Key="StartupSwitchNotFoundFmt">No longer exists, refresh the list: {0}</sys:String>
+    <sys:String x:Key="StartupSwitchFailedFmt">Could not change: {0}</sys:String>
+    <sys:String x:Key="StartupEnabledOnly">Enabled only</sys:String>
+    <sys:String x:Key="StartupDisabledHiddenFmt">Disabled: {0}. To enable it again, clear "Enabled only".</sys:String>
+
+    <!-- Cleanup -->
+    <sys:String x:Key="TabCleanup">Cleanup</sys:String>
+    <sys:String x:Key="CleanupTitle">Clean up system junk</sys:String>
+    <sys:String x:Key="CleanupDesc">Finds files that Windows and programs no longer need. Scanning only reads. Nothing is deleted until you select categories and confirm. Files in use and temporary files from the last 24 hours are kept. The registry, browsers, Documents and Downloads are not touched.</sys:String>
+    <sys:String x:Key="CleanupClean">Clean selected...</sys:String>
+    <sys:String x:Key="CleanupScan">Scan again</sys:String>
+    <sys:String x:Key="CleanupAdminScan">Scan as administrator</sys:String>
+    <sys:String x:Key="CleanupAdminScanHint">Windows shows the size of some system folders only to administrators. This only reads, and is needed before those categories can be selected.</sys:String>
+    <sys:String x:Key="CleanupCancel">Stop</sys:String>
+    <sys:String x:Key="CleanupResults">Cleanup results</sys:String>
+    <sys:String x:Key="CleanupAdminLabel">Administrator</sys:String>
+    <sys:String x:Key="CleanupAllDrives">All drives, your files only</sys:String>
+    <sys:String x:Key="CleanupUnits">B,KB,MB,GB,TB</sys:String>
+    <sys:String x:Key="CleanupFilesFmt">{0:N0} files</sys:String>
+    <sys:String x:Key="CleanupSummaryFmt">Selected: {0} categories, up to {1}. Found in total: {2}.</sys:String>
+    <sys:String x:Key="CleanupFoundFmt">Nothing selected. Found in total: {0}.</sys:String>
+    <sys:String x:Key="CleanupNothing">Nothing to clean up was found.</sys:String>
+    <sys:String x:Key="CleanupScanning">Scanning...</sys:String>
+    <sys:String x:Key="CleanupCleaning">Cleaning...</sys:String>
+    <sys:String x:Key="CleanupScanningFmt" xml:space="preserve">Scanning: {0}&#10;{1}, {2:N0} files</sys:String>
+    <sys:String x:Key="CleanupCleaningFmt" xml:space="preserve">Cleaning: {0}&#10;{1}, {2:N0} files deleted</sys:String>
+    <sys:String x:Key="CleanupScanDone">Scan finished. Nothing was deleted.</sys:String>
+    <sys:String x:Key="CleanupScanCancelled">Scan stopped. Nothing was deleted.</sys:String>
+    <sys:String x:Key="CleanupScanDeclined">Administrator approval was declined, so the system folders were not scanned.</sys:String>
+    <sys:String x:Key="CleanupDeclined">Administrator approval was declined. Nothing was deleted. To clean only your own files, clear the categories marked "Administrator".</sys:String>
+    <sys:String x:Key="CleanupConfirmFmt" xml:space="preserve">Permanently delete these files?&#10;&#10;{0}&#10;&#10;Total: up to {1}. This cannot be undone, and the files do not go to the recycle bin.</sys:String>
+    <sys:String x:Key="CleanupConfirmLineFmt" xml:space="preserve">•  {0}: {1}, {2:N0} files</sys:String>
+    <sys:String x:Key="CleanupConfirmAdmin">Windows will ask for administrator approval next. If you decline, nothing is deleted.</sys:String>
+    <sys:String x:Key="CleanupDoneFmt">Freed {0}: {1:N0} files deleted, {2:N0} kept.</sys:String>
+    <sys:String x:Key="CleanupStoppedFmt">Stopped. Freed {0} until then: {1:N0} files deleted, {2:N0} kept.</sys:String>
+    <sys:String x:Key="CleanupDoneLineFmt">{0}: {1} freed, {2:N0} files deleted.</sys:String>
+    <sys:String x:Key="CleanupKeptRecentFmt">{0:N0} kept: too recent, or next to a recent file</sys:String>
+    <sys:String x:Key="CleanupKeptInUseFmt">{0:N0} kept: in use, or next to a file in use</sys:String>
+    <sys:String x:Key="CleanupKeptDeniedFmt">{0:N0} kept: no permission</sys:String>
+    <sys:String x:Key="CleanupKeptLinksFmt">{0:N0} links to other places, not followed</sys:String>
+    <sys:String x:Key="CleanupStatus_NeedsAdmin">Size not known yet: scan as administrator</sys:String>
+    <sys:String x:Key="CleanupStatus_WaitingForRestart">An update is waiting for a restart. Restart Windows first</sys:String>
+    <sys:String x:Key="CleanupStatus_Cancelled">Stopped before the end</sys:String>
+    <sys:String x:Key="CleanupStatus_Declined">Administrator approval was declined</sys:String>
+    <sys:String x:Key="CleanupStatus_Failed">Could not be completed</sys:String>
+    <sys:String x:Key="CleanupName_UserTemp">Your temporary files</sys:String>
+    <sys:String x:Key="CleanupDesc_UserTemp">Left behind by programs and installers. Older than 24 hours only; a folder with anything recent or in use is kept whole.</sys:String>
+    <sys:String x:Key="CleanupName_Thumbnails">Thumbnail cache</sys:String>
+    <sys:String x:Key="CleanupDesc_Thumbnails">Small previews in File Explorer. Windows creates them again, so folders with pictures open more slowly at first. Files that Explorer has open are kept.</sys:String>
+    <sys:String x:Key="CleanupName_WindowsTemp">Windows temporary files</sys:String>
+    <sys:String x:Key="CleanupDesc_WindowsTemp">Left behind by Windows, services and installers. Same rules as for your temporary files.</sys:String>
+    <sys:String x:Key="CleanupName_UserCrashReports">Your crash dumps and error reports</sys:String>
+    <sys:String x:Key="CleanupDesc_UserCrashReports">Records of programs that crashed, older than 24 hours. Only useful for finding the cause of a crash.</sys:String>
+    <sys:String x:Key="CleanupWarning_UserCrashReports">you can no longer use them to find the cause of past crashes.</sys:String>
+    <sys:String x:Key="CleanupName_SystemCrashReports">System crash dumps and error reports</sys:String>
+    <sys:String x:Key="CleanupDesc_SystemCrashReports">Records of blue screens, drivers and services, older than 24 hours. Only useful for finding the cause of a crash.</sys:String>
+    <sys:String x:Key="CleanupWarning_SystemCrashReports">you can no longer use them to find the cause of past blue screens and crashes.</sys:String>
+    <sys:String x:Key="CleanupName_UpdateDownloads">Windows Update downloads</sys:String>
+    <sys:String x:Key="CleanupDesc_UpdateDownloads">Downloaded update files older than 7 days. Installed updates stay. Updates not installed yet must be downloaded again.</sys:String>
+    <sys:String x:Key="CleanupWarning_UpdateDownloads">updates that are not installed yet must be downloaded again.</sys:String>
+    <sys:String x:Key="CleanupName_RecycleBin">Recycle bin</sys:String>
+    <sys:String x:Key="CleanupDesc_RecycleBin">Everything in your recycle bin on all drives, including files you deleted today.</sys:String>
+    <sys:String x:Key="CleanupWarning_RecycleBin">everything in it is lost for good, including files you deleted today. Emptying cannot be stopped halfway.</sys:String>
 </ResourceDictionary>

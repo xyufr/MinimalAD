@@ -348,4 +348,122 @@
     <sys:String x:Key="UpdateBalloonFmt">MinimalAD v{0} est disponible. Ouvrez la fenêtre principale pour l’installer.</sys:String>
     <sys:String x:Key="UpdateAutoCheck">Vérifier automatiquement les mises à jour</sys:String>
     <sys:String x:Key="UpdateAutoCheckHint">Demande la dernière version à GitHub après le démarrage, puis une fois par jour. Si cette option est désactivée, utilisez le lien à côté du numéro de version.</sys:String>
+
+    <!-- Startup programs -->
+    <sys:String x:Key="TabStartup">Démarrage</sys:String>
+    <sys:String x:Key="StartupTitle">Programmes de démarrage</sys:String>
+    <sys:String x:Key="StartupDesc">Programmes lancés à l’ouverture de session ou au démarrage : clés Run et RunOnce, dossiers de démarrage et tâches planifiées. Services, applications du Store et autres utilisateurs non couverts. Désactiver ne supprime rien. Une remarque est un fait à examiner, pas un signe de logiciel malveillant.</sys:String>
+    <sys:String x:Key="StartupRefresh">Actualiser la liste</sys:String>
+    <sys:String x:Key="StartupOpenLocation">Ouvrir l’emplacement</sys:String>
+    <sys:String x:Key="StartupScan">Analyser ce fichier</sys:String>
+    <sys:String x:Key="StartupScanHint">Identique à une analyse manuelle : une menace détectée peut être mise en quarantaine selon vos réglages.</sys:String>
+    <sys:String x:Key="StartupHideWindows">Masquer les tâches signées par Windows</sys:String>
+    <sys:String x:Key="StartupHideWindowsHint">Masque les tâches sous \Microsoft\Windows\ dont le fichier est signé par Microsoft Windows et qui n’ont aucune remarque.</sys:String>
+    <sys:String x:Key="StartupLoading">Lecture des programmes de démarrage et vérification des signatures...</sys:String>
+    <sys:String x:Key="StartupSummaryFmt">{0} éléments : {1} activés, {2} avec remarques. Masqués : {3} désactivés, {4} tâches Windows.</sys:String>
+    <sys:String x:Key="StartupTasksHidden">Exécution avec des droits standard : certaines tâches planifiées peuvent ne pas être listées.</sys:String>
+    <sys:String x:Key="StartupDeniedFmt">Accès refusé : {0}</sys:String>
+    <sys:String x:Key="StartupErrorFmt">Impossible de lire {0} : {1}</sys:String>
+    <sys:String x:Key="StartupFileGone">Le fichier n’existe plus. Actualisez la liste.</sys:String>
+    <sys:String x:Key="StartupColName">Nom</sys:String>
+    <sys:String x:Key="StartupColState">État</sys:String>
+    <sys:String x:Key="StartupColPublisher">Éditeur</sys:String>
+    <sys:String x:Key="StartupColSource">Source</sys:String>
+    <sys:String x:Key="StartupColNotes">Remarques</sys:String>
+    <sys:String x:Key="StartupUnverifiedFmt">{0} (non vérifié)</sys:String>
+    <sys:String x:Key="StartupDetailCommand" xml:space="preserve">Commande : </sys:String>
+    <sys:String x:Key="StartupDetailFile" xml:space="preserve">Fichier : </sys:String>
+    <sys:String x:Key="StartupDetailLocation" xml:space="preserve">Emplacement : </sys:String>
+    <sys:String x:Key="StartupDetailNotes" xml:space="preserve">Remarques : </sys:String>
+    <sys:String x:Key="StartupState_Unknown">Inconnu</sys:String>
+    <sys:String x:Key="StartupState_Enabled">Activé</sys:String>
+    <sys:String x:Key="StartupState_Disabled">Désactivé</sys:String>
+    <sys:String x:Key="StartupTaskLabel">Tâche planifiée</sys:String>
+    <sys:String x:Key="StartupSource_RunCurrentUser">Registre, vous</sys:String>
+    <sys:String x:Key="StartupSource_RunAllUsers">Registre, tous</sys:String>
+    <sys:String x:Key="StartupSource_RunOnceCurrentUser">Une fois, vous</sys:String>
+    <sys:String x:Key="StartupSource_RunOnceAllUsers">Une fois, tous</sys:String>
+    <sys:String x:Key="StartupSource_FolderCurrentUser">Dossier, vous</sys:String>
+    <sys:String x:Key="StartupSource_FolderAllUsers">Dossier, tous</sys:String>
+    <sys:String x:Key="StartupSource_TaskAtLogon">Tâche à l’ouverture</sys:String>
+    <sys:String x:Key="StartupSource_TaskAtBoot">Tâche au démarrage</sys:String>
+    <sys:String x:Key="StartupNote_FileMissing">Fichier introuvable</sys:String>
+    <sys:String x:Key="StartupNote_FileUnknown">Fichier non déterminé</sys:String>
+    <sys:String x:Key="StartupNote_NotSigned">Non signé</sys:String>
+    <sys:String x:Key="StartupNote_InvalidSignature">Signature non valide</sys:String>
+    <sys:String x:Key="StartupNote_SignatureUnchecked">Signature non vérifiable</sys:String>
+    <sys:String x:Key="StartupNote_TempFolder">Dans un dossier temporaire</sys:String>
+    <sys:String x:Key="StartupNote_NetworkFile">Sur le réseau, non vérifié</sys:String>
+    <sys:String x:Key="StartupNote_RunsCommand">Exécute un script ou une commande</sys:String>
+    <sys:String x:Key="StartupDisable">Désactiver</sys:String>
+    <sys:String x:Key="StartupEnable">Activer</sys:String>
+    <sys:String x:Key="StartupToggleHint">Modifie le même réglage que le Gestionnaire des tâches ou le Planificateur de tâches. Rien n’est supprimé et un programme déjà lancé continue. Les éléments communs à tous demandent l’accord d’un administrateur.</sys:String>
+    <sys:String x:Key="StartupNoSwitchHint">Non modifiable ici : élément à exécution unique, tâche de Windows ou tâche dont le déclencheur de démarrage est déjà inactif.</sys:String>
+    <sys:String x:Key="StartupTaskConfirmFmt">Désactiver la tâche planifiée « {0} » ? Elle ne s’exécutera plus non plus à ses autres horaires, par exemple pour les mises à jour. Vous pourrez la réactiver ici.</sys:String>
+    <sys:String x:Key="StartupEnabledFmt">Activé : {0}</sys:String>
+    <sys:String x:Key="StartupDisabledFmt">Désactivé : {0}</sys:String>
+    <sys:String x:Key="StartupSwitchCancelledFmt">Non modifié, autorisation refusée : {0}</sys:String>
+    <sys:String x:Key="StartupSwitchNotFoundFmt">N’existe plus, actualisez la liste : {0}</sys:String>
+    <sys:String x:Key="StartupSwitchFailedFmt">Modification impossible : {0}</sys:String>
+    <sys:String x:Key="StartupEnabledOnly">Activés uniquement</sys:String>
+    <sys:String x:Key="StartupDisabledHiddenFmt">Désactivé : {0}. Pour le réactiver, décochez « Activés uniquement ».</sys:String>
+
+    <!-- Cleanup -->
+    <sys:String x:Key="TabCleanup">Nettoyage</sys:String>
+    <sys:String x:Key="CleanupTitle">Nettoyer les fichiers inutiles du système</sys:String>
+    <sys:String x:Key="CleanupDesc">Recherche les fichiers dont Windows et les programmes n’ont plus besoin. L’analyse ne fait que lire. Rien n’est supprimé avant votre sélection et votre confirmation. Les fichiers utilisés et les fichiers temporaires des dernières 24 heures sont conservés. Registre, navigateurs, Documents et Téléchargements ne sont pas touchés.</sys:String>
+    <sys:String x:Key="CleanupClean">Nettoyer la sélection...</sys:String>
+    <sys:String x:Key="CleanupScan">Analyser à nouveau</sys:String>
+    <sys:String x:Key="CleanupAdminScan">Analyser en administrateur</sys:String>
+    <sys:String x:Key="CleanupAdminScanHint">Windows ne montre la taille de certains dossiers système qu’aux administrateurs. Cette analyse ne fait que lire ; elle est nécessaire pour pouvoir sélectionner ces catégories.</sys:String>
+    <sys:String x:Key="CleanupCancel">Arrêter</sys:String>
+    <sys:String x:Key="CleanupResults">Résultats du nettoyage</sys:String>
+    <sys:String x:Key="CleanupAdminLabel">Administrateur</sys:String>
+    <sys:String x:Key="CleanupAllDrives">Tous les lecteurs, vos fichiers uniquement</sys:String>
+    <sys:String x:Key="CleanupUnits">o,Ko,Mo,Go,To</sys:String>
+    <sys:String x:Key="CleanupFilesFmt">{0:N0} fichiers</sys:String>
+    <sys:String x:Key="CleanupSummaryFmt">Sélection : {0} catégories, jusqu’à {1}. Total trouvé : {2}.</sys:String>
+    <sys:String x:Key="CleanupFoundFmt">Aucune sélection. Total trouvé : {0}.</sys:String>
+    <sys:String x:Key="CleanupNothing">Rien à nettoyer n’a été trouvé.</sys:String>
+    <sys:String x:Key="CleanupScanning">Analyse en cours...</sys:String>
+    <sys:String x:Key="CleanupCleaning">Nettoyage en cours...</sys:String>
+    <sys:String x:Key="CleanupScanningFmt" xml:space="preserve">Analyse : {0}&#10;{1}, {2:N0} fichiers</sys:String>
+    <sys:String x:Key="CleanupCleaningFmt" xml:space="preserve">Nettoyage : {0}&#10;{1}, {2:N0} fichiers supprimés</sys:String>
+    <sys:String x:Key="CleanupScanDone">Analyse terminée. Rien n’a été supprimé.</sys:String>
+    <sys:String x:Key="CleanupScanCancelled">Analyse arrêtée. Rien n’a été supprimé.</sys:String>
+    <sys:String x:Key="CleanupScanDeclined">Autorisation d’administrateur refusée : les dossiers système n’ont pas été analysés.</sys:String>
+    <sys:String x:Key="CleanupDeclined">Autorisation d’administrateur refusée. Rien n’a été supprimé. Pour ne nettoyer que vos fichiers, décochez les catégories marquées « Administrateur ».</sys:String>
+    <sys:String x:Key="CleanupConfirmFmt" xml:space="preserve">Supprimer définitivement ces fichiers ?&#10;&#10;{0}&#10;&#10;Total : jusqu’à {1}. Cette action est irréversible et les fichiers ne vont pas dans la corbeille.</sys:String>
+    <sys:String x:Key="CleanupConfirmLineFmt" xml:space="preserve">•  {0} : {1}, {2:N0} fichiers</sys:String>
+    <sys:String x:Key="CleanupConfirmAdmin">Windows demandera ensuite l’accord d’un administrateur. En cas de refus, rien n’est supprimé.</sys:String>
+    <sys:String x:Key="CleanupDoneFmt">{0} libérés : {1:N0} fichiers supprimés, {2:N0} conservés.</sys:String>
+    <sys:String x:Key="CleanupStoppedFmt">Arrêté. {0} libérés jusque-là : {1:N0} fichiers supprimés, {2:N0} conservés.</sys:String>
+    <sys:String x:Key="CleanupDoneLineFmt">{0} : {1} libérés, {2:N0} fichiers supprimés.</sys:String>
+    <sys:String x:Key="CleanupKeptRecentFmt">{0:N0} conservés : trop récents ou à côté d’un fichier récent</sys:String>
+    <sys:String x:Key="CleanupKeptInUseFmt">{0:N0} conservés : utilisés ou à côté d’un fichier utilisé</sys:String>
+    <sys:String x:Key="CleanupKeptDeniedFmt">{0:N0} conservés : accès refusé</sys:String>
+    <sys:String x:Key="CleanupKeptLinksFmt">{0:N0} liens vers d’autres emplacements, non suivis</sys:String>
+    <sys:String x:Key="CleanupStatus_NeedsAdmin">Taille encore inconnue : analysez en administrateur</sys:String>
+    <sys:String x:Key="CleanupStatus_WaitingForRestart">Une mise à jour attend un redémarrage. Redémarrez d’abord Windows</sys:String>
+    <sys:String x:Key="CleanupStatus_Cancelled">Arrêté avant la fin</sys:String>
+    <sys:String x:Key="CleanupStatus_Declined">Autorisation d’administrateur refusée</sys:String>
+    <sys:String x:Key="CleanupStatus_Failed">N’a pas pu être terminé</sys:String>
+    <sys:String x:Key="CleanupName_UserTemp">Vos fichiers temporaires</sys:String>
+    <sys:String x:Key="CleanupDesc_UserTemp">Laissés par des programmes et des installations. Plus de 24 heures uniquement ; un dossier contenant un élément récent ou utilisé est conservé en entier.</sys:String>
+    <sys:String x:Key="CleanupName_Thumbnails">Cache des miniatures</sys:String>
+    <sys:String x:Key="CleanupDesc_Thumbnails">Petits aperçus de l’Explorateur de fichiers. Windows les recrée : les dossiers d’images s’ouvrent d’abord plus lentement. Les fichiers ouverts par l’Explorateur sont conservés.</sys:String>
+    <sys:String x:Key="CleanupName_WindowsTemp">Fichiers temporaires de Windows</sys:String>
+    <sys:String x:Key="CleanupDesc_WindowsTemp">Laissés par Windows, des services et des installations. Mêmes règles que pour vos fichiers temporaires.</sys:String>
+    <sys:String x:Key="CleanupName_UserCrashReports">Vos vidages mémoire et rapports d’erreurs</sys:String>
+    <sys:String x:Key="CleanupDesc_UserCrashReports">Traces de programmes qui ont planté, de plus de 24 heures. Utiles seulement pour chercher la cause d’un plantage.</sys:String>
+    <sys:String x:Key="CleanupWarning_UserCrashReports">vous ne pourrez plus vous en servir pour chercher la cause des plantages passés.</sys:String>
+    <sys:String x:Key="CleanupName_SystemCrashReports">Vidages mémoire et rapports d’erreurs du système</sys:String>
+    <sys:String x:Key="CleanupDesc_SystemCrashReports">Traces d’écrans bleus, de pilotes et de services, de plus de 24 heures. Utiles seulement pour chercher la cause d’un plantage.</sys:String>
+    <sys:String x:Key="CleanupWarning_SystemCrashReports">vous ne pourrez plus vous en servir pour chercher la cause des écrans bleus et plantages passés.</sys:String>
+    <sys:String x:Key="CleanupName_UpdateDownloads">Téléchargements de Windows Update</sys:String>
+    <sys:String x:Key="CleanupDesc_UpdateDownloads">Fichiers de mise à jour téléchargés il y a plus de 7 jours. Les mises à jour installées restent. Celles qui ne le sont pas encore devront être téléchargées à nouveau.</sys:String>
+    <sys:String x:Key="CleanupWarning_UpdateDownloads">les mises à jour non encore installées devront être téléchargées à nouveau.</sys:String>
+    <sys:String x:Key="CleanupName_RecycleBin">Corbeille</sys:String>
+    <sys:String x:Key="CleanupDesc_RecycleBin">Tout le contenu de votre corbeille sur tous les lecteurs, y compris les fichiers supprimés aujourd’hui.</sys:String>
+    <sys:String x:Key="CleanupWarning_RecycleBin">tout son contenu est perdu définitivement, y compris les fichiers supprimés aujourd’hui. L’opération ne peut pas être arrêtée en cours.</sys:String>
 </ResourceDictionary>

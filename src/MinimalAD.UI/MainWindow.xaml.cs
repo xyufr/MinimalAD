@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using MinimalAD.Core.Configuration;
+using MinimalAD.Core.Engine;
 using MinimalAD.Core.Ipc;
 using MinimalAD.Core.Optimization;
 using MinimalAD.Core.Performance;
@@ -153,6 +154,12 @@ public partial class MainWindow : Window
         {
             ApplyDefenderStateToUi(_lastDefenderState);
         }
+        ShowStartupReport();
+        if (_cleanupFound.Count > 0)
+        {
+            ShowCleanup();
+        }
+        FitMainTabs();
         FooterStatusText.Text = LocalizationManager.Get("FooterReady");
     }
 
@@ -192,6 +199,8 @@ public partial class MainWindow : Window
         ColSpikePeak.Header = LocalizationManager.Get("PerfColSpikePeak");
         ColSpikeDev.Header = LocalizationManager.Get("PerfColSpikeDev");
         ColSpikeTop.Header = LocalizationManager.Get("PerfColSpikeTop");
+
+        ApplyLocalizedStartupHeaders();
     }
 
     private async void OnLanguageSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -542,7 +551,9 @@ public partial class MainWindow : Window
 
     private void OnScreenshotClick(object sender, RoutedEventArgs e) => _screenshotAction();
     private void OnScreenshotSettingsClick(object sender, RoutedEventArgs e) => _screenshotSettingsAction();
-    private async void OnRefreshClick(object sender, RoutedEventArgs e) => await LoadAllAsync();
+    private async void OnRefreshClick(object sender, RoutedEventArgs e) =>
+        await Task.WhenAll(LoadAllAsync(),
+            StartupTab.IsSelected ? LoadStartupAsync() : CleanupTab.IsSelected ? ScanCleanupAsync(elevate: false) : Task.CompletedTask);
     private async void OnToggleRealTimeClick(object sender, RoutedEventArgs e) => await ToggleRealTimeAsync();
     private async void OnUpdateSignaturesClick(object sender, RoutedEventArgs e) => await UpdateSignaturesAsync();
     private async void OnQuickDownloadsClick(object sender, RoutedEventArgs e) => await RunQuickDownloadsScanAsync();
@@ -564,8 +575,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        FooterStatusText.Text = LocalizationManager.Format("ScanningFileFmt", dialog.FileName);
-        var result = await _client.ScanFileAsync(dialog.FileName);
+        await RunFileScanAsync(dialog.FileName);
+    }
+
+    private async Task<ScanResult> RunFileScanAsync(string file)
+    {
+        FooterStatusText.Text = LocalizationManager.Format("ScanningFileFmt", file);
+        var result = await _client.ScanFileAsync(file);
         ManualScanSummaryText.Text = LocalizationManager.Format(
             "FileScanDoneFmt",
             result.Verdict,
@@ -575,6 +591,7 @@ public partial class MainWindow : Window
         FooterStatusText.Text = ManualScanSummaryText.Text;
         await RefreshTelemetryAsync();
         await RefreshQuarantineAsync();
+        return result;
     }
 
     private async void OnScanFolderClick(object sender, RoutedEventArgs e)

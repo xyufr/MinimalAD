@@ -5,8 +5,10 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Security.Principal;
 using Microsoft.Win32;
+using MinimalAD.Core.Cleanup;
 using MinimalAD.Core.Configuration;
 using MinimalAD.Core.Ipc;
+using MinimalAD.Core.Startup;
 using MinimalAD.UI.Localization;
 
 namespace MinimalAD.UI.Services;
@@ -63,6 +65,16 @@ public static class FirstRunServiceBootstrapper
 
     public static BootstrapOutcome HandleStartup(string[] args)
     {
+        // Checked first and matched exactly, because the other options are found anywhere in the arguments.
+        if (args.Length > 0 && args[0] == StartupSwitch.Argument)
+        {
+            return new BootstrapOutcome(true, StartupSwitcher.RunHelper(args), false, "");
+        }
+        if (args.Length > 0 && args[0] == CleanupRequest.Argument)
+        {
+            return new BootstrapOutcome(true, SystemCleaner.RunHelper(args), false, "");
+        }
+
         bool silent = args.Any(a => a.Equals("--silent", StringComparison.OrdinalIgnoreCase));
         bool noAutoInstall = args.Any(a => a.Equals("--no-auto-install", StringComparison.OrdinalIgnoreCase));
         string installDir = GetArgValue(args, "--install-dir") ?? DefaultInstallDir;

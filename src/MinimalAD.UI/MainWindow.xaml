@@ -21,12 +21,23 @@
                     <ControlTemplate TargetType="TabItem">
                         <Border x:Name="Tab" CornerRadius="8" Padding="10,9" Margin="0,0,4,0" Background="Transparent">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe MDL2 Assets"
+                                <TextBlock x:Name="Icon" Text="{TemplateBinding Tag}" FontFamily="Segoe MDL2 Assets"
                                            FontSize="15" VerticalAlignment="Center" Margin="0,0,7,0"/>
                                 <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
                             </StackPanel>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <!-- Set in code while the window is narrow, so that all tabs stay on one line. -->
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=TabControl}}" Value="Compact">
+                                <Setter TargetName="Tab" Property="Padding" Value="6,9"/>
+                                <Setter TargetName="Tab" Property="Margin" Value="0,0,1,0"/>
+                                <Setter TargetName="Icon" Property="Margin" Value="0,0,5,0"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=TabControl}}" Value="TextOnly">
+                                <Setter TargetName="Tab" Property="Padding" Value="8,9"/>
+                                <Setter TargetName="Tab" Property="Margin" Value="0,0,1,0"/>
+                                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Tab" Property="Background" Value="{DynamicResource TabHoverBg}"/>
                             </Trigger>
@@ -42,6 +53,44 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <ControlTemplate x:Key="Spinner" TargetType="Control">
+            <Grid Width="34" Height="34" HorizontalAlignment="Center">
+                <Ellipse Stroke="{DynamicResource BorderSubtle}" StrokeThickness="3"/>
+                <Path Data="M17,1.5 A15.5,15.5 0 0 1 32.5,17" Stroke="{DynamicResource AccentText}" StrokeThickness="3"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5" Width="34" Height="34">
+                    <Path.Style>
+                        <Style TargetType="Path">
+                            <Setter Property="RenderTransform">
+                                <Setter.Value>
+                                    <RotateTransform/>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <!-- Only runs while it can be seen, and not when Windows animations are turned off. -->
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                        <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <MultiDataTrigger.EnterActions>
+                                        <BeginStoryboard x:Name="Spin">
+                                            <Storyboard Timeline.DesiredFrameRate="30">
+                                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.Angle" From="0" To="360"
+                                                                 Duration="0:0:0.9" RepeatBehavior="Forever"/>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </MultiDataTrigger.EnterActions>
+                                    <MultiDataTrigger.ExitActions>
+                                        <StopStoryboard BeginStoryboardName="Spin"/>
+                                    </MultiDataTrigger.ExitActions>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Path.Style>
+                </Path>
+            </Grid>
+        </ControlTemplate>
 
         <Style TargetType="DataGrid">
             <Setter Property="Background" Value="{DynamicResource BgCard}"/>
@@ -152,11 +201,11 @@
                     <Border x:Name="ServiceBadge" VerticalAlignment="Center" Background="{DynamicResource BadgeInfoBg}" CornerRadius="12" Padding="10,4" Margin="0,0,8,0">
                         <TextBlock x:Name="ServiceBadgeText" Text="{DynamicResource ServiceChecking}" FontSize="12" Foreground="{DynamicResource BadgeInfoFg}"/>
                     </Border>
-                    <Button Margin="0,0,8,0" Style="{StaticResource PrimaryButton}" Click="OnScreenshotClick"
+                    <Button Margin="0,0,8,0" Style="{StaticResource SecondaryButton}" Click="OnScreenshotClick"
                             AutomationProperties.Name="{DynamicResource BtnScreenshot}">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="M0,4 V0 H4 M10,0 H14 V4 M14,9 V13 H10 M4,13 H0 V9"
-                                  Stroke="{DynamicResource OnAccent}" StrokeThickness="1.6" StrokeLineJoin="Round"
+                                  Stroke="{DynamicResource SecondaryButtonFg}" StrokeThickness="1.6" StrokeLineJoin="Round"
                                   VerticalAlignment="Center" Margin="0,0,7,0"/>
                             <TextBlock Text="{DynamicResource BtnScreenshot}"/>
                         </StackPanel>
@@ -177,7 +226,8 @@
         </Border>
 
         <!-- Main Tabs -->
-        <TabControl x:Name="MainTabControl" Grid.Row="1" Background="Transparent" BorderThickness="0">
+        <TabControl x:Name="MainTabControl" Grid.Row="1" Background="Transparent" BorderThickness="0"
+                    SelectionChanged="OnMainTabChanged" SizeChanged="OnMainTabsSizeChanged">
             <!-- Tab 1: Overview -->
             <TabItem Tag="&#xE80F;" Header="{DynamicResource TabOverview}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -690,6 +740,141 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 8: Startup Programs -->
+            <TabItem Tag="&#xE7E8;" x:Name="StartupTab" Header="{DynamicResource TabStartup}">
+                <Border Style="{StaticResource CardStyle}" Margin="0,10,0,0">
+                    <Border.Resources>
+                        <Style x:Key="ClippedCell" TargetType="TextBlock">
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                        </Style>
+                    </Border.Resources>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top">
+                            <TextBlock Text="{DynamicResource StartupTitle}" FontSize="14"/>
+                            <TextBlock Text="{DynamicResource StartupDesc}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,6"/>
+                            <WrapPanel>
+                                <Button x:Name="StartupRefreshBtn" Content="{DynamicResource StartupRefresh}" Style="{StaticResource PrimaryButton}" Margin="0,4,8,4" Click="OnStartupRefreshClick"/>
+                                <Button x:Name="StartupToggleBtn" Content="{DynamicResource StartupDisable}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource SecondaryButton}" Margin="0,4,8,4" IsEnabled="False" Click="OnStartupToggleClick"/>
+                                <Button x:Name="StartupOpenBtn" Content="{DynamicResource StartupOpenLocation}" Style="{StaticResource SecondaryButton}" Margin="0,4,8,4" IsEnabled="False" Click="OnStartupOpenLocationClick"/>
+                                <Button x:Name="StartupScanBtn" Content="{DynamicResource StartupScan}" ToolTip="{DynamicResource StartupScanHint}" Style="{StaticResource SecondaryButton}" Margin="0,4,14,4" IsEnabled="False" Click="OnStartupScanClick"/>
+                                <CheckBox x:Name="StartupEnabledOnlyCheck" Content="{DynamicResource StartupEnabledOnly}"
+                                          IsChecked="True" VerticalAlignment="Center" Margin="0,4,14,4" Click="OnStartupFilterClick"/>
+                                <CheckBox x:Name="StartupHideWindowsCheck" Content="{DynamicResource StartupHideWindows}" ToolTip="{DynamicResource StartupHideWindowsHint}"
+                                          IsChecked="True" VerticalAlignment="Center" Margin="0,4,0,4" Click="OnStartupFilterClick"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="StartupNoticeText" Visibility="Collapsed" FontSize="12" TextWrapping="Wrap" Padding="10,6" Margin="0,4,0,0"
+                                       Foreground="{DynamicResource BadgeWarnFg}" Background="{DynamicResource BadgeWarnBg}"/>
+                            <TextBlock x:Name="StartupSummaryText" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,6"/>
+                            <TextBlock x:Name="StartupTasksHiddenText" Text="{DynamicResource StartupTasksHidden}" Visibility="Collapsed" FontSize="12"
+                                       Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,-4,0,6"/>
+                        </StackPanel>
+                        <TextBox x:Name="StartupDetailText" DockPanel.Dock="Bottom" Visibility="Collapsed" IsReadOnly="True" BorderThickness="0"
+                                 TextWrapping="Wrap" MaxHeight="110" FontSize="12" Margin="0,8,0,0" Padding="2"
+                                 AutomationProperties.Name="{DynamicResource ColDetail}"/>
+                        <Grid>
+                            <DataGrid x:Name="StartupGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
+                                      SelectionChanged="OnStartupSelectionChanged">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn x:Name="ColStartupName" SortMemberPath="Name" ClipboardContentBinding="{Binding Name}" Width="2*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <!-- The label follows the name, and only the name is cut off when space runs out. -->
+                                                <DockPanel HorizontalAlignment="Left">
+                                                    <Border DockPanel.Dock="Right" Visibility="{Binding TaskLabel}" Background="{DynamicResource BadgeInfoBg}" CornerRadius="7" Padding="6,1" Margin="6,0,4,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{DynamicResource StartupTaskLabel}" FontSize="11" Foreground="{DynamicResource BadgeInfoFg}"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource ClippedCell}"/>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn x:Name="ColStartupState" Binding="{Binding State}" ElementStyle="{StaticResource ClippedCell}" Width="80"/>
+                                    <DataGridTextColumn x:Name="ColStartupPublisher" Binding="{Binding Publisher}" ElementStyle="{StaticResource ClippedCell}" Width="1.2*"/>
+                                    <DataGridTextColumn x:Name="ColStartupSource" Binding="{Binding Source}" ElementStyle="{StaticResource ClippedCell}" Width="160"/>
+                                    <DataGridTextColumn x:Name="ColStartupNotes" Binding="{Binding Notes}" ElementStyle="{StaticResource ClippedCell}" Width="1.1*"/>
+                                    <DataGridTextColumn x:Name="ColStartupFile" Binding="{Binding File}" ElementStyle="{StaticResource ClippedCell}" Width="1.6*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <Border x:Name="StartupLoadingPanel" Style="{StaticResource CardStyle}" Visibility="Collapsed" Padding="24,16"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <StackPanel>
+                                    <Control Template="{StaticResource Spinner}" Focusable="False"/>
+                                    <TextBlock Text="{DynamicResource StartupLoading}" Margin="0,12,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+            </TabItem>
+
+            <!-- Tab 9: Cleanup -->
+            <TabItem Tag="&#xE74D;" x:Name="CleanupTab" Header="{DynamicResource TabCleanup}">
+                <Border Style="{StaticResource CardStyle}" Margin="0,10,0,0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top">
+                            <TextBlock Text="{DynamicResource CleanupTitle}" FontSize="14"/>
+                            <TextBlock Text="{DynamicResource CleanupDesc}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,6"/>
+                            <WrapPanel>
+                                <Button x:Name="CleanupCleanBtn" Content="{DynamicResource CleanupClean}" Style="{StaticResource PrimaryButton}" Margin="0,4,8,4" IsEnabled="False" Click="OnCleanupCleanClick"/>
+                                <Button x:Name="CleanupScanBtn" Content="{DynamicResource CleanupScan}" Style="{StaticResource SecondaryButton}" Margin="0,4,8,4" Click="OnCleanupScanClick"/>
+                                <Button x:Name="CleanupAdminScanBtn" Content="{DynamicResource CleanupAdminScan}" ToolTip="{DynamicResource CleanupAdminScanHint}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource SecondaryButton}" Margin="0,4,8,4" IsEnabled="False" Click="OnCleanupAdminScanClick"/>
+                                <Button x:Name="CleanupCancelBtn" Content="{DynamicResource CleanupCancel}" Style="{StaticResource SecondaryButton}" Margin="0,4,8,4" IsEnabled="False" Click="OnCleanupCancelClick"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="CleanupSummaryText" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,6"/>
+                        </StackPanel>
+                        <TextBox x:Name="CleanupResultText" DockPanel.Dock="Bottom" Visibility="Collapsed" IsReadOnly="True" BorderThickness="0"
+                                 TextWrapping="Wrap" MaxHeight="150" VerticalScrollBarVisibility="Auto" FontSize="12" Margin="0,8,0,0" Padding="2"
+                                 AutomationProperties.Name="{DynamicResource CleanupResults}"/>
+                        <Grid>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                <ItemsControl x:Name="CleanupList" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource GridLine}" BorderThickness="0,1,0,0" Padding="4,8,10,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox IsChecked="{Binding IsSelected, Mode=OneTime}" IsEnabled="{Binding CanSelect}" Margin="0,2,10,0"
+                                                              AutomationProperties.Name="{Binding Name}" Click="OnCleanupSelectClick"/>
+                                                    <StackPanel Grid.Column="1">
+                                                        <DockPanel HorizontalAlignment="Left">
+                                                            <Border DockPanel.Dock="Right" Visibility="{Binding AdminLabel}" Background="{DynamicResource BadgeInfoBg}" CornerRadius="7" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{DynamicResource CleanupAdminLabel}" FontSize="11" Foreground="{DynamicResource BadgeInfoFg}"/>
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                        </DockPanel>
+                                                        <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                        <TextBlock Text="{Binding Location}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Location}" Margin="0,2,0,0"/>
+                                                        <Border Visibility="{Binding NotesVisibility}" Background="{DynamicResource BadgeNeutralBg}" CornerRadius="5" Padding="6,2" Margin="0,4,0,0" HorizontalAlignment="Left">
+                                                            <TextBlock Text="{Binding Notes}" FontSize="11" Foreground="{DynamicResource BadgeNeutralFg}" TextWrapping="Wrap"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" MinWidth="90" Margin="16,0,0,0">
+                                                        <TextBlock Text="{Binding Size}" FontSize="15" HorizontalAlignment="Right"/>
+                                                        <TextBlock Text="{Binding Files}" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <Border x:Name="CleanupLoadingPanel" Style="{StaticResource CardStyle}" Visibility="Collapsed" Padding="24,16"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <StackPanel>
+                                    <Control Template="{StaticResource Spinner}" Focusable="False"/>
+                                    <TextBlock x:Name="CleanupProgressText" Margin="0,12,0,0" TextAlignment="Center" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </DockPanel>
+                </Border>
             </TabItem>
         </TabControl>
 
