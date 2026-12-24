@@ -14,16 +14,16 @@ internal sealed class ScreenRecorder
     private const uint ES_SYSTEM_REQUIRED = 1;
     private const uint ES_DISPLAY_REQUIRED = 2;
 
-    private readonly PixelRect _area;
+    private PixelRect _area;
     private readonly Func<string> _newPath;
-    private readonly double _scale;
+    private double _scale;
     private readonly ManualResetEvent _stop = new(false);
     private readonly TaskCompletionSource _finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
     // Does not run while paused, so a pause leaves no gap in the video.
     private readonly Stopwatch _clock = new();
     private bool _paused;
     private volatile bool _muted;
-    private volatile bool _showMouse = true;
+    private volatile MouseEffect _mouseEffect;
     private volatile IntPtr _ignoredWindow;
     private volatile bool _soundAvailable = true;
 
@@ -38,6 +38,16 @@ internal sealed class ScreenRecorder
     }
 
     public bool IsStarted { get; private set; }
+
+    /// <summary>Changes what will be recorded. Has no effect after the start, because a video cannot change its size.</summary>
+    public void SetArea(PixelRect area, double scale)
+    {
+        if (!IsStarted)
+        {
+            _area = area;
+            _scale = scale;
+        }
+    }
 
     /// <summary>The video, once <see cref="Finished"/> has completed; null if the recording was never started.</summary>
     public string? Path { get; private set; }
@@ -104,10 +114,10 @@ internal sealed class ScreenRecorder
     }
 
     /// <summary>Highlights the pointer and clicks in the video, but not on the screen.</summary>
-    public bool ShowMouseEffects
+    public MouseEffect MouseEffect
     {
-        get => _showMouse;
-        set => _showMouse = value;
+        get => _mouseEffect;
+        set => _mouseEffect = value;
     }
 
     /// <summary>Clicks on this window are not shown, because the window itself is not in the video either.</summary>
@@ -227,7 +237,7 @@ internal sealed class ScreenRecorder
             }
         }
         var timeline = new AudioTimeline();
-        var mouse = new MouseButtons();
+        using var mouse = new MouseButtons();
         var effects = new PointerEffects(_scale);
         // Forgets the click that chose the area.
         mouse.Read(IntPtr.Zero);
@@ -238,11 +248,8 @@ internal sealed class ScreenRecorder
             var now = Elapsed;
             // Also read while paused, so that those clicks do not show up afterwards.
             var click = mouse.Read(_ignoredWindow);
-            if (!_showMouse)
-            {
-                effects.Clear();
-            }
-            else if (!IsPaused)
+            effects.Effect = _mouseEffect;
+            if (!IsPaused)
             {
                 if (click.Left)
                 {
@@ -260,7 +267,7 @@ internal sealed class ScreenRecorder
             }
             // The time in the video is the real one, so a slow PC gets fewer pictures but the right speed.
             last = time / interval;
-            source.Capture(_showMouse ? effects : null, mouse.Held, now);
+            source.Capture(effects, mouse.Held, now);
             writer.WritePicture(source.Pixels, last * interval, interval);
         }
         while (!_stop.WaitOne(NextWait(last, interval)));

@@ -98,8 +98,12 @@ public sealed class TrayIconManager : IDisposable
         ApplyTooltipText();
     }
 
-    /// <summary>Shows the hotkey next to the menu item, or nothing when it could not be registered.</summary>
-    public void SetScreenshotHotkey(string? hotkey) => _screenshotItem.ShortcutKeyDisplayString = hotkey;
+    /// <summary>Shows the hotkeys next to the menu items, or nothing when they could not be registered.</summary>
+    public void SetHotkeys(string? screenshot, string? recording)
+    {
+        _screenshotItem.ShortcutKeyDisplayString = screenshot;
+        _recordItem.ShortcutKeyDisplayString = recording;
+    }
 
     public void SetRecording(bool recording)
     {

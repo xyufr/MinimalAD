@@ -1,4 +1,5 @@
 using MinimalAD.Core.Recording;
+using MinimalAD.Core.Screenshot;
 using Xunit;
 
 namespace MinimalAD.Tests;
@@ -32,6 +33,20 @@ public sealed class RecordingTests
     [Fact]
     public void ForArea_RejectsAreasTheEncoderCannotUse() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => VideoFormat.ForArea(63, 500));
+
+    [Theory]
+    [InlineData(SelectionEdge.Left | SelectionEdge.Top, -30, 20, 70, 220, 330, 180)]
+    [InlineData(SelectionEdge.Right, 50, 999, 100, 200, 350, 200)]
+    [InlineData(SelectionEdge.Left | SelectionEdge.Top, -900, -900, -500, 0, 900, 400)] // stops at the screen
+    [InlineData(SelectionEdge.Right | SelectionEdge.Bottom, 9000, 9000, 100, 200, 1900, 800)]
+    [InlineData(SelectionEdge.Left | SelectionEdge.Top, 900, 900, 336, 336, 64, 64)] // stops at the smallest video
+    [InlineData(SelectionEdge.Right | SelectionEdge.Bottom, -900, -900, 100, 200, 64, 64)]
+    public void Resize_StaysOnTheScreen_AndLargeEnoughForTheEncoder(SelectionEdge edges, int dx, int dy, int x, int y, int width, int height)
+    {
+        // A second monitor to the left gives negative coordinates.
+        var area = RecordingArea.Resize(new PixelRect(100, 200, 300, 200), edges, dx, dy, new PixelRect(-500, 0, 2500, 1000));
+        Assert.Equal(new PixelRect(x, y, width, height), area);
+    }
 
     [Fact]
     public void AudioTimeline_JoinsPacketsWithSmallTimingErrors()
@@ -86,15 +101,78 @@ public sealed class RecordingTests
     }
 
     [Theory]
-    [InlineData(0, 0)]
-    [InlineData(199, 99)]
-    [InlineData(-20, 50)]
-    [InlineData(-5000, 9000)]
-    public void PointerEffects_AreCutOffAtTheEdge(int x, int y)
+    [InlineData(0, 0, MouseEffect.Colors)]
+    [InlineData(199, 99, MouseEffect.Colors)]
+    [InlineData(-20, 50, MouseEffect.Colors)]
+    [InlineData(-5000, 9000, MouseEffect.Colors)]
+    [InlineData(0, 0, MouseEffect.Lens)]
+    [InlineData(199, 99, MouseEffect.Lens)]
+    [InlineData(-20, 50, MouseEffect.Lens)]
+    [InlineData(-5000, 9000, MouseEffect.Lens)]
+    public void PointerEffects_AreCutOffAtTheEdge(int x, int y, MouseEffect effect)
     {
-        var effects = new PointerEffects(2);
+        var effects = new PointerEffects(2) { Effect = effect };
         effects.Click(x, y, right: true, TimeSpan.Zero);
-        effects.Draw(new uint[200 * 100], 200, 100, (x, y), PointerEffects.RightColor, TimeSpan.FromMilliseconds(100));
+        for (int time = 0; time < 2000; time += 100)
+        {
+            effects.Draw(new uint[200 * 100], 200, 100, (x, y), PointerEffects.RightColor, TimeSpan.FromMilliseconds(time));
+        }
+    }
+
+    [Theory]
+    [InlineData(MouseEffect.Colors, true, false)]
+    [InlineData(MouseEffect.Lens, false, true)]
+    [InlineData(MouseEffect.None, false, false)]
+    public void PointerEffects_ShowEitherColorsOrTheLens(MouseEffect effect, bool colors, bool lens)
+    {
+        const int size = 600;
+        var pixels = new uint[size * size];
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            pixels[i] = i % size == 340 ? 0u : 0x808080u;
+        }
+        var effects = new PointerEffects(1) { Effect = effect };
+        effects.Click(300, 300, right: false, TimeSpan.Zero);
+        effects.Draw(pixels, size, size, (300, 300), PointerEffects.LeftColor, TimeSpan.FromMilliseconds(300));
+        Assert.Equal(colors, pixels.Any(p => (p & 0xFF) != (p >> 16 & 0xFF)));
+        // The line has moved away from the pointer.
+        Assert.Equal(lens, pixels[250 * size + 340] != 0);
+    }
+
+    [Fact]
+    public void PointerEffects_EnlargeTheClickedPlace_ForAMoment()
+    {
+        const int size = 600, click = 300;
+        var effects = new PointerEffects(1) { Effect = MouseEffect.Lens };
+        effects.Click(click, click, right: false, TimeSpan.Zero);
+
+        // A line 50 pixels beside the click moves to 50 x 1.8.
+        Assert.Equal(50, LineDistance(TimeSpan.Zero, click));
+        int growing = LineDistance(PointerEffects.LensGrowTime / 2, click);
+        Assert.InRange(growing, 60, 80);
+        Assert.InRange(LineDistance(TimeSpan.FromMilliseconds(700), click), 89, 91);
+        Assert.InRange(LineDistance(PointerEffects.LensTime, click), 50, 50 + 90);
+        Assert.Equal(50, LineDistance(PointerEffects.LensTime + PointerEffects.LensGrowTime * 2, click));
+
+        // Leaving the clicked place closes the lens early.
+        var again = TimeSpan.FromSeconds(5);
+        effects.Click(click, click, right: false, again);
+        LineDistance(again, click);
+        LineDistance(again + PointerEffects.LensGrowTime, click);
+        LineDistance(again + PointerEffects.LensGrowTime, click - 100);
+        Assert.Equal(50, LineDistance(again + PointerEffects.LensGrowTime * 2, click - 100));
+
+        int LineDistance(TimeSpan now, int pointerX)
+        {
+            var pixels = new uint[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                pixels[y * size + click + 50] = 0x00FF00;
+            }
+            effects.Draw(pixels, size, size, (pointerX, click), null, now);
+            // Beyond the rings; the brightest green that is not the white rim.
+            return Enumerable.Range(45, 65).MaxBy(d => (int)(pixels[click * size + click + d] >> 8 & 0xFF) - (int)(pixels[click * size + click + d] & 0xFF));
+        }
     }
 
     [Fact]

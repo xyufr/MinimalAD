@@ -104,13 +104,24 @@ public partial class App : System.Windows.Application
             onExitApp: ExitApplication);
 
         _screenshots = new ScreenshotManager(onError: message => _trayIcon?.ShowBalloon("MinimalAD", message));
-        UpdateScreenshotHotkeyText();
-        if (!_screenshots.HotkeyRegistered)
-        {
-            _trayIcon.ShowBalloon("MinimalAD", LocalizationManager.Format("ShotHotkeyInUseFmt", _screenshots.Hotkey.DisplayText));
-        }
 
-        _recordings = new RecordingManager(notify: message => _trayIcon?.ShowBalloon("MinimalAD", message));
+        _recordings = new RecordingManager(notify: message => _trayIcon?.ShowBalloon("MinimalAD", message),
+            hotkeyPressed: () => ToggleRecording(TimeSpan.Zero, fromMainWindow: false));
+        UpdateHotkeyTexts();
+        var hotkeysInUse = new List<string>();
+        if (!_screenshots.Hotkey.IsRegistered)
+        {
+            hotkeysInUse.Add(LocalizationManager.Format("ShotHotkeyInUseFmt", _screenshots.Hotkey.Value.DisplayText));
+        }
+        if (!_recordings.Hotkey.IsRegistered)
+        {
+            hotkeysInUse.Add(LocalizationManager.Format("RecordHotkeyInUseFmt", _recordings.Hotkey.Value.DisplayText));
+        }
+        if (hotkeysInUse.Count > 0)
+        {
+            // One notification, because a second one would replace the first.
+            _trayIcon.ShowBalloon("MinimalAD", string.Join(Environment.NewLine, hotkeysInUse));
+        }
         _recordings.RecordingChanged += recording =>
         {
             _trayIcon?.SetRecording(recording);
@@ -212,15 +223,14 @@ public partial class App : System.Windows.Application
 
     private void ShowScreenshotSettings()
     {
-        if (_screenshots is not null && _mainWindow is not null)
+        if (_screenshots is not null && _recordings is not null && _mainWindow is not null)
         {
-            _screenshots.ShowSettings(_mainWindow);
-            UpdateScreenshotHotkeyText();
+            new ScreenshotSettingsWindow(_screenshots.Hotkey, _recordings.Hotkey) { Owner = _mainWindow }.ShowDialog();
+            UpdateHotkeyTexts();
         }
     }
 
-    private void UpdateScreenshotHotkeyText() =>
-        _trayIcon?.SetScreenshotHotkey(_screenshots is { HotkeyRegistered: true } ? _screenshots.Hotkey.DisplayText : null);
+    private void UpdateHotkeyTexts() => _trayIcon?.SetHotkeys(_screenshots?.Hotkey.DisplayText, _recordings?.Hotkey.DisplayText);
 
     // The menu fades out; without the delay it would still be in the picture.
     private void CaptureFromTray() => _ = _screenshots?.CaptureAsync(TimeSpan.FromMilliseconds(250));
@@ -240,27 +250,26 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private void RecordFromTray() => ToggleRecording(fromMainWindow: false);
+    private void RecordFromTray() => ToggleRecording(TimeSpan.FromMilliseconds(250), fromMainWindow: false);
 
-    private void RecordFromMainWindow() => ToggleRecording(fromMainWindow: true);
+    private void RecordFromMainWindow() => ToggleRecording(TimeSpan.FromMilliseconds(250), fromMainWindow: true);
 
-    /// <summary>Starts a recording or stops the running one, then shows the finished video in its folder.</summary>
-    private async void ToggleRecording(bool fromMainWindow)
+    /// <summary>Takes the next step: choose the area, start, or stop. At the end it shows the finished video in its folder.</summary>
+    private async void ToggleRecording(TimeSpan delay, bool fromMainWindow)
     {
         if (_recordings is null || _mainWindow is null)
         {
             return;
         }
-        if (_recordings.IsRecording)
+        if (_recordings.StartOrStop())
         {
-            _recordings.Stop();
             return;
         }
         if (fromMainWindow)
         {
             _mainWindow.Hide();
         }
-        string? path = await _recordings.RecordAsync(TimeSpan.FromMilliseconds(250));
+        string? path = await _recordings.RecordAsync(delay);
         if (_mainWindow.AllowClose)
         {
             return; // The app is exiting.

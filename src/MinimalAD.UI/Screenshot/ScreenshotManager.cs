@@ -1,7 +1,5 @@
 using System.ComponentModel;
 using System.Windows;
-using System.Windows.Input;
-using System.Windows.Interop;
 using MinimalAD.Core.Screenshot;
 using MinimalAD.UI.Localization;
 using MinimalAD.UI.Services;
@@ -11,10 +9,6 @@ namespace MinimalAD.UI.Screenshot;
 /// <summary>Owns the global hotkey, the capture overlay, scrolling capture, pinned pictures and recognized text.</summary>
 internal sealed class ScreenshotManager : IDisposable
 {
-    private const int HotkeyId = 0x4D41;
-    private static readonly IntPtr HWND_MESSAGE = new(-3);
-
-    private readonly HwndSource _hotkeyWindow;
     private readonly Action<string> _onError;
     private readonly List<Window> _results = new();
     private ScreenshotOverlayWindow? _overlay;
@@ -25,60 +19,11 @@ internal sealed class ScreenshotManager : IDisposable
     public ScreenshotManager(Action<string> onError)
     {
         _onError = onError;
-        _hotkeyWindow = new HwndSource(new HwndSourceParameters("MinimalAD.Screenshot")
-        {
-            ParentWindow = HWND_MESSAGE,
-            WindowStyle = 0
-        });
-        _hotkeyWindow.AddHook(OnMessage);
-        Hotkey = ScreenshotHotkey.Load();
-        Register(Hotkey);
+        Hotkey = new GlobalHotkey("ScreenshotHotkey", ScreenshotHotkey.Default,
+            () => _ = CaptureAsync(TimeSpan.Zero, selectActiveWindow: SavedWindowSelection.IsOn));
     }
 
-    public ScreenshotHotkey Hotkey { get; private set; }
-
-    /// <summary>False when another application already owns the hotkey; the tray menu and button still work.</summary>
-    public bool HotkeyRegistered { get; private set; }
-
-    /// <summary>Shows the settings dialog and applies the chosen hotkey immediately.</summary>
-    public void ShowSettings(Window owner)
-    {
-        // Otherwise pressing the current hotkey in the dialog would start a screenshot instead of being recorded.
-        Unregister();
-        var dialog = new ScreenshotSettingsWindow(Hotkey, hotkey =>
-        {
-            if (!Register(hotkey))
-            {
-                return false;
-            }
-            Hotkey = hotkey;
-            hotkey.Save();
-            return true;
-        })
-        { Owner = owner };
-        if (dialog.ShowDialog() != true)
-        {
-            Register(Hotkey);
-        }
-    }
-
-    private bool Register(ScreenshotHotkey hotkey)
-    {
-        Unregister();
-        // ModifierKeys has the same values as the Win32 MOD_ flags.
-        HotkeyRegistered = ScreenshotWin32.RegisterHotKey(_hotkeyWindow.Handle, HotkeyId,
-            (uint)hotkey.Modifiers | ScreenshotWin32.MOD_NOREPEAT, (uint)KeyInterop.VirtualKeyFromKey(hotkey.Key));
-        return HotkeyRegistered;
-    }
-
-    private void Unregister()
-    {
-        if (HotkeyRegistered)
-        {
-            ScreenshotWin32.UnregisterHotKey(_hotkeyWindow.Handle, HotkeyId);
-            HotkeyRegistered = false;
-        }
-    }
+    public GlobalHotkey Hotkey { get; }
 
     /// <summary>
     /// Freezes the screen and shows the overlay; completes when the overlay and a scrolling capture have ended.
@@ -187,21 +132,10 @@ internal sealed class ScreenshotManager : IDisposable
         };
     }
 
-    private IntPtr OnMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
-    {
-        if (msg == ScreenshotWin32.WM_HOTKEY && wParam.ToInt32() == HotkeyId)
-        {
-            handled = true;
-            _ = CaptureAsync(TimeSpan.Zero, selectActiveWindow: true);
-        }
-        return IntPtr.Zero;
-    }
-
     public void Dispose()
     {
         _disposed = true;
-        Unregister();
-        _hotkeyWindow.Dispose();
+        Hotkey.Dispose();
         _overlay?.Close();
         foreach (var window in _results.ToArray())
         {

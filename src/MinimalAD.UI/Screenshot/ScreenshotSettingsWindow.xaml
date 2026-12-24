@@ -3,10 +3,28 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{DynamicResource ShotSettingsTitle}"
-        Width="446" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        Width="540" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" UseLayoutRounding="True"
         FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13"
         Foreground="{DynamicResource TextPrimary}" Background="{DynamicResource BgPrimary}">
+    <Window.Resources>
+        <Style x:Key="HotkeyBox" TargetType="Border">
+            <Setter Property="Focusable" Value="True"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="{DynamicResource InputBg}"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="InputMethod.IsInputMethodEnabled" Value="False"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentText}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
     <StackPanel Margin="20" TextOptions.TextFormattingMode="Display">
         <Border Style="{StaticResource CardStyle}">
             <StackPanel>
@@ -15,33 +33,71 @@
                         <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE765;" Foreground="{DynamicResource AccentText}"
                                    FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
-                    <TextBlock Text="{DynamicResource ShotHotkeyLabel}" FontWeight="SemiBold" FontSize="16" Foreground="{DynamicResource TextPrimary}"
+                    <TextBlock Text="{DynamicResource HotkeysTitle}" FontWeight="SemiBold" FontSize="16" Foreground="{DynamicResource TextPrimary}"
                                VerticalAlignment="Center" Margin="10,0,0,0"/>
                 </StackPanel>
-                <DockPanel>
+                <TextBlock Text="{DynamicResource ShotHotkeyLabel}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,5"/>
+                <DockPanel Margin="0,0,0,12">
                     <Button DockPanel.Dock="Right" Content="{DynamicResource ShotHotkeyDefault}" Margin="8,0,0,0"
-                            Style="{StaticResource SecondaryButton}" Focusable="False" Click="OnDefaultClick"/>
-                    <Border x:Name="HotkeyBox" Focusable="True" Cursor="Hand" CornerRadius="7" Padding="12,7" BorderThickness="1"
-                            Background="{DynamicResource InputBg}" FocusVisualStyle="{x:Null}"
-                            InputMethod.IsInputMethodEnabled="False" AutomationProperties.Name="{DynamicResource ShotHotkeyLabel}"
+                            Style="{StaticResource SecondaryButton}" Focusable="False" Click="OnHotkeyDefaultClick"/>
+                    <Border x:Name="HotkeyBox" Style="{StaticResource HotkeyBox}" AutomationProperties.Name="{DynamicResource ShotHotkeyLabel}"
                             MouseLeftButtonDown="OnHotkeyBoxMouseDown" PreviewKeyDown="OnHotkeyKeyDown" PreviewKeyUp="OnHotkeyKeyUp">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
-                                <Style.Triggers>
-                                    <Trigger Property="IsKeyboardFocused" Value="True">
-                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentText}"/>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
                         <TextBlock x:Name="HotkeyText" FontSize="15" HorizontalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}"/>
                     </Border>
                 </DockPanel>
-                <TextBlock Text="{DynamicResource ShotHotkeyHint}" TextWrapping="Wrap" FontSize="12" Margin="0,12,0,0"
+                <CheckBox x:Name="SelectWindowCheck" Content="{DynamicResource ShotSelectWindow}" Cursor="Hand"
+                          HorizontalAlignment="Left" Margin="0,-2,0,14"/>
+                <TextBlock Text="{DynamicResource RecordHotkeyLabel}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,5"/>
+                <DockPanel Margin="0,0,0,12">
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource RecordHotkeyDefault}" Margin="8,0,0,0"
+                            Style="{StaticResource SecondaryButton}" Focusable="False" Click="OnRecordHotkeyDefaultClick"/>
+                    <Border x:Name="RecordHotkeyBox" Style="{StaticResource HotkeyBox}" AutomationProperties.Name="{DynamicResource RecordHotkeyLabel}"
+                            MouseLeftButtonDown="OnHotkeyBoxMouseDown" PreviewKeyDown="OnHotkeyKeyDown" PreviewKeyUp="OnHotkeyKeyUp">
+                        <TextBlock x:Name="RecordHotkeyText" FontSize="15" HorizontalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}"/>
+                    </Border>
+                </DockPanel>
+                <TextBlock Text="{DynamicResource ShotHotkeyHint}" TextWrapping="Wrap" FontSize="12"
                            Foreground="{DynamicResource TextSecondary}"/>
                 <Border x:Name="ErrorBox" Visibility="Collapsed" Background="{DynamicResource BadgeWarnBg}" CornerRadius="7" Padding="10,6" Margin="0,10,0,0">
                     <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="{DynamicResource BadgeWarnFg}"/>
+                </Border>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource CardStyle}" Margin="0,14,0,0">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <Border Background="{DynamicResource SecondaryButtonBg}" CornerRadius="9" Width="34" Height="34">
+                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8B7;" Foreground="{DynamicResource AccentText}"
+                                   FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{DynamicResource SaveFolderTitle}" FontWeight="SemiBold" FontSize="16" Foreground="{DynamicResource TextPrimary}"
+                               VerticalAlignment="Center" Margin="10,0,0,0"/>
+                </StackPanel>
+                <TextBlock Text="{DynamicResource SaveFolderScreenshots}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,5"/>
+                <DockPanel Margin="0,0,0,12">
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource SaveFolderDefault}" Margin="8,0,0,0"
+                            Style="{StaticResource SecondaryButton}" Click="OnScreenshotDefaultClick"/>
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource SaveFolderChange}" Margin="8,0,0,0"
+                            Style="{StaticResource SecondaryButton}" Click="OnScreenshotChangeClick"/>
+                    <Border CornerRadius="7" Padding="10,7" BorderThickness="1" Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource InputBorder}">
+                        <TextBlock x:Name="ScreenshotFolderText" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="{DynamicResource TextPrimary}"/>
+                    </Border>
+                </DockPanel>
+                <TextBlock Text="{DynamicResource SaveFolderRecordings}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,5"/>
+                <DockPanel Margin="0,0,0,12">
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource SaveFolderDefault}" Margin="8,0,0,0"
+                            Style="{StaticResource SecondaryButton}" Click="OnRecordingDefaultClick"/>
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource SaveFolderChange}" Margin="8,0,0,0"
+                            Style="{StaticResource SecondaryButton}" Click="OnRecordingChangeClick"/>
+                    <Border CornerRadius="7" Padding="10,7" BorderThickness="1" Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource InputBorder}">
+                        <TextBlock x:Name="RecordingFolderText" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="{DynamicResource TextPrimary}"/>
+                    </Border>
+                </DockPanel>
+                <TextBlock Text="{DynamicResource SaveFolderHint}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                <Border x:Name="FolderErrorBox" Visibility="Collapsed" Background="{DynamicResource BadgeWarnBg}" CornerRadius="7" Padding="10,6" Margin="0,10,0,0">
+                    <TextBlock x:Name="FolderErrorText" TextWrapping="Wrap" Foreground="{DynamicResource BadgeWarnFg}"/>
                 </Border>
             </StackPanel>
         </Border>

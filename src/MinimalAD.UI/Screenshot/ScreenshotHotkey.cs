@@ -5,13 +5,13 @@ using MinimalAD.UI.Themes;
 namespace MinimalAD.UI.Screenshot;
 
 /// <summary>
-/// Global key combination that starts a screenshot. Saved per user next to the theme, for the reason given in
+/// Global key combination that starts a screenshot or a recording. Saved per user next to the theme, for the reason given in
 /// <see cref="ThemeManager"/>.
 /// </summary>
 internal sealed record ScreenshotHotkey(ModifierKeys Modifiers, Key Key)
 {
     public static readonly ScreenshotHotkey Default = new(ModifierKeys.None, Key.F1);
-    private const string RegistryValueName = "ScreenshotHotkey";
+    public static readonly ScreenshotHotkey RecordingDefault = new(ModifierKeys.Control, Key.F1);
 
     /// <summary>
     /// A global hotkey is taken away from every other program, so keys used for typing need Ctrl or Alt.
@@ -44,12 +44,12 @@ internal sealed record ScreenshotHotkey(ModifierKeys Modifiers, Key Key)
         (modifiers.HasFlag(ModifierKeys.Alt) ? "Alt+" : "") +
         (modifiers.HasFlag(ModifierKeys.Shift) ? "Shift+" : "");
 
-    public static ScreenshotHotkey Load()
+    public static ScreenshotHotkey Load(string registryValueName, ScreenshotHotkey defaultValue)
     {
         try
         {
             using var key = Registry.CurrentUser.OpenSubKey(ThemeManager.SettingsRegPath, writable: false);
-            if (key?.GetValue(RegistryValueName) is string text &&
+            if (key?.GetValue(registryValueName) is string text &&
                 text.Split('|') is [var modifierText, var keyText] &&
                 Enum.TryParse(modifierText, out ModifierKeys modifiers) &&
                 Enum.TryParse(keyText, out Key parsedKey) &&
@@ -59,15 +59,15 @@ internal sealed record ScreenshotHotkey(ModifierKeys Modifiers, Key Key)
             }
         }
         catch { }
-        return Default;
+        return defaultValue;
     }
 
-    public void Save()
+    public void Save(string registryValueName)
     {
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(ThemeManager.SettingsRegPath);
-            key.SetValue(RegistryValueName, $"{Modifiers}|{Key}", RegistryValueKind.String);
+            key.SetValue(registryValueName, $"{Modifiers}|{Key}", RegistryValueKind.String);
         }
         catch { }
     }

@@ -58,6 +58,14 @@ internal static class ScreenshotWin32
         return monitors;
     }
 
+    /// <summary>True when the user works in a window of this app other than the given ones.</summary>
+    internal static bool IsOwnWindowActive(params IntPtr[] except)
+    {
+        IntPtr window = GetForegroundWindow();
+        GetWindowThreadProcessId(window, out int processId);
+        return processId == Environment.ProcessId && !except.Contains(window);
+    }
+
     /// <summary>
     /// Visible frame of the active window in physical screen pixels, without its shadow.
     /// Null when there is none, for example while the desktop or the taskbar is active.
@@ -213,6 +221,9 @@ internal static class ScreenshotWin32
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out int lpdwProcessId);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

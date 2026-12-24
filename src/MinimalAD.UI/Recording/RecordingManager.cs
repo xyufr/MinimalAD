@@ -11,7 +11,7 @@ using MinimalAD.UI.Services;
 namespace MinimalAD.UI.Recording;
 
 /// <summary>Runs one screen recording at a time, from choosing the area to the finished file.</summary>
-internal sealed class RecordingManager(Action<string> notify) : IDisposable
+internal sealed class RecordingManager(Action<string> notify, Action hotkeyPressed) : IDisposable
 {
     private RecordingAreaWindow? _areaWindow;
     private ScreenRecorder? _recorder;
@@ -21,9 +21,27 @@ internal sealed class RecordingManager(Action<string> notify) : IDisposable
     /// <summary>True from the start of a recording until the user stops it.</summary>
     public event Action<bool>? RecordingChanged;
 
-    public bool IsRecording { get; private set; }
+    public GlobalHotkey Hotkey { get; } = new("RecordingHotkey", ScreenshotHotkey.RecordingDefault, hotkeyPressed);
 
-    public void Stop() => _recorder?.Stop();
+    /// <summary>
+    /// Starts the recording whose area is chosen, or stops the running one. False if there is neither.
+    /// </summary>
+    public bool StartOrStop()
+    {
+        if (_recorder is not { } recorder)
+        {
+            return false;
+        }
+        if (recorder.IsStarted)
+        {
+            recorder.Stop();
+        }
+        else
+        {
+            recorder.Start();
+        }
+        return true;
+    }
 
     /// <summary>
     /// Lets the user choose an area and records it once the user starts it. Returns the path of the video, or null if there is none,
@@ -53,9 +71,9 @@ internal sealed class RecordingManager(Action<string> notify) : IDisposable
                 return null;
             }
 
-            var recorder = _recorder = new ScreenRecorder(choice.Area, choice.Monitor.Scale, NewPath);
-            recorder.Started += () => SetRecording(true);
-            recorder.Stopping += () => SetRecording(false);
+            var recorder = _recorder = new ScreenRecorder(choice.Area, choice.Monitor.Scale, NewPath) { MouseEffect = SavedMouseEffect.Load() };
+            recorder.Started += () => RecordingChanged?.Invoke(true);
+            recorder.Stopping += () => RecordingChanged?.Invoke(false);
             bar = new RecordingBar(choice.Area, choice.Monitor, recorder);
             bar.Open();
             await recorder.Finished;
@@ -106,14 +124,9 @@ internal sealed class RecordingManager(Action<string> notify) : IDisposable
     public void Dispose()
     {
         _disposed = true;
+        Hotkey.Dispose();
         _areaWindow?.Close();
         Finish();
-    }
-
-    private void SetRecording(bool recording)
-    {
-        IsRecording = recording;
-        RecordingChanged?.Invoke(recording);
     }
 
     private async Task<(PixelRect Area, ScreenshotWin32.MonitorArea Monitor)?> ChooseAreaAsync()
@@ -132,8 +145,6 @@ internal sealed class RecordingManager(Action<string> notify) : IDisposable
 
     private static string NewPath()
     {
-        // The same place that saving a screenshot suggests.
-        string folder = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-        return Path.Combine(folder, $"MinimalAD_{DateTime.Now:yyyyMMdd_HHmmss}.mp4");
+        return Path.Combine(SaveFolder.Recordings.Current, $"MinimalAD_{DateTime.Now:yyyyMMdd_HHmmss}.mp4");
     }
 }

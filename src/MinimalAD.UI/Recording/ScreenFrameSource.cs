@@ -42,10 +42,9 @@ internal sealed unsafe class ScreenFrameSource : IDisposable
     public IntPtr Pixels => (_scaled ?? _screen).Bits;
 
     /// <summary>False while the screen cannot be read, for example when it is locked; the last picture then stays.</summary>
-    /// <param name="effects">Null leaves the mouse effects out.</param>
     /// <param name="held">Color of the mouse button that is held down, if any.</param>
     /// <param name="now">Position in the video.</param>
-    public bool Capture(PointerEffects? effects, uint? held, TimeSpan now)
+    public bool Capture(PointerEffects effects, uint? held, TimeSpan now)
     {
         IntPtr desktop = GetDC(IntPtr.Zero);
         if (desktop == IntPtr.Zero)
@@ -74,11 +73,11 @@ internal sealed unsafe class ScreenFrameSource : IDisposable
         return true;
     }
 
-    private void DrawPointer(PointerEffects? effects, uint? held, TimeSpan now)
+    private void DrawPointer(PointerEffects effects, uint? held, TimeSpan now)
     {
         var cursor = new CURSORINFO { cbSize = Marshal.SizeOf<CURSORINFO>() };
         bool visible = GetCursorInfo(ref cursor) && cursor.flags == CURSOR_SHOWING;
-        if (effects is not null)
+        if (effects.Effect != MouseEffect.None)
         {
             // Below the pointer. GDI may still be drawing; the memory is changed directly.
             GdiFlush();
