@@ -243,6 +243,32 @@
     <sys:String x:Key="PerfExportedCsvFmt">性能历史数据已导出至: {0}</sys:String>
     <sys:String x:Key="PerfExportCsvTitle">导出性能历史 CSV 文件</sys:String>
 
+    <!-- Screen recording -->
+    <sys:String x:Key="BtnRecord">录屏</sys:String>
+    <sys:String x:Key="BtnStopRecord">停止录屏</sys:String>
+    <sys:String x:Key="TrayRecord">录屏</sys:String>
+    <sys:String x:Key="TrayStopRecord">停止录屏</sys:String>
+    <sys:String x:Key="RecordTitle">MinimalAD 录屏</sys:String>
+    <sys:String x:Key="RecordDragHint">拖动选择录制区域，或单击录制整个屏幕</sys:String>
+    <sys:String x:Key="RecordStart">开始</sys:String>
+    <sys:String x:Key="RecordReady">准备就绪</sys:String>
+    <sys:String x:Key="RecordCancelReadyHint">取消 (Esc)</sys:String>
+    <sys:String x:Key="RecordPause">暂停</sys:String>
+    <sys:String x:Key="RecordResume">继续</sys:String>
+    <sys:String x:Key="RecordStop">停止</sys:String>
+    <sys:String x:Key="RecordMouseOn">视频中会突出显示鼠标指针和点击，点击可关闭。</sys:String>
+    <sys:String x:Key="RecordMouseOff">视频中不突出显示鼠标，点击可开启。</sys:String>
+    <sys:String x:Key="RecordSoundOn">正在录制电脑播放的声音，点击可静音。</sys:String>
+    <sys:String x:Key="RecordSoundOff">未录制声音，点击可开启。</sys:String>
+    <sys:String x:Key="RecordNoSound">没有声音：此电脑没有可录制的播放设备。</sys:String>
+    <sys:String x:Key="RecordCancel">取消</sys:String>
+    <sys:String x:Key="RecordCancelHint">取消录制 (Esc)，视频会移到回收站。</sys:String>
+    <sys:String x:Key="RecordCanceling">正在取消...</sys:String>
+    <sys:String x:Key="RecordCanceled">录制已取消，视频在回收站中。</sys:String>
+    <sys:String x:Key="RecordSaving">正在保存...</sys:String>
+    <sys:String x:Key="RecordFailedFmt">录屏失败：{0}</sys:String>
+    <sys:String x:Key="RecordNoEncoder">录屏需要 Windows 的视频组件，此电脑上缺少该组件。Windows N 版请在“可选功能”中安装媒体功能包。</sys:String>
+
     <!-- Screenshot -->
     <sys:String x:Key="ShotDragHint">拖动鼠标选择截图区域</sys:String>
     <sys:String x:Key="BtnScreenshot">截图</sys:String>

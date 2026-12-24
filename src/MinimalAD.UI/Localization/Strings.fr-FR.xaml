@@ -243,6 +243,32 @@
     <sys:String x:Key="PerfExportedCsvFmt">Historique des performances exporté vers : {0}</sys:String>
     <sys:String x:Key="PerfExportCsvTitle">Exporter l’historique des performances (CSV)</sys:String>
 
+    <!-- Screen recording -->
+    <sys:String x:Key="BtnRecord">Enregistrer</sys:String>
+    <sys:String x:Key="BtnStopRecord">Arrêter</sys:String>
+    <sys:String x:Key="TrayRecord">Enregistrer l’écran</sys:String>
+    <sys:String x:Key="TrayStopRecord">Arrêter l’enregistrement</sys:String>
+    <sys:String x:Key="RecordTitle">Enregistrement d’écran MinimalAD</sys:String>
+    <sys:String x:Key="RecordDragHint">Faites glisser pour choisir la zone à enregistrer, ou cliquez pour tout l’écran</sys:String>
+    <sys:String x:Key="RecordStart">Démarrer</sys:String>
+    <sys:String x:Key="RecordReady">Prêt</sys:String>
+    <sys:String x:Key="RecordCancelReadyHint">Annuler (Échap)</sys:String>
+    <sys:String x:Key="RecordPause">Pause</sys:String>
+    <sys:String x:Key="RecordResume">Reprendre</sys:String>
+    <sys:String x:Key="RecordStop">Arrêter</sys:String>
+    <sys:String x:Key="RecordMouseOn">Les clics et le pointeur sont mis en évidence dans la vidéo. Cliquez pour désactiver.</sys:String>
+    <sys:String x:Key="RecordMouseOff">La souris n’est pas mise en évidence dans la vidéo. Cliquez pour activer.</sys:String>
+    <sys:String x:Key="RecordSoundOn">Le son du PC est enregistré. Cliquez pour le couper.</sys:String>
+    <sys:String x:Key="RecordSoundOff">Le son n’est pas enregistré. Cliquez pour l’activer.</sys:String>
+    <sys:String x:Key="RecordNoSound">Pas de son : aucun périphérique de sortie ne peut être enregistré.</sys:String>
+    <sys:String x:Key="RecordCancel">Annuler</sys:String>
+    <sys:String x:Key="RecordCancelHint">Annuler l’enregistrement (Échap). La vidéo est placée dans la corbeille.</sys:String>
+    <sys:String x:Key="RecordCanceling">Annulation...</sys:String>
+    <sys:String x:Key="RecordCanceled">Enregistrement annulé. La vidéo est dans la corbeille.</sys:String>
+    <sys:String x:Key="RecordSaving">Enregistrement du fichier...</sys:String>
+    <sys:String x:Key="RecordFailedFmt">Échec de l’enregistrement d’écran : {0}</sys:String>
+    <sys:String x:Key="RecordNoEncoder">L’enregistrement d’écran nécessite les composants vidéo de Windows, absents ici. Sous Windows N, installez le Media Feature Pack dans les fonctionnalités facultatives.</sys:String>
+
     <!-- Screenshot -->
     <sys:String x:Key="ShotDragHint">Faites glisser pour sélectionner une zone</sys:String>
     <sys:String x:Key="BtnScreenshot">Capture d’écran</sys:String>

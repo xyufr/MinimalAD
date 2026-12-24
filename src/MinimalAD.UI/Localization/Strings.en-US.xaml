@@ -243,6 +243,32 @@
     <sys:String x:Key="PerfExportedCsvFmt">Performance history exported to: {0}</sys:String>
     <sys:String x:Key="PerfExportCsvTitle">Export Performance History CSV</sys:String>
 
+    <!-- Screen recording -->
+    <sys:String x:Key="BtnRecord">Record</sys:String>
+    <sys:String x:Key="BtnStopRecord">Stop</sys:String>
+    <sys:String x:Key="TrayRecord">Record Screen</sys:String>
+    <sys:String x:Key="TrayStopRecord">Stop Recording</sys:String>
+    <sys:String x:Key="RecordTitle">MinimalAD Screen Recording</sys:String>
+    <sys:String x:Key="RecordDragHint">Drag to select the area to record, or click for the whole screen</sys:String>
+    <sys:String x:Key="RecordStart">Start</sys:String>
+    <sys:String x:Key="RecordReady">Ready</sys:String>
+    <sys:String x:Key="RecordCancelReadyHint">Cancel (Esc)</sys:String>
+    <sys:String x:Key="RecordPause">Pause</sys:String>
+    <sys:String x:Key="RecordResume">Resume</sys:String>
+    <sys:String x:Key="RecordStop">Stop</sys:String>
+    <sys:String x:Key="RecordMouseOn">Clicks and the pointer are highlighted in the video. Click to turn this off.</sys:String>
+    <sys:String x:Key="RecordMouseOff">The mouse is not highlighted in the video. Click to turn this on.</sys:String>
+    <sys:String x:Key="RecordSoundOn">Recording the sound of this PC. Click to mute.</sys:String>
+    <sys:String x:Key="RecordSoundOff">Sound is not recorded. Click to turn it on.</sys:String>
+    <sys:String x:Key="RecordNoSound">No sound: this PC has no output device that can be recorded.</sys:String>
+    <sys:String x:Key="RecordCancel">Cancel</sys:String>
+    <sys:String x:Key="RecordCancelHint">Cancel the recording (Esc). The video is moved to the recycle bin.</sys:String>
+    <sys:String x:Key="RecordCanceling">Canceling...</sys:String>
+    <sys:String x:Key="RecordCanceled">Recording canceled. The video is in the recycle bin.</sys:String>
+    <sys:String x:Key="RecordSaving">Saving...</sys:String>
+    <sys:String x:Key="RecordFailedFmt">Screen recording failed: {0}</sys:String>
+    <sys:String x:Key="RecordNoEncoder">Screen recording needs the video components of Windows, which are missing here. On Windows N, install the Media Feature Pack under Optional features.</sys:String>
+
     <!-- Screenshot -->
     <sys:String x:Key="ShotDragHint">Drag to select an area</sys:String>
     <sys:String x:Key="BtnScreenshot">Screenshot</sys:String>

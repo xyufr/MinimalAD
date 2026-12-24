@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private readonly PerformanceMonitorService _perfService;
     private readonly Action _openPerfDetailAction;
     private readonly Action _screenshotAction;
+    private readonly Action _recordAction;
     private readonly Action _screenshotSettingsAction;
     private readonly DispatcherTimer _refreshTimer;
     private MinimalAdConfig _currentConfig = MinimalAdConfig.CreateDefault();
@@ -41,6 +42,7 @@ public partial class MainWindow : Window
         PerformanceMonitorService perfService,
         Action openPerfDetailAction,
         Action screenshotAction,
+        Action recordAction,
         Action screenshotSettingsAction,
         string? initialStatus = null)
     {
@@ -50,6 +52,7 @@ public partial class MainWindow : Window
         _perfService = perfService;
         _openPerfDetailAction = openPerfDetailAction;
         _screenshotAction = screenshotAction;
+        _recordAction = recordAction;
         _screenshotSettingsAction = screenshotSettingsAction;
 
         DevPolicyCombo.ItemsSource = Enum.GetValues<DevOptimizationPolicy>();
@@ -550,6 +553,16 @@ public partial class MainWindow : Window
     }
 
     private void OnScreenshotClick(object sender, RoutedEventArgs e) => _screenshotAction();
+    private void OnRecordClick(object sender, RoutedEventArgs e) => _recordAction();
+
+    /// <summary>While recording, the button stops it.</summary>
+    public void SetRecording(bool recording)
+    {
+        string key = recording ? "BtnStopRecord" : "BtnRecord";
+        RecordText.SetResourceReference(TextBlock.TextProperty, key);
+        RecordButton.SetResourceReference(System.Windows.Automation.AutomationProperties.NameProperty, key);
+    }
+
     private void OnScreenshotSettingsClick(object sender, RoutedEventArgs e) => _screenshotSettingsAction();
     private async void OnRefreshClick(object sender, RoutedEventArgs e) =>
         await Task.WhenAll(LoadAllAsync(),

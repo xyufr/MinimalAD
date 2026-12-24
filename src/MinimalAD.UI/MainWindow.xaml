@@ -187,7 +187,7 @@
                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Margin="56,0,8,0">
-                    <TextBlock Foreground="{DynamicResource TextPrimary}">
+                    <TextBlock Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap">
                         <Run Text="MinimalAD" FontSize="20" FontWeight="SemiBold"/>
                         <Run x:Name="VersionText" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         <Hyperlink x:Name="UpdateLink" FontSize="12" Foreground="{DynamicResource AccentText}" TextDecorations="{x:Null}"
@@ -208,6 +208,16 @@
                                   Stroke="{DynamicResource SecondaryButtonFg}" StrokeThickness="1.6" StrokeLineJoin="Round"
                                   VerticalAlignment="Center" Margin="0,0,7,0"/>
                             <TextBlock Text="{DynamicResource BtnScreenshot}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="RecordButton" Margin="0,0,8,0" Style="{StaticResource SecondaryButton}" Click="OnRecordClick"
+                            AutomationProperties.Name="{DynamicResource BtnRecord}">
+                        <StackPanel Orientation="Horizontal">
+                            <Grid Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,7,0">
+                                <Ellipse Stroke="{DynamicResource SecondaryButtonFg}" StrokeThickness="1.6"/>
+                                <Ellipse Width="6" Height="6" Fill="{DynamicResource SecondaryButtonFg}"/>
+                            </Grid>
+                            <TextBlock x:Name="RecordText" Text="{DynamicResource BtnRecord}"/>
                         </StackPanel>
                     </Button>
                     <Button Content="{DynamicResource BtnRefresh}" Style="{StaticResource SecondaryButton}" Click="OnRefreshClick"/>

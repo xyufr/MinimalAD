@@ -1,0 +1,27 @@
+<Window x:Class="MinimalAD.UI.Recording.RecordingAreaWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource RecordTitle}"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        WindowStartupLocation="Manual" Background="Black"
+        FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13" Cursor="Cross">
+    <Canvas x:Name="Root" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <Image x:Name="ScreenImage" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+        <Path x:Name="Dim" Fill="#800A1428"/>
+        <Rectangle x:Name="Outline" Stroke="#3285FF" Visibility="Collapsed"/>
+        <Border x:Name="Hint" Background="#F2132037" CornerRadius="19" Padding="14,8" IsHitTestVisible="False">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Ellipse Width="11" Height="11" Fill="#F5222D" VerticalAlignment="Center"/>
+                <TextBlock Text="{DynamicResource RecordDragHint}" Margin="10,0,14,0" Foreground="White" VerticalAlignment="Center"/>
+                <Border Background="#24FFFFFF" CornerRadius="4" Padding="6,1">
+                    <TextBlock Text="Esc" FontSize="12" Foreground="White"/>
+                </Border>
+                <TextBlock Text="{DynamicResource ShotSettingsCancel}" Foreground="#CBD9ED" Margin="6,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+        <Border x:Name="SizeLabel" Background="#F2132037" CornerRadius="6" Padding="9,4" IsHitTestVisible="False" Visibility="Collapsed">
+            <TextBlock x:Name="SizeText" Foreground="White" FontSize="12" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
+        </Border>
+    </Canvas>
+</Window>

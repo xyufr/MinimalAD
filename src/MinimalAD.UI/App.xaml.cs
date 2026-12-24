@@ -4,6 +4,7 @@ using MinimalAD.Core.Configuration;
 using MinimalAD.Core.Performance;
 using MinimalAD.UI.Localization;
 using MinimalAD.UI.Performance;
+using MinimalAD.UI.Recording;
 using MinimalAD.UI.Screenshot;
 using MinimalAD.UI.Services;
 using MinimalAD.UI.Themes;
@@ -19,6 +20,7 @@ public partial class App : System.Windows.Application
     private PerformanceMonitorService? _perfService;
     private TaskbarMonitorHost? _taskbarHost;
     private ScreenshotManager? _screenshots;
+    private RecordingManager? _recordings;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -76,12 +78,13 @@ public partial class App : System.Windows.Application
             ? LocalizationManager.Get("FirstRunInstallBalloonBody")
             : null;
         _mainWindow = new MainWindow(_client, _perfService, () => _taskbarHost?.OpenDetailFlyout(),
-            CaptureFromMainWindow, ShowScreenshotSettings, initialStatus);
+            CaptureFromMainWindow, RecordFromMainWindow, ShowScreenshotSettings, initialStatus);
 
         _trayIcon = new TrayIconManager(
             onOpenWindow: ShowMainWindow,
             onOpenPerfDetail: () => _taskbarHost?.OpenDetailFlyout(),
             onScreenshot: CaptureFromTray,
+            onRecord: RecordFromTray,
             onOptimizeDefender: () =>
             {
                 ShowMainWindow();
@@ -106,6 +109,13 @@ public partial class App : System.Windows.Application
         {
             _trayIcon.ShowBalloon("MinimalAD", LocalizationManager.Format("ShotHotkeyInUseFmt", _screenshots.Hotkey.DisplayText));
         }
+
+        _recordings = new RecordingManager(notify: message => _trayIcon?.ShowBalloon("MinimalAD", message));
+        _recordings.RecordingChanged += recording =>
+        {
+            _trayIcon?.SetRecording(recording);
+            _mainWindow.SetRecording(recording);
+        };
 
         _taskbarHost = new TaskbarMonitorHost(
             monitorService: _perfService,
@@ -230,14 +240,60 @@ public partial class App : System.Windows.Application
         }
     }
 
+    private void RecordFromTray() => ToggleRecording(fromMainWindow: false);
+
+    private void RecordFromMainWindow() => ToggleRecording(fromMainWindow: true);
+
+    /// <summary>Starts a recording or stops the running one, then shows the finished video in its folder.</summary>
+    private async void ToggleRecording(bool fromMainWindow)
+    {
+        if (_recordings is null || _mainWindow is null)
+        {
+            return;
+        }
+        if (_recordings.IsRecording)
+        {
+            _recordings.Stop();
+            return;
+        }
+        if (fromMainWindow)
+        {
+            _mainWindow.Hide();
+        }
+        string? path = await _recordings.RecordAsync(TimeSpan.FromMilliseconds(250));
+        if (_mainWindow.AllowClose)
+        {
+            return; // The app is exiting.
+        }
+        if (fromMainWindow)
+        {
+            ShowMainWindow();
+        }
+        if (path is not null)
+        {
+            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\"")?.Dispose();
+        }
+    }
+
+    /// <summary>Windows is signing out or shutting down: without its end the video could not be played.</summary>
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        _recordings?.Finish();
+        base.OnSessionEnding(e);
+    }
+
     private void ExitApplication()
     {
+        if (_mainWindow is not null)
+        {
+            _mainWindow.AllowClose = true;
+        }
+        _recordings?.Dispose();
         _screenshots?.Dispose();
         _taskbarHost?.Dispose();
         _perfService?.Dispose();
         if (_mainWindow is not null)
         {
-            _mainWindow.AllowClose = true;
             _mainWindow.Close();
         }
         _trayIcon?.Dispose();

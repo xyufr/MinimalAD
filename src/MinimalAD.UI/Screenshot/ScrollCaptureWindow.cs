@@ -178,7 +178,7 @@ internal sealed class ScrollCaptureWindow : Window
         ScreenshotWin32.PlaceTopmost(new WindowInteropHelper(_grip).Handle, GripBounds);
     }
 
-    private static IntPtr ShowAt(Window window, PixelRect bounds, int extraStyle)
+    internal static IntPtr ShowAt(Window window, PixelRect bounds, int extraStyle)
     {
         using var _ = ScreenshotWin32.UsePhysicalPixels();
         IntPtr handle = new WindowInteropHelper(window).EnsureHandle();
@@ -191,7 +191,7 @@ internal sealed class ScrollCaptureWindow : Window
         return handle;
     }
 
-    private static System.Windows.Controls.Button CreateButton(string style, Action action)
+    internal static System.Windows.Controls.Button CreateButton(string style, Action action)
     {
         var button = new System.Windows.Controls.Button
         {
@@ -206,7 +206,7 @@ internal sealed class ScrollCaptureWindow : Window
         return button;
     }
 
-    private static Window CreateOverlay(UIElement content) => new()
+    internal static Window CreateOverlay(UIElement content) => new()
     {
         Title = "MinimalAD",
         WindowStyle = WindowStyle.None,

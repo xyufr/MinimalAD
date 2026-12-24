@@ -18,6 +18,7 @@ public sealed class TrayIconManager : IDisposable
     private readonly WinForms.ToolStripMenuItem _openItem;
     private readonly WinForms.ToolStripMenuItem _perfDetailItem;
     private readonly WinForms.ToolStripMenuItem _screenshotItem;
+    private readonly WinForms.ToolStripMenuItem _recordItem;
     private readonly WinForms.ToolStripMenuItem _optimizeDefItem;
     private readonly WinForms.ToolStripMenuItem _quickScanItem;
     private readonly WinForms.ToolStripMenuItem _toggleRtMenuItem;
@@ -26,12 +27,14 @@ public sealed class TrayIconManager : IDisposable
 
     private bool _lastServiceConnected;
     private bool _lastRealTimeRunning;
+    private bool _recording;
     private string? _perfTooltipSummary;
 
     public TrayIconManager(
         Action onOpenWindow,
         Action onOpenPerfDetail,
         Action onScreenshot,
+        Action onRecord,
         Action onOptimizeDefender,
         Action onQuickScan,
         Action onToggleRealTime,
@@ -44,6 +47,7 @@ public sealed class TrayIconManager : IDisposable
         _openItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => onOpenWindow());
         _perfDetailItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => onOpenPerfDetail());
         _screenshotItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => onScreenshot());
+        _recordItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => onRecord());
         _optimizeDefItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => onOptimizeDefender());
         _quickScanItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => onQuickScan());
         _toggleRtMenuItem = new WinForms.ToolStripMenuItem(string.Empty, null, (_, _) => onToggleRealTime());
@@ -54,6 +58,7 @@ public sealed class TrayIconManager : IDisposable
         menu.Items.Add(_openItem);
         menu.Items.Add(_perfDetailItem);
         menu.Items.Add(_screenshotItem);
+        menu.Items.Add(_recordItem);
         menu.Items.Add(_optimizeDefItem);
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add(_quickScanItem);
@@ -96,6 +101,12 @@ public sealed class TrayIconManager : IDisposable
     /// <summary>Shows the hotkey next to the menu item, or nothing when it could not be registered.</summary>
     public void SetScreenshotHotkey(string? hotkey) => _screenshotItem.ShortcutKeyDisplayString = hotkey;
 
+    public void SetRecording(bool recording)
+    {
+        _recording = recording;
+        ApplyLocalizedText();
+    }
+
     private void OnLanguageChanged(string _)
     {
         ApplyLocalizedText();
@@ -106,6 +117,7 @@ public sealed class TrayIconManager : IDisposable
         _openItem.Text = LocalizationManager.Get("TrayOpen");
         _perfDetailItem.Text = LocalizationManager.Get("PerfMenuOpenDetail");
         _screenshotItem.Text = LocalizationManager.Get("TrayScreenshot");
+        _recordItem.Text = LocalizationManager.Get(_recording ? "TrayStopRecord" : "TrayRecord");
         _optimizeDefItem.Text = LocalizationManager.Get("TrayOptimizeDefender");
         _quickScanItem.Text = LocalizationManager.Get("TrayQuickScan");
         _toggleRtMenuItem.Text = _lastRealTimeRunning
