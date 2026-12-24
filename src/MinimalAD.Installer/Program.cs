@@ -52,7 +52,7 @@ internal static class Program
     private static void PrintUsage()
     {
         Console.WriteLine("""
-            MinimalAD Setup & Acceptance Utility (v1.0.8)
+            MinimalAD Setup & Acceptance Utility (v1.0.9)
             Usage:
               MinimalAD.Setup.exe install [--source <publishDir>] [--install-dir <targetDir>]
               MinimalAD.Setup.exe uninstall [--install-dir <targetDir>] [--purge-data]
@@ -150,7 +150,7 @@ internal static class Program
         using (var arpKey = Registry.LocalMachine.CreateSubKey(UninstallRegPath))
         {
             arpKey.SetValue("DisplayName", "MinimalAD Lightweight Antivirus");
-            arpKey.SetValue("DisplayVersion", "1.0.8");
+            arpKey.SetValue("DisplayVersion", "1.0.9");
             arpKey.SetValue("Publisher", "MinimalAD Project");
             arpKey.SetValue("InstallLocation", installDir);
             arpKey.SetValue("DisplayIcon", uiExe);
