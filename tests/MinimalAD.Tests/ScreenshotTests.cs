@@ -476,4 +476,41 @@ public sealed class ScreenshotTests
         }
         Assert.Equal(height, next);
     }
+
+    [Fact]
+    public void ToolChoices_SurviveSavingAndKeepOnlyWhatWasChosen()
+    {
+        var choices = new ToolChoices { LineKind = 1, MosaicKind = 6 };
+        choices.Sizes["Pencil"] = 0;
+        choices.Colors["Text"] = "#1A82FF";
+
+        var loaded = ToolChoices.Parse(choices.ToText());
+
+        Assert.Equal(0, Assert.Single(loaded.Sizes, p => p.Key == "Pencil").Value);
+        Assert.Equal("#1A82FF", Assert.Single(loaded.Colors, p => p.Key == "Text").Value);
+        Assert.Equal(1, loaded.LineKind);
+        Assert.Equal(6, loaded.MosaicKind);
+        Assert.Null(loaded.ShapeKind);
+        Assert.Null(loaded.MosaicStrength);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("null")]
+    [InlineData("{ not json")]
+    [InlineData("""{"Sizes":{"Pencil":"big"}}""")]
+    [InlineData("""{"Sizes":null,"Colors":null}""")]
+    [InlineData("""{"Sizes":{"Pencil":3,"Line":-1},"Colors":{"Text":"red","Line":null,"Shape":"#12345G"},"ShapeKind":2,"LineKind":3,"MosaicKind":7,"MosaicStrength":-1}""")]
+    public void ToolChoices_IgnoreDamagedValues(string? text)
+    {
+        var loaded = ToolChoices.Parse(text);
+
+        Assert.Empty(loaded.Sizes);
+        Assert.Empty(loaded.Colors);
+        Assert.Null(loaded.ShapeKind);
+        Assert.Null(loaded.LineKind);
+        Assert.Null(loaded.MosaicKind);
+        Assert.Null(loaded.MosaicStrength);
+    }
 }

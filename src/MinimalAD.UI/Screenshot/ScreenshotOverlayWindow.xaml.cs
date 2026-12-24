@@ -71,6 +71,7 @@ internal partial class ScreenshotOverlayWindow : Window
     private readonly List<Point> _points = new();
     private MosaicMode _mosaicMode = MosaicMode.Brush;
     private int _mosaicStrength = 1;
+    private readonly ToolChoices _choices = SavedToolChoices.Load();
     private bool IsMosaicArea => _tool == ScreenshotTool.Mosaic && _mosaicMode != MosaicMode.Brush;
 
     // Cached visuals/geometries to keep 60-1000Hz MouseMove paths allocation-free
@@ -157,6 +158,7 @@ internal partial class ScreenshotOverlayWindow : Window
         }
 
         CreateStyleButtons();
+        ApplySavedChoices();
         UpdateHistoryButtons();
         UpdateSelectionVisuals();
     }
@@ -507,6 +509,7 @@ internal partial class ScreenshotOverlayWindow : Window
             AddColorButton(color);
         }
         // The highlighter keeps its own colour, which is usually light; the picked one is still in its palette.
+        // Not saved: reading a colour code should not change the tools in later screenshots.
         foreach (var tool in new[] { ScreenshotTool.Shape, ScreenshotTool.Line, ScreenshotTool.Pencil, ScreenshotTool.Text, ScreenshotTool.Mosaic })
         {
             _styles[tool].Color = color;
@@ -919,6 +922,44 @@ internal partial class ScreenshotOverlayWindow : Window
         }
     }
 
+    /// <summary>Starts with the options chosen in earlier screenshots.</summary>
+    private void ApplySavedChoices()
+    {
+        foreach (var (tool, style) in _styles)
+        {
+            if (_choices.Sizes.TryGetValue(tool.ToString(), out int size))
+            {
+                style.SizeIndex = size;
+            }
+            if (_choices.Colors.TryGetValue(tool.ToString(), out string? hex))
+            {
+                style.Color = (Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
+                // The palette has room for one color taken from the screen.
+                if (_palette.Count == _fixedColorCount && !_palette.Contains(style.Color))
+                {
+                    _palette.Add(style.Color);
+                    AddColorButton(style.Color);
+                }
+            }
+        }
+        if (_choices.ShapeKind is { } shape)
+        {
+            CheckOnly(ShapeKinds, shape);
+        }
+        if (_choices.LineKind is { } line)
+        {
+            CheckOnly(LineKinds, line);
+        }
+        if (_choices.MosaicKind is { } mosaic)
+        {
+            _mosaicMode = (MosaicMode)CheckOnly(MosaicKinds, mosaic);
+        }
+        if (_choices.MosaicStrength is { } strength)
+        {
+            _mosaicStrength = CheckOnly(MosaicStrengths, strength);
+        }
+    }
+
     private void AddColorButton(Color color) => ColorButtons.Children.Add(new ToggleButton
     {
         Style = (Style)FindResource("SwatchButton"),
@@ -970,11 +1011,17 @@ internal partial class ScreenshotOverlayWindow : Window
         SelectTool(tool == _tool ? ScreenshotTool.None : tool);
     }
 
-    private void OnShapeKindClick(object sender, RoutedEventArgs e) => CheckOnly(ShapeKinds, e);
+    private void OnShapeKindClick(object sender, RoutedEventArgs e)
+    {
+        _choices.ShapeKind = CheckOnly(ShapeKinds, e);
+        SavedToolChoices.Save(_choices);
+    }
 
     private void OnMosaicKindClick(object sender, RoutedEventArgs e)
     {
         _mosaicMode = (MosaicMode)CheckOnly(MosaicKinds, e);
+        _choices.MosaicKind = (int)_mosaicMode;
+        SavedToolChoices.Save(_choices);
         UpdateToolOptions();
         UpdateSelectionVisuals();
     }
@@ -988,18 +1035,23 @@ internal partial class ScreenshotOverlayWindow : Window
             ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private void OnMosaicStrengthClick(object sender, RoutedEventArgs e) =>
-        _mosaicStrength = CheckOnly(MosaicStrengths, e);
+    private void OnMosaicStrengthClick(object sender, RoutedEventArgs e)
+    {
+        _choices.MosaicStrength = _mosaicStrength = CheckOnly(MosaicStrengths, e);
+        SavedToolChoices.Save(_choices);
+    }
 
     private void OnLineKindClick(object sender, RoutedEventArgs e)
     {
         CommitPending();
-        CheckOnly(LineKinds, e);
+        _choices.LineKind = CheckOnly(LineKinds, e);
+        SavedToolChoices.Save(_choices);
     }
 
     private void OnSizeClick(object sender, RoutedEventArgs e)
     {
-        _styles[_tool].SizeIndex = CheckOnly(SizeButtons, e);
+        _choices.Sizes[_tool.ToString()] = _styles[_tool].SizeIndex = CheckOnly(SizeButtons, e);
+        SavedToolChoices.Save(_choices);
         if (_textBox is not null)
         {
             _textBox.FontSize = TextSize;
@@ -1009,6 +1061,8 @@ internal partial class ScreenshotOverlayWindow : Window
     private void OnColorClick(object sender, RoutedEventArgs e)
     {
         _styles[_tool].Color = _palette[CheckOnly(ColorButtons, e)];
+        _choices.Colors[_tool.ToString()] = ToHex(_styles[_tool].Color);
+        SavedToolChoices.Save(_choices);
         if (_textBox is not null)
         {
             _textBox.Foreground = _textBox.CaretBrush = new SolidColorBrush(_styles[_tool].Color);
