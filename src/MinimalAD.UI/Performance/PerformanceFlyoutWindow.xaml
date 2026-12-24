@@ -122,8 +122,16 @@
                         </StackPanel>
                     </Border>
 
-                    <Button x:Name="PinBtn" Content="&#xE718;" FontFamily="Segoe MDL2 Assets" AutomationProperties.Name="{DynamicResource PerfFlyoutPinTip}" Style="{StaticResource MiniActionBtn}" Margin="0,0,4,0" Click="OnPinToggleClick" ToolTip="{DynamicResource PerfFlyoutPinTip}"/>
-                    <Button Content="&#xE713;" FontFamily="Segoe MDL2 Assets" AutomationProperties.Name="{DynamicResource PerfMenuSettings}" Style="{StaticResource MiniActionBtn}" Click="OnOpenSettingsClick" ToolTip="{DynamicResource PerfMenuSettings}"/>
+                    <Button x:Name="PinBtn" FontFamily="Segoe MDL2 Assets" AutomationProperties.Name="{DynamicResource PerfFlyoutPinTip}" Style="{StaticResource MiniActionBtn}" Margin="0,0,4,0" Click="OnPinToggleClick" ToolTip="{DynamicResource PerfFlyoutPinTip}">
+                        <!-- The glyph lies on its side; it is turned upright while the panel is pinned. -->
+                        <TextBlock Text="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="{Binding FontSize, ElementName=PinBtn}" Foreground="{Binding Foreground, ElementName=PinBtn}" RenderTransformOrigin="0.5,0.5">
+                            <TextBlock.RenderTransform>
+                                <RotateTransform x:Name="PinRotation"/>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+                    </Button>
+                    <Button Content="&#xE713;" FontFamily="Segoe MDL2 Assets" AutomationProperties.Name="{DynamicResource PerfMenuSettings}" Style="{StaticResource MiniActionBtn}" Margin="0,0,4,0" Click="OnOpenSettingsClick" ToolTip="{DynamicResource PerfMenuSettings}"/>
+                    <Button x:Name="CloseBtn" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="9" AutomationProperties.Name="{DynamicResource ShotClose}" Style="{StaticResource MiniActionBtn}" Click="OnCloseClick" ToolTip="{DynamicResource ShotClose}"/>
                 </StackPanel>
             </DockPanel>
 

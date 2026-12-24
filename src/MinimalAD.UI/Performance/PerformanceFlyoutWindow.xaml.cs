@@ -397,7 +397,10 @@ public sealed partial class PerformanceFlyoutWindow : Window
         _isPinned = !_isPinned;
         PinBtn.SetResourceReference(BackgroundProperty, _isPinned ? "AccentPrimary" : "FlyPillBg");
         PinBtn.SetResourceReference(ForegroundProperty, _isPinned ? "OnAccent" : "FlyText");
+        PinRotation.Angle = _isPinned ? -90 : 0;
     }
+
+    private void OnCloseClick(object sender, RoutedEventArgs e) => HideFlyout();
 
     private void OnOpenTaskManagerClick(object sender, RoutedEventArgs e)
     {
