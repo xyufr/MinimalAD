@@ -4,6 +4,8 @@
 
 **MinimalAD** 是一款使用 **C# + .NET 8 + WPF + Windows Service + 原生 Win32/PDH/NT API** 开发的 Windows 11 Pro x64 极简轻量级防病毒与系统性能监控工具，内置截图标注功能，专为 **Visual Studio、MSBuild、.NET** 等软件开发工作流优化设计。
 
+> **使用 Mac？** 对应的 macOS 版在 [MinimalAD for macOS](https://github.com/xyufr/MinimalAD-mac)，支持 macOS 14 及以上，包含性能监控和截图工具，不含防病毒功能。
+
 ![MinimalAD 主窗口、性能详细面板和截图工具条（Sunny 主题）](docs/images/minimalad-overview.webp)
 
 - **零膨胀**：无广告、无浏览器插件、无 VPN、无弹窗推广，不使用 Electron 或 WebView2。

@@ -4,6 +4,8 @@
 
 **MinimalAD** is a minimal, lightweight antivirus and system performance monitor with a built-in screenshot tool for Windows 11 Pro x64, built with **C# + .NET 8 + WPF + Windows Service + native Win32/PDH/NT APIs**. It is designed for software development workflows such as **Visual Studio, MSBuild and .NET**.
 
+> **On a Mac?** [MinimalAD for macOS](https://github.com/xyufr/MinimalAD-mac) is the native version for macOS 14 or later. It has the performance monitor and the screenshot tool, but no antivirus.
+
 ![MinimalAD main window, performance detail panel and screenshot toolbar in the Sunny theme](docs/images/minimalad-overview.webp)
 
 - **No bloat**: no ads, browser plugins, VPN or promotional pop-ups, and no Electron or WebView2.
