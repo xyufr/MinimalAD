@@ -230,7 +230,7 @@ public partial class MainWindow
         results.Any(r => r.Status == CleanupStatus.Cancelled) ? "CleanupStoppedFmt" : "CleanupDoneFmt",
         FormatSize(results.Sum(r => r.Bytes)), results.Sum(r => r.Files), results.Sum(r => r.Recent + r.InUse + r.Denied + r.Links));
 
-    private static string FormatSize(long bytes)
+    internal static string FormatSize(long bytes)
     {
         string[] units = LocalizationManager.Get("CleanupUnits").Split(',');
         double value = bytes;

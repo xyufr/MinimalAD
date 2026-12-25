@@ -60,6 +60,10 @@ public partial class MainWindow
         {
             await ScanCleanupAsync(elevate: false);
         }
+        else if (e.OriginalSource == MainTabControl && DiskUsageTab.IsSelected)
+        {
+            await DiskUsageView.OpenAsync();
+        }
     }
 
     private async void OnStartupRefreshClick(object sender, RoutedEventArgs e) => await LoadStartupAsync();

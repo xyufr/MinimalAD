@@ -48,6 +48,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         InitializeUpdate();
+        DiskUsageView.StatusChanged += text => FooterStatusText.Text = text;
         _client = client;
         _perfService = perfService;
         _openPerfDetailAction = openPerfDetailAction;
@@ -162,6 +163,7 @@ public partial class MainWindow : Window
         {
             ShowCleanup();
         }
+        DiskUsageView.ApplyLanguage();
         FitMainTabs();
         FooterStatusText.Text = LocalizationManager.Get("FooterReady");
     }
