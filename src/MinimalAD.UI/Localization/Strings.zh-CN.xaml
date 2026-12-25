@@ -511,7 +511,7 @@
     <sys:String x:Key="TabDiskUsage">硬盘空间</sys:String>
     <sys:String x:Key="DiskTarget">选择磁盘或文件夹</sys:String>
     <sys:String x:Key="DiskChooseFolder">选择文件夹...</sys:String>
-    <sys:String x:Key="DiskRescan">重新扫描</sys:String>
+    <sys:String x:Key="DiskRescan">开始扫描</sys:String>
     <sys:String x:Key="DiskStop">停止</sys:String>
     <sys:String x:Key="DiskReveal">在资源管理器中显示</sys:String>
     <sys:String x:Key="DiskDelete">删除</sys:String>

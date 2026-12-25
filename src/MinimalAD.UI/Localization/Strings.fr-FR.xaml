@@ -511,7 +511,7 @@
     <sys:String x:Key="TabDiskUsage">Disque</sys:String>
     <sys:String x:Key="DiskTarget">Choisir un lecteur ou un dossier</sys:String>
     <sys:String x:Key="DiskChooseFolder">Choisir un dossier...</sys:String>
-    <sys:String x:Key="DiskRescan">Analyser à nouveau</sys:String>
+    <sys:String x:Key="DiskRescan">Lancer l’analyse</sys:String>
     <sys:String x:Key="DiskStop">Arrêter</sys:String>
     <sys:String x:Key="DiskReveal">Afficher dans l’Explorateur</sys:String>
     <sys:String x:Key="DiskDelete">Supprimer</sys:String>

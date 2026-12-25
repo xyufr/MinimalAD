@@ -38,7 +38,8 @@ public static class DiskUsageScanner
         private readonly string _root;
         private readonly Action<DiskScanProgress>? _progress;
         private readonly CancellationToken _token;
-        private readonly List<DiskNode> _nodes = [];
+        private readonly BlockList<DiskNode> _nodes = new();
+        private readonly NameStore _names = new();
         private readonly List<string> _extensions = [""];
         private readonly Dictionary<string, ushort> _knownExtensions = new() { [""] = 0 };
         private readonly HashSet<long> _seenFiles = [];
@@ -57,7 +58,7 @@ public static class DiskUsageScanner
             _root = root;
             _progress = progress;
             _token = token;
-            _nodes.Add(new DiskNode { Name = Path.GetFileName(root) is { Length: > 0 } name ? name : root, Parent = -1, IsFolder = true, Folders = 1 });
+            _nodes.Add(new DiskNode { Name = _names.Add(Path.GetFileName(root) is { Length: > 0 } name ? name : root), Parent = -1, IsFolder = true, Folders = 1 });
             _pending.Push((DiskScanTree.Root, root));
         }
 
@@ -93,7 +94,7 @@ public static class DiskUsageScanner
 
         public DiskScanTree Finish(TimeSpan duration) => _error is not null
             ? throw new InvalidOperationException("The scan failed.", _error)
-            : new DiskScanTree(_root, _nodes, _extensions)
+            : new DiskScanTree(_root, _nodes, _names, _extensions)
             {
                 Issues = _issues,
                 IssueCount = _issueCount,
@@ -146,7 +147,7 @@ public static class DiskUsageScanner
                     long allocated = counted ? item.Allocated : 0;
                     _nodes.Add(new DiskNode
                     {
-                        Name = item.Name,
+                        Name = _names.Add(item.Name),
                         Parent = index,
                         Files = item.IsFolder ? 0 : 1,
                         Folders = item.IsFolder ? 1 : 0,
@@ -169,10 +170,9 @@ public static class DiskUsageScanner
                         _pending.Push((first + i, Path.Join(path, item.Name)));
                     }
                 }
-                var node = _nodes[index];
+                ref var node = ref _nodes[index];
                 node.FirstChild = first;
                 node.ChildCount = items.Count;
-                _nodes[index] = node;
 
                 if (_progress is not null && Environment.TickCount64 - _lastProgress >= ProgressInterval)
                 {

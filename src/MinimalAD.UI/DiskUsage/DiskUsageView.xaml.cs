@@ -24,7 +24,7 @@ public partial class DiskUsageView : System.Windows.Controls.UserControl
     private const int MaxDepthIndent = 12;
     private const int MaxSiblings = 30;
     private const int MaxConfirmLines = 8;
-    /// <summary>How long a scan is kept while the window is hidden. It can take over 100 MB.</summary>
+    /// <summary>How long a scan is kept while the window is hidden, for example during a screen recording. It can take over 100 MB.</summary>
     private static readonly TimeSpan KeepHidden = TimeSpan.FromMinutes(5);
 
     private static readonly Brush[] Palette = new[]
@@ -59,7 +59,7 @@ public partial class DiskUsageView : System.Windows.Controls.UserControl
     private DiskSort _sort = DiskSort.Allocated;
     private bool _ascending;
     private int _listVersion;
-    /// <summary>Whether the result was dropped while the window was hidden.</summary>
+    /// <summary>Whether the result was dropped, even if a scan or deletion is still ending.</summary>
     private bool _released;
 
     public DiskUsageView()
@@ -107,13 +107,11 @@ public partial class DiskUsageView : System.Windows.Controls.UserControl
 
     // ---- Scanning ----
 
-    /// <summary>Scans the user's own folder when the tab is opened and there is no result yet.</summary>
+    /// <summary>Shows the drives when the tab is opened. A scan starts only when the user asks for it.</summary>
     public async Task OpenAsync()
     {
-        if (_tree is null && !IsBusy)
-        {
-            await ScanAsync(_target);
-        }
+        _volumes = await Task.Run(DiskVolume.ReadAll);
+        ShowVolumes();
     }
 
     public void ApplyLanguage()
@@ -128,7 +126,14 @@ public partial class DiskUsageView : System.Windows.Controls.UserControl
             return;
         }
         _target = path;
-        if (await RunScanAsync(path) is not { } tree)
+        _released = false;
+        var result = await RunScanAsync(path);
+        if (_released)
+        {
+            ShowAll();
+            return;
+        }
+        if (result is not { } tree)
         {
             ShowAll();
             return;
@@ -204,6 +209,8 @@ public partial class DiskUsageView : System.Windows.Controls.UserControl
         {
             _scan = null;
             ShowBusy();
+            // Scanning leaves much more garbage than the result takes.
+            MemorySaver.CleanUpSoon();
         }
     }
 
@@ -217,30 +224,21 @@ public partial class DiskUsageView : System.Windows.Controls.UserControl
         }
     }
 
-    private async void OnWindowVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    private void OnWindowVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         _releaseTimer.Stop();
         if (e.NewValue is false)
         {
             _releaseTimer.Start();
         }
-        else if (_released && IsVisible)
-        {
-            _released = false;
-            await OpenAsync();
-        }
     }
 
-    private void Release()
+    /// <summary>Drops the result and stops a scan. A deletion goes on.</summary>
+    public void Release()
     {
-        _scan?.Cancel();
-        if (IsBusy)
-        {
-            // Try again when the scan or deletion has ended.
-            return;
-        }
         _releaseTimer.Stop();
-        if (_tree is null)
+        _scan?.Cancel();
+        if (_tree is null && _scan is null)
         {
             return;
         }
@@ -250,6 +248,7 @@ public partial class DiskUsageView : System.Windows.Controls.UserControl
         _searchShow = null;
         _queue.Clear();
         _expanded.Clear();
+        _showAll.Clear();
         ShowAll();
         MemorySaver.CleanUpSoon();
     }
@@ -305,9 +304,9 @@ public partial class DiskUsageView : System.Windows.Controls.UserControl
         ScopeBtn.Visibility = _largeMode && _scope != DiskScanTree.Root ? Visibility.Visible : Visibility.Collapsed;
         FilterBtn.Visibility = _largeMode && _extension is not null ? Visibility.Visible : Visibility.Collapsed;
         // An underscore would mark an access key in plain text.
-        ScopeBtn.Content = new TextBlock { Text = (_tree is null ? "" : _tree[_scope].Name) + "  ×", TextTrimming = TextTrimming.CharacterEllipsis };
+        ScopeBtn.Content = new TextBlock { Text = (_tree is null ? "" : _tree.NameOf(_scope)) + "  ×", TextTrimming = TextTrimming.CharacterEllipsis };
         FilterBtn.Content = new TextBlock { Text = ExtensionName(_extension ?? "") + "  ×", TextTrimming = TextTrimming.CharacterEllipsis };
-        TypesScopeText.Text = _tree is null ? "" : Text("DiskTypesScopeFmt", _tree[_scope].Name);
+        TypesScopeText.Text = _tree is null ? "" : Text("DiskTypesScopeFmt", _tree.NameOf(_scope));
         TypesScopeText.ToolTip = _tree?.PathOf(_scope);
         ShowEmpty();
     }
@@ -375,7 +374,7 @@ public partial class DiskUsageView : System.Windows.Controls.UserControl
             rows.Add(new DiskRow
             {
                 Index = index,
-                Name = node.Name,
+                Name = tree.NameOf(index),
                 Icon = node.IsLink ? "\uE71B" : node.IsFolder ? "\uE8D5" : "\uE8A5",
                 Brush = node.IsFolder ? FolderBrush : BrushFor(tree.ExtensionOf(index)),
                 Indent = indent,
@@ -436,7 +435,7 @@ public partial class DiskUsageView : System.Windows.Controls.UserControl
         return new DiskRow
         {
             Index = index,
-            Name = node.Name,
+            Name = tree.NameOf(index),
             Location = tree.PathOf(index, scope),
             Brush = BrushFor(tree.ExtensionOf(index)),
             CanDelete = CanDelete(index),
@@ -455,7 +454,7 @@ public partial class DiskUsageView : System.Windows.Controls.UserControl
         }
         var node = tree[index];
         DetailSwatch.Background = BrushFor(tree.ExtensionOf(index));
-        DetailName.Text = node.Name;
+        DetailName.Text = tree.NameOf(index);
         DetailAllocated.Text = FormatSize(node.Allocated);
         DetailSize.Text = FormatSize(node.Size);
         DetailPercent.Text = $"{tree.PercentOf(index, _scope):0.00}%";
@@ -463,7 +462,7 @@ public partial class DiskUsageView : System.Windows.Controls.UserControl
         DetailPath.Text = tree.PathOf(index);
         DetailRecycleBtn.IsEnabled = DetailDeleteBtn.IsEnabled = CanDelete(index);
         var parent = tree[node.Parent];
-        ParentText.Text = Text("DiskParentFmt", parent.Name, FormatSize(parent.Allocated), parent.Files);
+        ParentText.Text = Text("DiskParentFmt", tree.NameOf(node.Parent), FormatSize(parent.Allocated), parent.Files);
         ParentRecycleBtn.IsEnabled = CanDelete(node.Parent);
         var siblings = tree.Children(node.Parent, DiskSort.Allocated, false).Where(i => i != index && !tree[i].IsFolder).Take(MaxSiblings)
             .Select(i => CreateFileRow(tree, i, node.Parent)).ToList();
@@ -709,6 +708,11 @@ public partial class DiskUsageView : System.Windows.Controls.UserControl
         StatusChanged?.Invoke(failed > 0 ? $"{summary} {Text("DiskFailedFmt", failed, reason)}"
             : cancelled > 0 ? $"{summary} {Text("DiskDeleteStopped")}"
             : summary);
+        if (_released)
+        {
+            // The window was closed in the meantime, and this method still held the result.
+            MemorySaver.CleanUpSoon();
+        }
     }
 
     private bool Confirm(DiskScanTree tree, List<int> targets, bool recycle)

@@ -511,7 +511,7 @@
     <sys:String x:Key="TabDiskUsage">Disk usage</sys:String>
     <sys:String x:Key="DiskTarget">Choose a drive or folder</sys:String>
     <sys:String x:Key="DiskChooseFolder">Choose folder...</sys:String>
-    <sys:String x:Key="DiskRescan">Scan again</sys:String>
+    <sys:String x:Key="DiskRescan">Start scan</sys:String>
     <sys:String x:Key="DiskStop">Stop</sys:String>
     <sys:String x:Key="DiskReveal">Show in Explorer</sys:String>
     <sys:String x:Key="DiskDelete">Delete</sys:String>

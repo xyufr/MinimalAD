@@ -113,6 +113,7 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
             Hide();
+            DiskUsageView.Release();
             return;
         }
         LocalizationManager.LanguageChanged -= OnLanguageChanged;

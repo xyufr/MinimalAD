@@ -1,11 +1,10 @@
-using System.Runtime.InteropServices;
-
 namespace MinimalAD.Core.DiskUsage;
 
 /// <summary>A file or folder. The numbers of a folder include everything in it, and the folder itself.</summary>
 public struct DiskNode
 {
-    public string Name;
+    /// <summary>Read it with <see cref="DiskScanTree.NameOf"/>.</summary>
+    internal NameRef Name;
     /// <summary>-1 for the root. Always lower than the node's own index.</summary>
     public int Parent;
     /// <summary>The children are stored next to each other.</summary>
@@ -50,20 +49,21 @@ public sealed class DiskScanTree
     public const int Root = 0;
 
     private readonly object _gate = new();
-    private readonly List<DiskNode> _nodes;
+    private readonly BlockList<DiskNode> _nodes;
+    private readonly NameStore _names;
     /// <summary>The first entry is for files without an extension, and for folders.</summary>
     private readonly List<string> _extensions;
 
-    internal DiskScanTree(string rootPath, List<DiskNode> nodes, List<string> extensions)
+    internal DiskScanTree(string rootPath, BlockList<DiskNode> nodes, NameStore names, List<string> extensions)
     {
         RootPath = rootPath;
         _nodes = nodes;
+        _names = names;
         _extensions = extensions;
         // Children come after their folder, so going backwards completes every folder before it is added to its parent.
-        var span = CollectionsMarshal.AsSpan(nodes);
-        for (int i = span.Length - 1; i > 0; i--)
+        for (int i = nodes.Count - 1; i > 0; i--)
         {
-            Add(ref span[span[i].Parent], span[i], 1);
+            Add(ref nodes[nodes[i].Parent], nodes[i], 1);
         }
     }
 
@@ -82,6 +82,8 @@ public sealed class DiskScanTree
 
     public bool Exists(int index) => index >= 0 && index < _nodes.Count && !_nodes[index].IsDeleted;
 
+    public string NameOf(int index) => _names.Get(_nodes[index].Name);
+
     public string ExtensionOf(int index) => _extensions[_nodes[index].Extension];
 
     /// <summary>The folder itself, or the folder that contains the file.</summary>
@@ -95,7 +97,7 @@ public sealed class DiskScanTree
         var parts = new Stack<string>();
         for (int i = index; i > Root && i != folder; i = _nodes[i].Parent)
         {
-            parts.Push(_nodes[i].Name);
+            parts.Push(NameOf(i));
         }
         return string.Join('\\', parts);
     }
@@ -123,10 +125,17 @@ public sealed class DiskScanTree
     {
         var node = _nodes[index];
         var children = Enumerable.Range(node.FirstChild, node.ChildCount).Where(i => !_nodes[i].IsDeleted).ToList();
+        var names = new string[node.ChildCount];
+        foreach (int i in children)
+        {
+            names[i - node.FirstChild] = NameOf(i);
+        }
         int direction = ascending ? 1 : -1;
         children.Sort((a, b) =>
         {
-            DiskNode x = _nodes[a], y = _nodes[b];
+            ref var x = ref _nodes[a];
+            ref var y = ref _nodes[b];
+            string nameX = names[a - node.FirstChild], nameY = names[b - node.FirstChild];
             int order = sort switch
             {
                 DiskSort.Size => x.Size.CompareTo(y.Size),
@@ -134,9 +143,9 @@ public sealed class DiskScanTree
                 DiskSort.Items => x.Items.CompareTo(y.Items),
                 DiskSort.Files => x.Files.CompareTo(y.Files),
                 DiskSort.Folders => x.Folders.CompareTo(y.Folders),
-                _ => string.Compare(x.Name, y.Name, StringComparison.CurrentCultureIgnoreCase)
+                _ => string.Compare(nameX, nameY, StringComparison.CurrentCultureIgnoreCase)
             };
-            return order != 0 ? order * direction : string.Compare(x.Name, y.Name, StringComparison.CurrentCultureIgnoreCase);
+            return order != 0 ? order * direction : string.Compare(nameX, nameY, StringComparison.CurrentCultureIgnoreCase);
         });
         return children;
     }
@@ -189,6 +198,7 @@ public sealed class DiskScanTree
             }
             // The smallest file comes out first, to make room for a larger one.
             var largest = new PriorityQueue<int, long>();
+            Span<char> buffer = stackalloc char[256];
             var pending = new Stack<int>([folder]);
             while (pending.TryPop(out int index))
             {
@@ -203,7 +213,7 @@ public sealed class DiskScanTree
                     pending.Push(node.FirstChild + i);
                 }
                 if (node.IsFolder || wanted >= 0 && node.Extension != wanted ||
-                    search.Length > 0 && !node.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
+                    search.Length > 0 && !_names.Get(node.Name, buffer).Contains(search, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -217,7 +227,7 @@ public sealed class DiskScanTree
                 }
             }
             return largest.UnorderedItems.Select(i => i.Element)
-                .OrderByDescending(i => _nodes[i].Allocated).ThenBy(i => _nodes[i].Name, StringComparer.CurrentCultureIgnoreCase)
+                .OrderByDescending(i => _nodes[i].Allocated).ThenBy(NameOf, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
         }
     }
@@ -231,10 +241,11 @@ public sealed class DiskScanTree
         lock (_gate)
         {
             var show = new bool[_nodes.Count];
+            Span<char> buffer = stackalloc char[256];
             for (int i = 1; i < show.Length; i++)
             {
                 var node = _nodes[i];
-                show[i] = !node.IsDeleted && (show[node.Parent] || node.Name.Contains(text, StringComparison.OrdinalIgnoreCase));
+                show[i] = !node.IsDeleted && (show[node.Parent] || _names.Get(node.Name, buffer).Contains(text, StringComparison.OrdinalIgnoreCase));
             }
             for (int i = show.Length - 1; i > 0; i--)
             {
@@ -253,9 +264,8 @@ public sealed class DiskScanTree
         }
         lock (_gate)
         {
-            var nodes = CollectionsMarshal.AsSpan(_nodes);
-            AddToParents(nodes, index, nodes[index], -1);
-            MarkDeleted(nodes, index);
+            AddToParents(index, _nodes[index], -1);
+            MarkDeleted(index);
         }
     }
 
@@ -277,22 +287,23 @@ public sealed class DiskScanTree
 
             // The new root is this folder, so the first new node is the one after it.
             int offset = _nodes.Count - 1;
+            Span<char> buffer = stackalloc char[256];
             for (int i = 1; i < scan._nodes.Count; i++)
             {
                 var node = scan._nodes[i];
+                node.Name = _names.Add(scan._names.Get(node.Name, buffer));
                 node.Parent = node.Parent == Root ? index : node.Parent + offset;
                 node.FirstChild += offset;
                 node.Extension = extensions[node.Extension];
                 _nodes.Add(node);
             }
 
-            var nodes = CollectionsMarshal.AsSpan(_nodes);
             var root = scan._nodes[Root];
-            ref var target = ref nodes[index];
-            AddToParents(nodes, index, target, -1);
+            ref var target = ref _nodes[index];
+            AddToParents(index, target, -1);
             for (int i = 0; i < target.ChildCount; i++)
             {
-                MarkDeleted(nodes, target.FirstChild + i);
+                MarkDeleted(target.FirstChild + i);
             }
             target.FirstChild = root.FirstChild + offset;
             target.ChildCount = root.ChildCount;
@@ -300,7 +311,7 @@ public sealed class DiskScanTree
             target.Folders = root.Folders;
             target.Size = root.Size;
             target.Allocated = root.Allocated;
-            AddToParents(nodes, index, target, 1);
+            AddToParents(index, target, 1);
         }
     }
 
@@ -333,23 +344,23 @@ public sealed class DiskScanTree
         folder.Allocated += sign * node.Allocated;
     }
 
-    private static void AddToParents(Span<DiskNode> nodes, int index, in DiskNode node, int sign)
+    private void AddToParents(int index, in DiskNode node, int sign)
     {
-        for (int i = nodes[index].Parent; i >= 0; i = nodes[i].Parent)
+        for (int i = _nodes[index].Parent; i >= 0; i = _nodes[i].Parent)
         {
-            Add(ref nodes[i], node, sign);
+            Add(ref _nodes[i], node, sign);
         }
     }
 
-    private static void MarkDeleted(Span<DiskNode> nodes, int index)
+    private void MarkDeleted(int index)
     {
         var pending = new Stack<int>([index]);
         while (pending.TryPop(out int i))
         {
-            nodes[i].IsDeleted = true;
-            for (int child = 0; child < nodes[i].ChildCount; child++)
+            _nodes[i].IsDeleted = true;
+            for (int child = 0; child < _nodes[i].ChildCount; child++)
             {
-                pending.Push(nodes[i].FirstChild + child);
+                pending.Push(_nodes[i].FirstChild + child);
             }
         }
     }

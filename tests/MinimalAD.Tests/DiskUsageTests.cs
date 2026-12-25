@@ -47,7 +47,7 @@ public sealed class DiskUsageTests : IDisposable
         int index = DiskScanTree.Root;
         foreach (string name in relative.Split('\\'))
         {
-            index = tree.Children(index, DiskSort.Name, true).Single(i => tree[i].Name == name);
+            index = tree.Children(index, DiskSort.Name, true).Single(i => tree.NameOf(i) == name);
         }
         return index;
     }
@@ -95,9 +95,9 @@ public sealed class DiskUsageTests : IDisposable
 
         var largest = tree.LargestFiles(DiskScanTree.Root);
         Assert.Equal(65536, tree[largest[0]].Size);
-        Assert.Equal(["backup.zip"], tree.LargestFiles(DiskScanTree.Root, ".zip").Select(i => tree[i].Name));
-        Assert.Equal(["readme"], tree.LargestFiles(DiskScanTree.Root, "").Select(i => tree[i].Name));
-        Assert.Equal(["backup.zip"], tree.LargestFiles(DiskScanTree.Root, search: "BACK").Select(i => tree[i].Name));
+        Assert.Equal(["backup.zip"], tree.LargestFiles(DiskScanTree.Root, ".zip").Select(i => tree.NameOf(i)));
+        Assert.Equal(["readme"], tree.LargestFiles(DiskScanTree.Root, "").Select(i => tree.NameOf(i)));
+        Assert.Equal(["backup.zip"], tree.LargestFiles(DiskScanTree.Root, search: "BACK").Select(i => tree.NameOf(i)));
         Assert.Empty(tree.LargestFiles(DiskScanTree.Root, ".none"));
         Assert.Equal(largest.Take(2), tree.LargestFiles(DiskScanTree.Root, limit: 2));
         Assert.Equal(Path.Combine(_root, @"Archives\backup.zip"), tree.PathOf(Find(tree, @"Archives\backup.zip")));
@@ -155,6 +155,28 @@ public sealed class DiskUsageTests : IDisposable
         Assert.True(show[Find(tree, @"a\b\Report.pdf")]);
         Assert.False(show[Find(tree, @"a\other.txt")]);
         Assert.True(show[Find(tree, @"reports\inside.txt")]);
+    }
+
+    [Fact]
+    public void Names_ComeBackExactly()
+    {
+        // The last one is not valid Unicode, but Windows allows it.
+        string[] names = ["plain.txt", "\u00E9t\u00E9\u00FF.txt", "\u786C\u76D8.txt", "\uD83D\uDE00.txt", "broken\uD800.txt"];
+        foreach (string name in names)
+        {
+            CreateFile(@"names\" + name, 10);
+        }
+        for (int i = 0; i < 9000; i++)
+        {
+            File.Create(Path.Combine(_root, $"file {i} with a name that fills more than one block.txt")).Dispose();
+        }
+        var tree = DiskUsageScanner.Scan(_root);
+        int folder = Find(tree, "names");
+        tree.Replace(folder, DiskUsageScanner.Scan(tree.PathOf(folder)));
+        Assert.Equal(names.Order(StringComparer.Ordinal), tree.Children(folder, DiskSort.Name, true).Select(tree.NameOf).Order(StringComparer.Ordinal));
+        Assert.All(tree.Children(folder, DiskSort.Name, true), i => Assert.True(File.Exists(tree.PathOf(i))));
+        Assert.Equal(9005, tree[DiskScanTree.Root].Files);
+        Assert.Equal(9000, tree.Children(DiskScanTree.Root, DiskSort.Name, true).Select(tree.NameOf).Count(n => n.StartsWith("file ")));
     }
 
     [Fact]
