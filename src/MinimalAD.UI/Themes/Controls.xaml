@@ -46,6 +46,8 @@
                                 <Path x:Name="Chevron" DockPanel.Dock="Right" Data="M0,0 L4,4 L8,0"
                                       Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                       VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"/>
+                                <TextBlock x:Name="Glyph" FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,7,0"
+                                           VerticalAlignment="Center" Visibility="Collapsed"/>
                                 <TextBlock x:Name="Selection" Text="{TemplateBinding Text}" Margin="0,0,5,0"
                                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                             </DockPanel>
@@ -76,22 +78,16 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Tag" Value="Language">
-                            <Setter TargetName="Field" Property="Background" Value="Transparent"/>
-                            <Setter TargetName="Field" Property="BorderThickness" Value="0"/>
-                            <Setter TargetName="Field" Property="Padding" Value="11,7"/>
-                            <Setter TargetName="Selection" Property="Text" Value="&#xE774;"/>
-                            <Setter TargetName="Selection" Property="FontFamily" Value="Segoe MDL2 Assets"/>
-                            <Setter TargetName="Selection" Property="FontSize" Value="16"/>
-                            <Setter TargetName="Selection" Property="Foreground" Value="{DynamicResource AccentText}"/>
+                            <Setter TargetName="Field" Property="Background" Value="{DynamicResource SecondaryButtonBg}"/>
+                            <Setter TargetName="Field" Property="BorderBrush" Value="Transparent"/>
+                            <Setter TargetName="Glyph" Property="Text" Value="&#xE774;"/>
+                            <Setter TargetName="Glyph" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="Tag" Value="Theme">
-                            <Setter TargetName="Field" Property="Background" Value="Transparent"/>
-                            <Setter TargetName="Field" Property="BorderThickness" Value="0"/>
-                            <Setter TargetName="Field" Property="Padding" Value="11,7"/>
-                            <Setter TargetName="Selection" Property="Text" Value="&#xE790;"/>
-                            <Setter TargetName="Selection" Property="FontFamily" Value="Segoe MDL2 Assets"/>
-                            <Setter TargetName="Selection" Property="FontSize" Value="16"/>
-                            <Setter TargetName="Selection" Property="Foreground" Value="{DynamicResource AccentText}"/>
+                            <Setter TargetName="Field" Property="Background" Value="{DynamicResource SecondaryButtonBg}"/>
+                            <Setter TargetName="Field" Property="BorderBrush" Value="Transparent"/>
+                            <Setter TargetName="Glyph" Property="Text" Value="&#xE790;"/>
+                            <Setter TargetName="Glyph" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsEditable" Value="True">
                             <Setter TargetName="Selection" Property="Visibility" Value="Collapsed"/>

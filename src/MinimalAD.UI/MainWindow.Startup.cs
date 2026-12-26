@@ -31,24 +31,6 @@ public partial class MainWindow
         ColStartupFile.Header = LocalizationManager.Get("ColFilePath");
     }
 
-    private void OnMainTabsSizeChanged(object sender, SizeChangedEventArgs e) => FitMainTabs();
-
-    /// <summary>Takes the widest tab spacing that keeps all tabs on one line, which depends on the language.</summary>
-    private void FitMainTabs()
-    {
-        var tabs = MainTabControl.Items.OfType<TabItem>().ToList();
-        foreach (string? spacing in new[] { null, "Compact", "TextOnly" })
-        {
-            MainTabControl.Tag = spacing;
-            MainTabControl.UpdateLayout();
-            // A little room for the panel's own margin.
-            if (tabs.Sum(t => t.DesiredSize.Width) + 8 <= MainTabControl.ActualWidth)
-            {
-                break;
-            }
-        }
-    }
-
     private async void OnMainTabChanged(object sender, SelectionChangedEventArgs e)
     {
         // Lists inside the tabs raise the same event.

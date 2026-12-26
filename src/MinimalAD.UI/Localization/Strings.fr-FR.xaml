@@ -3,7 +3,6 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- Window & Header -->
     <sys:String x:Key="AppTitle">MinimalAD — Antivirus léger et optimiseur CPU pour Defender</sys:String>
-    <sys:String x:Key="HeaderSubtitle">Antivirus et outils pour développeurs</sys:String>
     <sys:String x:Key="LanguageLabel">Langue :</sys:String>
     <sys:String x:Key="ThemeLabel">Thème</sys:String>
     <sys:String x:Key="ThemeLight">Clair</sys:String>
@@ -67,6 +66,17 @@
     <sys:String x:Key="KpiDevSkipFmt">Ignorés (développement) : {0}</sys:String>
     <sys:String x:Key="KpiEngineTitle">Moteur antivirus et signatures</sys:String>
     <sys:String x:Key="KpiSigFmt">v{0} ({1} signatures)</sys:String>
+
+    <!-- Overview: live values and quick actions -->
+    <sys:String x:Key="OverviewQuickActions">Actions rapides</sys:String>
+    <sys:String x:Key="OverviewChartTitle">CPU et Defender en direct (60 s)</sys:String>
+    <sys:String x:Key="OverviewDetails">Détails</sys:String>
+    <sys:String x:Key="OverviewAnalyzeDisk">Analyser le disque</sys:String>
+    <sys:String x:Key="OverviewNoTemperature">Température N/D</sys:String>
+    <sys:String x:Key="OverviewRamTotalFmt">sur {0:0.0} Go</sys:String>
+    <sys:String x:Key="OverviewRealTimeFmt">Protection en temps réel : {0}</sys:String>
+    <sys:String x:Key="OverviewDefenderLiveFmt">MsMpEng.exe actuellement : {0:0.0} % CPU, {1:0} Mo</sys:String>
+    <sys:String x:Key="OverviewMonitorOff">Le moniteur de performances est désactivé. Activez-le dans l’onglet des performances.</sys:String>
 
     <!-- Quick Actions & Events -->
     <sys:String x:Key="BtnScanFile">Analyser un fichier</sys:String>
@@ -387,7 +397,7 @@
     <sys:String x:Key="UpdateFailedFmt">Échec de la mise à jour : {0}</sys:String>
     <sys:String x:Key="UpdateBalloonFmt">MinimalAD v{0} est disponible. Ouvrez la fenêtre principale pour l’installer.</sys:String>
     <sys:String x:Key="UpdateAutoCheck">Vérifier automatiquement les mises à jour</sys:String>
-    <sys:String x:Key="UpdateAutoCheckHint">Demande la dernière version à GitHub après le démarrage, puis une fois par jour. Si cette option est désactivée, utilisez le lien à côté du numéro de version.</sys:String>
+    <sys:String x:Key="UpdateAutoCheckHint">Demande la dernière version à GitHub après le démarrage, puis une fois par jour. Si cette option est désactivée, utilisez le bouton en haut de la fenêtre.</sys:String>
 
     <!-- Startup programs -->
     <sys:String x:Key="TabStartup">Démarrage</sys:String>

@@ -60,6 +60,7 @@ public partial class MainWindow : Window
         EngineModeCombo.ItemsSource = Enum.GetValues<EngineBackendMode>();
 
         InitializePerformanceSettingsControls();
+        InitializeOverview();
 
         _suppressLanguageEvent = true;
         LanguageCombo.ItemsSource = LocalizationManager.SupportedLanguages;
@@ -88,6 +89,10 @@ public partial class MainWindow : Window
             if (IsVisible)
             {
                 await RefreshTelemetryAsync();
+                if (!_perfService.IsRunning)
+                {
+                    ShowOverviewPerformance();
+                }
             }
         };
 
@@ -165,7 +170,8 @@ public partial class MainWindow : Window
             ShowCleanup();
         }
         DiskUsageView.ApplyLanguage();
-        FitMainTabs();
+        ShowOverviewPerformance();
+        FitHeader();
         FooterStatusText.Text = LocalizationManager.Get("FooterReady");
     }
 
@@ -425,9 +431,12 @@ public partial class MainWindow : Window
             ? LocalizationManager.Get("ServiceConnected")
             : LocalizationManager.Get("ServiceStandalone");
 
-        RtStatusText.Text = snap.RealTimeProtectionRunning
-            ? LocalizationManager.Get("KpiRunning")
-            : LocalizationManager.Get("KpiPaused");
+        string badge = snap.ServiceConnected ? "Ok" : "Info";
+        ServiceBadge.SetResourceReference(Border.BackgroundProperty, $"Badge{badge}Bg");
+        ServiceBadgeText.SetResourceReference(TextBlock.ForegroundProperty, $"Badge{badge}Fg");
+
+        ToggleRtButton.Content = LocalizationManager.Format("OverviewRealTimeFmt",
+            LocalizationManager.Get(snap.RealTimeProtectionRunning ? "KpiRunning" : "KpiPaused"));
 
         CpuRamText.Text = $"CPU {snap.ServiceCpuPercent:0.00}% | {snap.ServiceWorkingSetMb:0.0} MB";
         PrivateMemText.Text = LocalizationManager.Format("KpiPrivateMemFmt", snap.ServicePrivateMemoryMb, snap.ActiveWatchedDirectories.Count);
@@ -553,6 +562,19 @@ public partial class MainWindow : Window
         FooterStatusText.Text = ManualScanSummaryText.Text;
         await RefreshTelemetryAsync();
         await RefreshQuarantineAsync();
+    }
+
+    private void OnHeaderSizeChanged(object sender, SizeChangedEventArgs e) => FitHeader();
+
+    /// <summary>In a narrow window some labels give way to their icons, so that the page title keeps its space.</summary>
+    private void FitHeader()
+    {
+        // The French labels are the longest.
+        bool isFrench = LocalizationManager.CurrentLanguage == LocalizationManager.French;
+        var captureLabels = Header.ActualWidth < (isFrench ? 1060 : 900) ? Visibility.Collapsed : Visibility.Visible;
+        ScreenshotText.Visibility = captureLabels;
+        RecordText.Visibility = captureLabels;
+        ServiceBadgeText.Visibility = isFrench && Header.ActualWidth < 900 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void OnScreenshotClick(object sender, RoutedEventArgs e) => _screenshotAction();

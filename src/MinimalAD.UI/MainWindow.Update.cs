@@ -10,7 +10,7 @@ using MinimalAD.UI.Themes;
 
 namespace MinimalAD.UI;
 
-/// <summary>The version and update link in the header.</summary>
+/// <summary>The version in the sidebar and the update button in the header.</summary>
 public partial class MainWindow
 {
     private const string AutoCheckValueName = "AutoUpdateCheck";

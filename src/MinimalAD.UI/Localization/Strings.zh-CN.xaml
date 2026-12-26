@@ -3,7 +3,6 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- Window & Header -->
     <sys:String x:Key="AppTitle">MinimalAD — Windows 11 轻量级开发者防病毒与 Defender 降载工具</sys:String>
-    <sys:String x:Key="HeaderSubtitle">轻量防病毒与开发环境优化</sys:String>
     <sys:String x:Key="LanguageLabel">语言:</sys:String>
     <sys:String x:Key="ThemeLabel">主题</sys:String>
     <sys:String x:Key="ThemeLight">浅色</sys:String>
@@ -67,6 +66,17 @@
     <sys:String x:Key="KpiDevSkipFmt">开发目录优化跳过: {0} 次</sys:String>
     <sys:String x:Key="KpiEngineTitle">防病毒引擎与特征库</sys:String>
     <sys:String x:Key="KpiSigFmt">v{0} ({1} 条)</sys:String>
+
+    <!-- Overview: live values and quick actions -->
+    <sys:String x:Key="OverviewQuickActions">快捷操作</sys:String>
+    <sys:String x:Key="OverviewChartTitle">CPU 与 Defender 实时占用（60 秒）</sys:String>
+    <sys:String x:Key="OverviewDetails">详细面板</sys:String>
+    <sys:String x:Key="OverviewAnalyzeDisk">分析硬盘空间</sys:String>
+    <sys:String x:Key="OverviewNoTemperature">温度不可用</sys:String>
+    <sys:String x:Key="OverviewRamTotalFmt">共 {0:0.0} GB</sys:String>
+    <sys:String x:Key="OverviewRealTimeFmt">实时保护：{0}</sys:String>
+    <sys:String x:Key="OverviewDefenderLiveFmt">MsMpEng.exe 当前占用: CPU {0:0.0}% | 内存 {1:0} MB</sys:String>
+    <sys:String x:Key="OverviewMonitorOff">性能监控已关闭，可在性能监控页开启。</sys:String>
 
     <!-- Quick Actions & Events -->
     <sys:String x:Key="BtnScanFile">扫描单个文件</sys:String>
@@ -387,7 +397,7 @@
     <sys:String x:Key="UpdateFailedFmt">升级失败：{0}</sys:String>
     <sys:String x:Key="UpdateBalloonFmt">MinimalAD v{0} 已发布，打开主窗口即可升级。</sys:String>
     <sys:String x:Key="UpdateAutoCheck">自动检查更新</sys:String>
-    <sys:String x:Key="UpdateAutoCheckHint">启动后向 GitHub 查询最新版本，之后每天一次。关闭后，可点击版本号旁的链接手动检查。</sys:String>
+    <sys:String x:Key="UpdateAutoCheckHint">启动后向 GitHub 查询最新版本，之后每天一次。关闭后，可点击窗口顶部的按钮手动检查。</sys:String>
 
     <!-- Startup programs -->
     <sys:String x:Key="TabStartup">启动项</sys:String>

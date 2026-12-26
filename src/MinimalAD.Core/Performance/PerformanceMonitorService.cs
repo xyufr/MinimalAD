@@ -23,6 +23,7 @@ public sealed class PerformanceMonitorService : IDisposable
     private CancellationTokenSource? _cts;
     private Task? _loopTask;
     private volatile bool _detailPanelOpen;
+    private volatile bool _overviewOpen;
     private volatile bool _isPausedForPower;
     private volatile bool _isRunning;
     private long _sampleCount;
@@ -60,6 +61,21 @@ public sealed class PerformanceMonitorService : IDisposable
             if (changed && value)
             {
                 // Immediately refresh a rich snapshot when the user opens the detail panel
+                _ = Task.Run(SampleOnceSafe);
+            }
+        }
+    }
+
+    /// <summary>While the overview is on screen, GPU, disk, network, CPU frequency and temperatures are sampled as well.</summary>
+    public bool OverviewOpen
+    {
+        get => _overviewOpen;
+        set
+        {
+            bool opened = value && !_overviewOpen;
+            _overviewOpen = value;
+            if (opened && _isRunning)
+            {
                 _ = Task.Run(SampleOnceSafe);
             }
         }
@@ -202,10 +218,11 @@ public sealed class PerformanceMonitorService : IDisposable
 
         long tickIndex = Interlocked.Increment(ref _sampleCount);
         bool detailOpen = _detailPanelOpen;
-        bool needGpu = detailOpen || cfg.EnabledMetrics.Contains(PerfMetricKind.Gpu);
-        bool needDisk = detailOpen || cfg.EnabledMetrics.Contains(PerfMetricKind.Ssd);
-        bool needNet = detailOpen || cfg.EnabledMetrics.Contains(PerfMetricKind.Net);
-        bool needPerCore = detailOpen;
+        bool showsAll = detailOpen || _overviewOpen;
+        bool needGpu = showsAll || cfg.EnabledMetrics.Contains(PerfMetricKind.Gpu);
+        bool needDisk = showsAll || cfg.EnabledMetrics.Contains(PerfMetricKind.Ssd);
+        bool needNet = showsAll || cfg.EnabledMetrics.Contains(PerfMetricKind.Net);
+        bool needPerCore = showsAll;
         // During Defender spikes, sample process context every 5 ticks (avoid sorting 250 procs every single second)
         bool needTopProcs = detailOpen || (_spikeTracker.IsCurrentlyAboveThreshold && (tickIndex % 5 == 0));
 

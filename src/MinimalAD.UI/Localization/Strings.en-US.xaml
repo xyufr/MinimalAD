@@ -3,7 +3,6 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- Window & Header -->
     <sys:String x:Key="AppTitle">MinimalAD — Lightweight Antivirus &amp; Defender CPU Optimizer</sys:String>
-    <sys:String x:Key="HeaderSubtitle">Antivirus and developer tools</sys:String>
     <sys:String x:Key="LanguageLabel">Language:</sys:String>
     <sys:String x:Key="ThemeLabel">Theme</sys:String>
     <sys:String x:Key="ThemeLight">Light</sys:String>
@@ -67,6 +66,17 @@
     <sys:String x:Key="KpiDevSkipFmt">Dev optimization skipped: {0}</sys:String>
     <sys:String x:Key="KpiEngineTitle">Antivirus Engine &amp; Signatures</sys:String>
     <sys:String x:Key="KpiSigFmt">v{0} ({1} sigs)</sys:String>
+
+    <!-- Overview: live values and quick actions -->
+    <sys:String x:Key="OverviewQuickActions">Quick actions</sys:String>
+    <sys:String x:Key="OverviewChartTitle">Live CPU and Defender usage (60 s)</sys:String>
+    <sys:String x:Key="OverviewDetails">Details</sys:String>
+    <sys:String x:Key="OverviewAnalyzeDisk">Analyze disk usage</sys:String>
+    <sys:String x:Key="OverviewNoTemperature">Temperature N/A</sys:String>
+    <sys:String x:Key="OverviewRamTotalFmt">of {0:0.0} GB</sys:String>
+    <sys:String x:Key="OverviewRealTimeFmt">Real-time protection: {0}</sys:String>
+    <sys:String x:Key="OverviewDefenderLiveFmt">MsMpEng.exe now: {0:0.0}% CPU, {1:0} MB</sys:String>
+    <sys:String x:Key="OverviewMonitorOff">The performance monitor is off. Turn it on under Performance.</sys:String>
 
     <!-- Quick Actions & Events -->
     <sys:String x:Key="BtnScanFile">Scan File</sys:String>
@@ -387,7 +397,7 @@
     <sys:String x:Key="UpdateFailedFmt">The update failed: {0}</sys:String>
     <sys:String x:Key="UpdateBalloonFmt">MinimalAD v{0} is available. Open the main window to update.</sys:String>
     <sys:String x:Key="UpdateAutoCheck">Check for updates automatically</sys:String>
-    <sys:String x:Key="UpdateAutoCheckHint">Asks GitHub for the latest version after startup and then once a day. When off, use the link next to the version number.</sys:String>
+    <sys:String x:Key="UpdateAutoCheckHint">Asks GitHub for the latest version after startup and then once a day. When off, use the button at the top of the window.</sys:String>
 
     <!-- Startup programs -->
     <sys:String x:Key="TabStartup">Startup</sys:String>
