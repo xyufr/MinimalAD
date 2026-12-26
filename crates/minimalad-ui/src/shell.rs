@@ -4,10 +4,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use minimalad_core::i18n::{self, Language, t};
+use minimalad_core::i18n::t;
 use minimalad_toolkit::widgets::BODY;
 use minimalad_toolkit::window::{Page, TITLE_BAR, View, Window};
-use minimalad_toolkit::{ButtonKind, Rect, TextStyle, Theme, Ui, icons, rect, theme};
+use minimalad_toolkit::{ButtonKind, Rect, TextStyle, Ui, icons, rect};
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::VK_F5;
 
@@ -181,16 +181,8 @@ impl Shell {
 
         // What does not fit loses its text.
         let line = |r: Rect| r.centered(r.w, 30.0);
-        let themes = Theme::ALL.map(|x| t(&format!("Theme{}", x.name())));
-        let languages = Language::ALL.map(Language::native_name);
-        let compact = area.w < 1010.0;
-        let wide = |ui: &Ui<'_>, items: &[&str]| if compact { 58.0 } else { ui.combo_width(items, true) };
-
+        let compact = area.w < 800.0;
         // Places from the right, but described from the left: that is the order of the Tab key.
-        let theme_place = line(bar.cut_right(wide(ui, &themes)));
-        bar.cut_right(6.0);
-        let language_place = line(bar.cut_right(wide(ui, &languages)));
-        bar.cut_right(6.0);
         let refresh_place = line(bar.cut_right(32.0));
         bar.cut_right(8.0);
         crate::update::title_button(&self.app, ui, &mut bar, compact);
@@ -199,19 +191,6 @@ impl Shell {
             || ui.take_key(|k| k.plain(VK_F5))
         {
             self.refresh_all();
-        }
-        let selected = Language::ALL.iter().position(|x| *x == i18n::current()).unwrap_or(0);
-        let name = t("LanguageLabel").trim_end_matches([':', '：', ' ']);
-        if let Some(i) =
-            ui.combo_with_icon("title-language", language_place, Some(icons::GLOBE), name, &languages, selected)
-        {
-            self.app.set_language(Language::ALL[i]);
-        }
-        let selected = Theme::ALL.iter().position(|x| *x == theme::current()).unwrap_or(0);
-        if let Some(i) =
-            ui.combo_with_icon("title-theme", theme_place, Some(icons::PALETTE), t("ThemeLabel"), &themes, selected)
-        {
-            self.app.set_theme(Theme::ALL[i]);
         }
 
         let telemetry = self.app.telemetry.borrow();

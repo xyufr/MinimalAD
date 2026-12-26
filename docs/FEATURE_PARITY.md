@@ -50,6 +50,7 @@ The column "Checked" says how:
 |---|---|---|---|
 | Closing the main window | Kept in memory | Released; opening takes about 0.1 s longer | Memory |
 | Screenshot and Record in the title bar | Buttons | Pages, tray menu, shortcuts | Space for small windows |
+| Language and theme in the title bar | Icons | Settings page | Fewer controls in the title bar |
 | GPU use | Sum of all engines | The busiest engine | Same as Task Manager |
 | CPU temperature | WMI | Windows counters; N/A until the value moves | Some boards report a constant |
 | ClamAV in a folder that users can change | Used | Not used by the service or an elevated window | Otherwise a user could make the service run any program |
