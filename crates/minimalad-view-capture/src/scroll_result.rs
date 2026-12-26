@@ -30,6 +30,8 @@ pub struct ScrollWindow {
     saving: Task<Result<(), String>>,
     /// Closes when the work succeeds.
     closes: bool,
+    /// The picture is in the clipboard.
+    copied: bool,
     error: Option<String>,
 }
 
@@ -91,6 +93,7 @@ impl ScrollWindow {
                 preview: Preview::default(),
                 saving: Task::default(),
                 closes: false,
+                copied: false,
                 error: None,
             })
         });
@@ -135,11 +138,13 @@ impl ScrollWindow {
     fn copy(&mut self, hwnd: isize) {
         let (picture, copy) = (self.stitched.clone(), self.services.copy_image.clone());
         self.work("ShotCopyFailedFmt", move || copy(hwnd, &*picture));
+        // The picture can still be saved.
+        self.closes = false;
     }
 
     fn work(&mut self, failed: &'static str, work: impl FnOnce() -> Result<(), CaptureError> + Send + 'static) {
         let Some(window) = &self.window else { return };
-        (self.error, self.closes) = (None, true);
+        (self.error, self.closes, self.copied) = (None, true, false);
         self.saving.start(&window.waker(), move || work().map_err(|e| tf!(failed, e.to_string())));
         window.refresh();
     }
@@ -228,6 +233,10 @@ impl View for ScrollWindow {
             ui.spinner(status.cut_left(18.0).centered(16.0, 16.0));
             status.cut_left(8.0);
             ui.label(status, t("ShotSaving"), BODY, c.text_secondary);
+        } else if self.copied {
+            ui.icon(status.cut_left(18.0), icons::CHECK, 14.0, c.ok_text);
+            status.cut_left(6.0);
+            ui.label(status, t("ShotColorCopied"), BODY, c.ok_text);
         } else {
             let size = format!("{} × {}", self.stitched.width(), self.stitched.height());
             ui.label(status, size, SMALL, c.text_muted);
@@ -260,6 +269,7 @@ impl View for ScrollWindow {
         }
         match self.saving.poll() {
             Some(Ok(())) if self.closes => self.close_soon(),
+            Some(Ok(())) => self.copied = true,
             Some(Err(message)) => self.error = Some(message),
             _ => {}
         }

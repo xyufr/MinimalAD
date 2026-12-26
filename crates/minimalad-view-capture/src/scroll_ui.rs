@@ -20,7 +20,7 @@ use minimalad_toolkit::{
     ButtonKind, Color, Id, Role, Task, TextStyle, Ui, View, Window, WindowOptions, defer, pt, rect,
 };
 use windows::Win32::Foundation::{LPARAM, LRESULT, RECT, WPARAM};
-use windows::Win32::UI::Input::KeyboardAndMouse::{HOT_KEY_MODIFIERS, RegisterHotKey, UnregisterHotKey, VK_ESCAPE};
+use windows::Win32::UI::Input::KeyboardAndMouse::{MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey, VK_ESCAPE};
 use windows::Win32::UI::WindowsAndMessaging::WM_HOTKEY;
 
 use crate::services::Services;
@@ -107,7 +107,8 @@ impl ScrollSession {
             view.escape = services.register_hotkeys
                 // SAFETY: the window belongs to this thread.
                 && unsafe {
-                    RegisterHotKey(Some(bar.hwnd()), ESCAPE_ID, HOT_KEY_MODIFIERS(0), VK_ESCAPE.0.into())
+                    // A held key counts once: the second press has another meaning.
+                    RegisterHotKey(Some(bar.hwnd()), ESCAPE_ID, MOD_NOREPEAT, VK_ESCAPE.0.into())
                 }
                 .is_ok();
             let (events, waker) = (view.events.clone(), bar.waker());

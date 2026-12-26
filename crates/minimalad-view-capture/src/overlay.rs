@@ -137,6 +137,8 @@ impl Overlay {
             CaptureKind::Area | CaptureKind::Scrolling => empty(),
         };
         let choices = services.settings.tool_choices();
+        // A color from an earlier screenshot that is not in the palette stays available.
+        let extra = choices.colors.values().filter_map(|c| parse_color(c)).find(|c| !annotation::PALETTE.contains(c));
         let bounds = shot.bounds;
         let view = Rc::new_cyclic(|this: &Weak<RefCell<Overlay>>| {
             RefCell::new(Overlay {
@@ -156,7 +158,7 @@ impl Overlay {
                 choices,
                 tool: None,
                 picked: BTreeMap::new(),
-                extra: None,
+                extra,
                 copied: None,
                 history: UndoHistory::new(),
                 points: Vec::new(),
@@ -471,7 +473,9 @@ impl Overlay {
     fn pick_color(&mut self, p: Point, hwnd: isize) {
         let (x, y) = self.pixel(p);
         let Some(color) = self.shot.image.color_at(x, y) else { return };
-        self.extra = (!annotation::PALETTE.contains(&color)).then_some(color);
+        if !annotation::PALETTE.contains(&color) {
+            self.extra = Some(color);
+        }
         // The marker keeps its own color, which is usually light. Not saved: reading a color code should not change
         // the tools of later screenshots.
         for tool in [Tool::Shape, Tool::Line, Tool::Pencil, Tool::Text, Tool::Mosaic] {
@@ -601,6 +605,9 @@ impl Overlay {
     }
 
     fn keys(&mut self, ui: &mut Ui<'_>) {
+        if self.drag != Drag::None {
+            return;
+        }
         if ui.take_key(|k| k.is(VK_ESCAPE)) {
             self.cancel_step();
             return;
@@ -631,10 +638,7 @@ impl Overlay {
             self.command(Command::Redo);
         } else if ui.take_key(|k| k.ctrl('Z')) {
             self.command(Command::Undo);
-        } else if !on_button
-            && self.drag == Drag::None
-            && let Event::Key(key) = *ui.event()
-        {
+        } else if !on_button && let Event::Key(key) = *ui.event() {
             // Arrow keys move the selection, with Shift its lower right corner. Ctrl makes bigger steps.
             let step = if key.ctrl { 10.0 } else { 1.0 };
             let (dx, dy) = match VIRTUAL_KEY(key.code) {
@@ -941,7 +945,8 @@ impl View for Overlay {
             (Event::MouseDown { button: MouseButton::Left, clicks }, Some(p)) if !over_bars && !over_text => {
                 self.mouse_down(p, clicks, hwnd);
             }
-            (Event::MouseDown { button: MouseButton::Right, .. }, _) if self.drag == Drag::None && !over_bars => {
+            // When the button comes up: this can close the overlay, and the program below must not get the rest of a click.
+            (Event::MouseUp { button: MouseButton::Right }, _) if self.drag == Drag::None && !over_bars => {
                 if self.polyline { self.finish_polyline() } else { self.cancel_step() }
             }
             (Event::MouseUp { button: MouseButton::Left }, Some(p)) => {
