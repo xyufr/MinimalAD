@@ -75,5 +75,5 @@ Both accept `-WhatIf`.
 ## What has been tested
 
 Installing, updating, rolling back and removing are covered by automated tests with a replaced registry, service manager
-and folders. **The real installation with administrator rights has not been run for this version.** Try it in a virtual
-machine first.
+and folders. With administrator rights, version 2.0.0 was installed once over the C# version 1.0.11 on a real PC: program,
+service and settings were in place afterwards. **A real update, rollback and removal have not been run.**

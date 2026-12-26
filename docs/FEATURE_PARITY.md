@@ -30,7 +30,7 @@ The column "Checked" says how:
 | | Scrolling with continuation, PNG, JPEG, BMP and PDF | T S |
 | **Recording** | Area or monitor, pause, cancel, PC sound, pointer effects, MP4 | T S |
 | **Update** | Daily check, notification, download, SHA-256, restart | T S |
-| **Installation** | One file, service, start with Windows, uninstall, kept settings | T S; not run with administrator rights |
+| **Installation** | One file, service, start with Windows, uninstall, kept settings | T S; installed once over the C# version |
 | **Tools** | `audit`, `eicar-test`, benchmarks, now in `minimalad-benchmark` | T S |
 
 ## New
@@ -86,6 +86,8 @@ The column "Checked" says how:
 - The result of a second file scan could go to the wrong page.
 - Copying a scrolling screenshot closed the window before it could also be saved.
 - Two installations could run at once.
+- With an installed program, the switch for the start with Windows showed "off", and turning it on started MinimalAD
+  twice. The C# version has the same fault.
 - The detail panel said "loading" forever with the monitor turned off.
 
 ## Requirements not reached

@@ -4,6 +4,7 @@
 //! opened, and signatures are checked without going online. [`set_enabled`] turns one item on or off the way Task
 //! Manager and Task Scheduler do; the item itself is never removed.
 
+mod autostart;
 mod command;
 mod files;
 mod inventory;
@@ -14,6 +15,7 @@ mod switch;
 mod tasks;
 mod xml;
 
+pub use autostart::{Autostart, disable_for_all_users};
 pub use command::{StartupCommand, StartupTarget, is_network_path};
 pub use inventory::{is_in_temp_folder, parse_approval, read};
 pub use model::{

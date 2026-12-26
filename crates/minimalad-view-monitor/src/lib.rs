@@ -298,7 +298,7 @@ impl Inner {
         if let Some(page) = self.page.borrow().upgrade()
             && let Ok(mut page) = page.try_borrow_mut()
         {
-            page.config_changed(&new);
+            page.config_changed(&new, (self.host.autostart)());
         }
         if (old.enabled, old.placement_mode, old.show_on_secondary_taskbars)
             != (new.enabled, new.placement_mode, new.show_on_secondary_taskbars)

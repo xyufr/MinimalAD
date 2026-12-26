@@ -182,11 +182,12 @@ impl State {
     }
 
     /// The configuration changed elsewhere, for example in the menu of the strip. Edits that are not saved stay.
-    pub(crate) fn config_changed(&mut self, config: &PerformanceMonitorConfig) {
+    pub(crate) fn config_changed(&mut self, config: &PerformanceMonitorConfig, autostart: bool) {
         let edited = self.is_changed();
         let mut config = config.clone();
         if self.visible {
-            config.auto_start_with_windows = self.autostart;
+            self.autostart = autostart;
+            config.auto_start_with_windows = autostart;
         }
         self.saved = config.clone();
         if edited {
@@ -845,10 +846,10 @@ mod tests {
         s.reorder(PerfMetricKind::Av, 0);
         assert_eq!(s.draft.metric_order[..2], [PerfMetricKind::Av, PerfMetricKind::Cpu]);
         let moved = PerformanceMonitorConfig { floating_x: Some(5), ..Default::default() };
-        s.config_changed(&moved);
+        s.config_changed(&moved, false);
         assert_eq!((s.draft.metric_order[0], s.draft.floating_x), (PerfMetricKind::Av, Some(5)));
         let mut s = State::new(PerformanceMonitorConfig::default());
-        s.config_changed(&PerformanceMonitorConfig { font_size: 9.0, ..Default::default() });
+        s.config_changed(&PerformanceMonitorConfig { font_size: 9.0, ..Default::default() }, false);
         assert_eq!(s.numbers[FONT_SIZE], "9");
     }
 }

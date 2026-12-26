@@ -130,6 +130,8 @@ fn run(line: &CommandLine, portable_error: Option<std::io::Error>, started: Inst
     } else {
         match single_instance() {
             Some(mutex) => Some(mutex),
+            // Started by Windows a second time. Nobody asked for it, so nobody has to read about it.
+            None if line.minimized => return 0,
             None => {
                 message_box(t("AlreadyRunningMsg"), MB_ICONINFORMATION);
                 return 0;
@@ -230,6 +232,12 @@ fn open(
     parts.start(&shell)?;
     if !line.test_instance {
         parts.report_hotkeys();
+        // The switch of an earlier version did not see the entry of the installation and added a second one.
+        if !minimalad_core::paths::is_redirected()
+            && let Err(error) = minimalad_startup::Autostart::default().remove_duplicate()
+        {
+            app.set_status(error.message());
+        }
     }
     update::start(&app, &parts, target);
 

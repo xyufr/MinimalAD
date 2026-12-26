@@ -13,7 +13,7 @@ use minimalad_core::i18n::{self, Language, t};
 use minimalad_core::{paths, tf};
 use minimalad_ipc::MinimalAdClient;
 use minimalad_performance::Monitor;
-use minimalad_performance::autostart::Autostart;
+use minimalad_startup::{Autostart, StartupSwitchResult};
 use minimalad_toolkit::executor::Running;
 use minimalad_toolkit::{Prompt, PromptKind, Theme, UiHandle, Window, defer, theme};
 use minimalad_view_monitor::Telemetry;
@@ -44,6 +44,9 @@ pub struct App {
     /// The program file was replaced: start it again after the end.
     pub restart: Cell<bool>,
     is_live: Cell<bool>,
+    autostart: Cell<bool>,
+    /// An administrator prompt about the start with Windows is open.
+    autostart_busy: Cell<bool>,
     ui: UiHandle,
     refreshing: Cell<bool>,
     listeners: RefCell<Vec<Box<dyn Fn(Change)>>>,
@@ -88,6 +91,8 @@ impl App {
             counters: RefCell::default(),
             restart: Cell::new(false),
             is_live: Cell::new(false),
+            autostart: Cell::new(false),
+            autostart_busy: Cell::new(false),
             ui: UiHandle::current(),
             refreshing: Cell::new(false),
             listeners: RefCell::default(),
@@ -277,27 +282,60 @@ impl App {
         );
     }
 
-    /// A portable copy does not change Windows.
-    pub fn is_autostart_on(&self) -> bool {
-        !paths::is_redirected() && Autostart::default().is_enabled()
+    /// As it was read last, for drawing.
+    pub fn autostart(&self) -> bool {
+        self.autostart.get()
     }
 
-    /// False when it failed.
+    /// Reads it again. A portable copy does not change Windows.
+    pub fn is_autostart_on(&self) -> bool {
+        if !self.autostart_busy.get() {
+            self.autostart.set(!paths::is_redirected() && Autostart::default().is_enabled());
+        }
+        self.autostart.get()
+    }
+
+    /// False when it failed at once. Turning off the entry of the installation goes on in the background, because
+    /// Windows asks for an administrator.
     pub fn set_autostart(&self, on: bool) -> bool {
-        if paths::is_redirected() {
+        if paths::is_redirected() || self.autostart_busy.get() {
             return false;
         }
         let result = if on {
             std::env::current_exe()
                 .map_err(|e| e.to_string())
                 .and_then(|program| Autostart::default().enable(&program).map_err(|e| e.to_string()))
+                .map(|()| false)
         } else {
             Autostart::default().disable().map_err(|e| e.to_string())
         };
         if let Err(error) = &result {
             self.set_status(error.as_str());
         }
+        if result == Ok(true) {
+            self.autostart_busy.set(true);
+            self.autostart.set(false);
+            self.spawn(|_| minimalad_startup::disable_for_all_users(), Self::autostart_done);
+        } else {
+            self.is_autostart_on();
+        }
         result.is_ok()
+    }
+
+    fn autostart_done(self: &Rc<Self>, result: StartupSwitchResult) {
+        self.autostart_busy.set(false);
+        match result {
+            StartupSwitchResult::Done => {}
+            StartupSwitchResult::Cancelled => self.set_status(t("ShellAdminDeclined")),
+            StartupSwitchResult::NotFound | StartupSwitchResult::Failed => self.warn(t("MonAutostartFailed")),
+        }
+        let is_on = self.is_autostart_on();
+        let mut config = self.config.borrow().performance_monitor.clone();
+        if config.auto_start_with_windows != is_on {
+            config.auto_start_with_windows = is_on;
+            self.save_monitor_config(config);
+        }
+        self.notify(Change::Monitor);
     }
 
     pub fn set_theme(&self, theme: Theme) {

@@ -27,7 +27,6 @@ pub struct SettingsActions {
 pub struct SettingsPage {
     app: Rc<App>,
     actions: SettingsActions,
-    autostart: bool,
     auto_update: bool,
 }
 
@@ -35,7 +34,7 @@ const ROW: f32 = 56.0;
 
 impl SettingsPage {
     pub fn new(app: Rc<App>, actions: SettingsActions) -> Self {
-        Self { app, actions, autostart: false, auto_update: true }
+        Self { app, actions, auto_update: true }
     }
 
     fn appearance(&mut self, ui: &mut Ui<'_>, area: Rect) -> f32 {
@@ -60,7 +59,7 @@ impl SettingsPage {
         let redirected = paths::is_redirected();
         let hint = if redirected { t("ShellSetAutostartPortable") } else { t("ShellSetAutostartHint") };
         let place = card.row(ui, icons::POWER, t("PerfSetAutoStart"), hint, 44.0);
-        let mut on = self.autostart;
+        let mut on = self.app.autostart();
         if ui.enabled(!redirected, |ui| ui.toggle("autostart", place, &mut on, t("PerfSetAutoStart"))) {
             self.set_autostart(on);
         }
@@ -85,7 +84,6 @@ impl SettingsPage {
             self.app.save_monitor_config(config);
             self.app.notify(Change::Monitor);
         }
-        self.autostart = self.app.is_autostart_on();
     }
 
     fn protection(&mut self, ui: &mut Ui<'_>, area: Rect) -> f32 {
@@ -161,7 +159,7 @@ impl Page for SettingsPage {
 
     fn visible(&mut self, visible: bool) {
         if visible {
-            self.autostart = self.app.is_autostart_on();
+            self.app.is_autostart_on();
             self.auto_update = AutoCheck::default_location().load();
         }
     }

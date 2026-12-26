@@ -19,8 +19,8 @@ or sampling.
 
 ## Automated tests
 
-`cargo test --workspace` runs 452 tests and leaves out 3: a measurement, one that needs the installed service and one
-that needs the network. All of the 452 passed. Among
+`cargo test --workspace` runs 454 tests and leaves out 3: a measurement, one that needs the installed service and one
+that needs the network. All of the 454 passed. Among
 them:
 
 - **Installation**: failure at every step with rollback, declined approval, files in use, damaged settings,
@@ -46,7 +46,7 @@ three themes and languages and at 100, 125, 150, 175 and 200 % scaling. The scal
 | Idle for 30 minutes and 24 hours | Slow leaks cannot be ruled out |
 | Restart of Explorer, sleep and resume, sign-out | The code handles them, but they were not triggered |
 | Several monitors, real change of scaling | One monitor was available |
-| Real installation, update and removal | Needs administrator rights on a PC without MinimalAD |
+| Real update, rollback and removal | Only one installation over the C# version was run with administrator rights |
 | Service under load for hours | |
 | Scan of 5 million files | |
 | Loss of the graphics driver while running | The code handles it, but it was not triggered |

@@ -3,7 +3,6 @@
 //! [`Monitor`] runs one thread that sleeps on a timer and an event. Libraries that only some metrics need (PDH, DXGI,
 //! NVML, IP Helper) are loaded on demand and unloaded again, so none of them is an import of this crate.
 
-pub mod autostart;
 mod collector;
 mod counters;
 mod defender;

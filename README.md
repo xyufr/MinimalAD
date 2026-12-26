@@ -87,8 +87,8 @@ There is **no release of the Rust version yet**; the [releases](https://github.c
 C# version. [Build the program](#build-and-test), start `dist\MinimalAD.exe` and click **Install**, or choose **Run
 without installing**. `dist\MinimalAD-portable.zip` keeps all data in its own folder.
 
-The program is **not signed**, because there is no certificate. SmartScreen may warn. Installing with administrator
-rights has not been tested on a real PC yet, only with automated tests. More about installing, updating, removing and the
+The program is **not signed**, because there is no certificate. SmartScreen may warn. It was installed once on a
+real PC, over the C# version; updating and removing have only been tested automatically. More about installing, updating, removing and the
 command line: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 An update from the C# version keeps settings, signatures and quarantine.
