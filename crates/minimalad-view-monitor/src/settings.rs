@@ -6,7 +6,7 @@ use std::rc::{Rc, Weak};
 
 use minimalad_core::config::*;
 use minimalad_core::i18n::t;
-use minimalad_core::tf;
+use minimalad_core::{paths, tf};
 use minimalad_performance::{HistoryRange, SpikeIncident};
 use minimalad_toolkit::dialogs::pick_color;
 use minimalad_toolkit::text_box::TextOptions;
@@ -282,6 +282,10 @@ impl State {
     fn save(&mut self, inner: &Rc<Inner>, message: &str) {
         self.read();
         self.draft.normalize();
+        if paths::is_redirected() {
+            // Also after restoring the defaults, which turn it on.
+            self.draft.auto_start_with_windows = self.autostart;
+        }
         let mut result = (true, message.to_owned());
         if self.draft.auto_start_with_windows != self.autostart {
             if (inner.host.set_autostart)(self.draft.auto_start_with_windows) {
@@ -448,7 +452,17 @@ impl State {
         inside.cut_top(8.0);
         let d = &mut self.draft;
         ui.switch("enable", inside.cut_top(LINE), &mut d.enabled, t("PerfSetEnable"));
-        ui.switch("autostart", inside.cut_top(LINE), &mut d.auto_start_with_windows, t("PerfSetAutoStart"));
+        let line = inside.cut_top(LINE);
+        if paths::is_redirected() {
+            let name = t("PerfSetAutoStart");
+            ui.enabled(false, |ui| ui.toggle("autostart", line, &mut d.auto_start_with_windows, name));
+            let mut text = rect(line.x, line.y + 2.0, line.w - 52.0, LINE - 4.0);
+            ui.label(text.cut_top(20.0), name, BODY, c.text_muted);
+            ui.label(text, t("ShellSetAutostartPortable"), SMALL, c.text_muted);
+            ui.tooltip("autostart", line, t("ShellSetAutostartPortable"));
+        } else {
+            ui.switch("autostart", line, &mut d.auto_start_with_windows, t("PerfSetAutoStart"));
+        }
         ui.switch("secondary", inside.cut_top(LINE), &mut d.show_on_secondary_taskbars, t("PerfSetMultiMon"));
 
         let places = [t("MonPlaceTaskbar"), t("MonPlaceFloating"), t("MonPlaceTray")];

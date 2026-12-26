@@ -28,7 +28,7 @@
   "ShellSetLanguageHint": "Used by all windows, menus and notifications",
   "ShellSetStart": "Start and updates",
   "ShellSetAutostartHint": "Starts in the notification area, without opening this window",
-  "ShellSetAutostartPortable": "Not available in portable mode, which leaves Windows unchanged",
+  "ShellSetAutostartPortable": "Not available in portable mode",
   "ShellSetProtection": "Protection",
   "ShellSetRealTimeHint": "The MinimalAD service checks new files in the monitored folders. Microsoft Defender is not affected.",
   "ShellSetService": "Protection service",
