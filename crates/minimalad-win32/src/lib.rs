@@ -8,6 +8,7 @@ pub mod process;
 pub mod registry;
 pub mod shell;
 pub mod strings;
+pub mod user_settings;
 
 pub use handle::OwnedHandle;
 pub use strings::{from_wide, wide};

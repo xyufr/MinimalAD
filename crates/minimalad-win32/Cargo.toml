@@ -10,3 +10,6 @@ workspace = true
 
 [dependencies]
 windows.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+minimalad-core.workspace = true
