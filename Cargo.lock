@@ -352,6 +352,90 @@ dependencies = [
 ]
 
 [[package]]
+name = "minimalad-view-capture"
+version = "2.0.0"
+dependencies = [
+ "minimalad-capture",
+ "minimalad-core",
+ "minimalad-ocr",
+ "minimalad-toolkit",
+ "minimalad-win32",
+ "serde",
+ "serde_json",
+ "windows",
+]
+
+[[package]]
+name = "minimalad-view-monitor"
+version = "2.0.0"
+dependencies = [
+ "minimalad-core",
+ "minimalad-performance",
+ "minimalad-toolkit",
+ "minimalad-win32",
+ "serde",
+ "serde_json",
+ "windows",
+]
+
+[[package]]
+name = "minimalad-view-recording"
+version = "2.0.0"
+dependencies = [
+ "minimalad-capture",
+ "minimalad-core",
+ "minimalad-recording",
+ "minimalad-toolkit",
+ "minimalad-win32",
+ "serde",
+ "serde_json",
+ "windows",
+]
+
+[[package]]
+name = "minimalad-view-security"
+version = "2.0.0"
+dependencies = [
+ "minimalad-antivirus",
+ "minimalad-core",
+ "minimalad-ipc",
+ "minimalad-toolkit",
+ "minimalad-win32",
+ "serde",
+ "serde_json",
+ "windows",
+]
+
+[[package]]
+name = "minimalad-view-setup"
+version = "2.0.0"
+dependencies = [
+ "minimalad-core",
+ "minimalad-installer",
+ "minimalad-toolkit",
+ "minimalad-update",
+ "minimalad-win32",
+ "serde",
+ "serde_json",
+ "windows",
+]
+
+[[package]]
+name = "minimalad-view-tools"
+version = "2.0.0"
+dependencies = [
+ "minimalad-cleanup",
+ "minimalad-core",
+ "minimalad-disk",
+ "minimalad-startup",
+ "minimalad-toolkit",
+ "minimalad-win32",
+ "serde",
+ "serde_json",
+ "windows",
+]
+
+[[package]]
 name = "minimalad-win32"
 version = "2.0.0"
 dependencies = [

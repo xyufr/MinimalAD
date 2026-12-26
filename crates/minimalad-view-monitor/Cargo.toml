@@ -1,0 +1,18 @@
+[package]
+name = "minimalad-view-monitor"
+description = "The taskbar strip, the performance flyout and the developer overlay."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+windows.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+minimalad-core.workspace = true
+minimalad-win32.workspace = true
+minimalad-toolkit.workspace = true
+minimalad-performance.workspace = true

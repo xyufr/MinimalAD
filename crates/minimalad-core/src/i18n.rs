@@ -49,14 +49,34 @@ impl Language {
         }
     }
 
-    fn source(self) -> &'static str {
+    /// The translations of the C# version, then the texts that each part of the native version added.
+    fn sources(self) -> [&'static str; 8] {
         match self {
-            Language::English => include_str!("../../../assets/localization/en.json"),
-            Language::French => include_str!("../../../assets/localization/fr.json"),
-            Language::Chinese => include_str!("../../../assets/localization/zh-CN.json"),
+            Language::English => sources!("en"),
+            Language::French => sources!("fr"),
+            Language::Chinese => sources!("zh-CN"),
         }
     }
 }
+
+macro_rules! sources {
+    ($language:literal) => {
+        [
+            include_str!(concat!("../../../assets/localization/", $language, ".json")),
+            sources!("shell", $language),
+            sources!("monitor", $language),
+            sources!("tools", $language),
+            sources!("security", $language),
+            sources!("capture", $language),
+            sources!("recording", $language),
+            sources!("setup", $language),
+        ]
+    };
+    ($area:literal, $language:literal) => {
+        include_str!(concat!("../../../assets/localization/", $area, "/", $language, ".json"))
+    };
+}
+use sources;
 
 /// Sorted by key. Leaked on purpose: a language is loaded at most once, so `t` can hand out `&'static str`.
 type Table = &'static [(&'static str, &'static str)];
@@ -81,8 +101,12 @@ fn table(language: Language) -> Table {
     if let Some(table) = tables[index] {
         return table;
     }
-    let parsed: std::collections::BTreeMap<String, String> =
-        serde_json::from_str(language.source()).expect("embedded translations are checked by a test");
+    let mut parsed = std::collections::BTreeMap::<String, String>::new();
+    for source in language.sources() {
+        let part: std::collections::BTreeMap<String, String> =
+            serde_json::from_str(source).expect("embedded translations are checked by a test");
+        parsed.extend(part);
+    }
     let entries: Vec<(&'static str, &'static str)> =
         parsed.into_iter().map(|(k, v)| (&*k.leak(), &*v.leak())).collect();
     let table: Table = entries.leak();
@@ -144,6 +168,14 @@ mod tests {
                 assert_eq!(placeholders(a), placeholders(b), "{key} in {language:?}");
                 assert!(!b.trim().is_empty(), "{key} is empty in {language:?}");
             }
+        }
+    }
+
+    #[test]
+    fn no_text_is_defined_twice() {
+        for language in Language::ALL {
+            let count = |s| serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(s).unwrap().len();
+            assert_eq!(language.sources().map(count).iter().sum::<usize>(), table(language).len(), "{language:?}");
         }
     }
 

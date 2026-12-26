@@ -1,0 +1,20 @@
+[package]
+name = "minimalad-view-tools"
+description = "Pages for disk usage, cleanup and startup items."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+windows.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+minimalad-core.workspace = true
+minimalad-win32.workspace = true
+minimalad-toolkit.workspace = true
+minimalad-disk.workspace = true
+minimalad-cleanup.workspace = true
+minimalad-startup.workspace = true

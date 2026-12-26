@@ -27,6 +27,12 @@ minimalad-core = { path = "crates/minimalad-core" }
 minimalad-win32 = { path = "crates/minimalad-win32" }
 minimalad-renderer = { path = "crates/minimalad-renderer" }
 minimalad-toolkit = { path = "crates/minimalad-toolkit" }
+minimalad-view-monitor = { path = "crates/minimalad-view-monitor" }
+minimalad-view-tools = { path = "crates/minimalad-view-tools" }
+minimalad-view-security = { path = "crates/minimalad-view-security" }
+minimalad-view-capture = { path = "crates/minimalad-view-capture" }
+minimalad-view-recording = { path = "crates/minimalad-view-recording" }
+minimalad-view-setup = { path = "crates/minimalad-view-setup" }
 minimalad-performance = { path = "crates/minimalad-performance" }
 minimalad-antivirus = { path = "crates/minimalad-antivirus" }
 minimalad-ipc = { path = "crates/minimalad-ipc" }

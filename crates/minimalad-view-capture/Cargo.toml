@@ -1,0 +1,19 @@
+[package]
+name = "minimalad-view-capture"
+description = "Screenshot overlay, editor, pinned pictures, scrolling capture and text recognition."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+windows.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+minimalad-core.workspace = true
+minimalad-win32.workspace = true
+minimalad-toolkit.workspace = true
+minimalad-capture.workspace = true
+minimalad-ocr.workspace = true
