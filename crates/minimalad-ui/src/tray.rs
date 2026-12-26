@@ -37,22 +37,29 @@ enum Item {
 }
 
 impl TrayIcon {
-    pub fn new(app: Rc<App>, parts: Rc<Parts>) -> windows::core::Result<Rc<Self>> {
+    pub fn new(app: Rc<App>, parts: &Rc<Parts>) -> windows::core::Result<Rc<Self>> {
         let tray = {
-            let app = app.clone();
+            let (app, parts) = (app.clone(), Rc::downgrade(parts));
             Tray::new(shield_icon(ICON_SIZE, Color::rgb(PAUSED))?, &app.tray_tip(), move |event| match event {
                 TrayEvent::DoubleClick => app.show_window(),
                 TrayEvent::Menu(x, y) => {
                     let (app, parts) = (app.clone(), parts.clone());
                     // The menu has its own message loop, which must not run inside this event.
-                    defer(move || show_menu(&app, &parts, (x, y)));
+                    defer(move || {
+                        if let Some(parts) = parts.upgrade() {
+                            show_menu(&app, &parts, (x, y));
+                        }
+                    });
                 }
-                TrayEvent::TaskbarCreated => parts.taskbar_created(),
+                TrayEvent::TaskbarCreated => {
+                    if let Some(parts) = parts.upgrade() {
+                        parts.taskbar_created();
+                    }
+                }
                 TrayEvent::Activate => {}
             })?
         };
-        let icon =
-            Rc::new(Self { tray, app: app.clone(), is_green: Cell::new(false), summary: RefCell::default() });
+        let icon = Rc::new(Self { tray, app: app.clone(), is_green: Cell::new(false), summary: RefCell::default() });
         let weak = Rc::downgrade(&icon);
         app.listen(move |change| {
             if matches!(change, Change::Telemetry | Change::Language)
@@ -105,7 +112,10 @@ fn show_menu(app: &Rc<App>, parts: &Rc<Parts>, at: (i32, i32)) {
         item(Item::Open, t("TrayOpen")).default_item(),
         item(Item::Performance, t("PerfMenuOpenDetail")),
         item(Item::Screenshot, &with_hotkey(t("TrayScreenshot"), shot_keys)),
-        item(Item::Record, &with_hotkey(t(if parts.is_recording() { "TrayStopRecord" } else { "TrayRecord" }), record_keys)),
+        item(
+            Item::Record,
+            &with_hotkey(t(if parts.is_recording() { "TrayStopRecord" } else { "TrayRecord" }), record_keys),
+        ),
         item(Item::Optimize, t("TrayOptimizeDefender")).enabled(!app.defender_busy.get()),
         NativeItem::Separator,
         item(Item::QuickScan, t("TrayQuickScan")),
@@ -130,6 +140,6 @@ fn show_menu(app: &Rc<App>, parts: &Rc<Parts>, at: (i32, i32)) {
             app.show_window();
             app.update_signatures();
         }
-        _ => parts.exit(),
+        _ => parts.ask_to_exit(),
     }
 }

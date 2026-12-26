@@ -54,5 +54,11 @@
   "ShellMegabytesOfFmt": "{0:0} / {1:0} Mo",
   "ShellGigahertzFmt": "{0:0.00} GHz",
   "ShellMegabyteRateFmt": "{0:0.0} Mo/s",
-  "ShellKilobyteRateFmt": "{0:0} Ko/s"
+  "ShellKilobyteRateFmt": "{0:0} Ko/s",
+  "ShellRecordingIncomplete": "L'enregistrement n'a pas pu être terminé. La vidéo est peut-être inutilisable.",
+  "ShellExitBusy": "MinimalAD travaille encore. Si vous quittez maintenant, la tâche en cours sera annulée.",
+  "ShellKeepRunning": "Continuer",
+  "ShellSetOverlayKey": "Raccourci de la superposition",
+  "ShellSetOverlayKeyHint": "Affiche ou masque la superposition depuis n'importe quel programme",
+  "ShellHotkeyInUse": "Ce raccourci est déjà utilisé par un autre programme. Choisissez-en un autre."
 }

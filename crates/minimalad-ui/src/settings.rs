@@ -5,19 +5,22 @@ use std::rc::Rc;
 
 use minimalad_core::i18n::{self, Language, t};
 use minimalad_core::paths;
-use minimalad_performance::autostart::Autostart;
 use minimalad_toolkit::widgets::{BODY, SMALL, TITLE};
 use minimalad_toolkit::window::Page;
 use minimalad_toolkit::{ButtonKind, Rect, Theme, Ui, icons, rect, theme};
 use minimalad_update::AutoCheck;
 
-use crate::app::App;
+use minimalad_view_capture::{hotkey_field, hotkey_field_width};
+
+use crate::app::{App, Change};
 use crate::shell::{PageId, page_header};
 
 /// Parts of the page that belong to other modules.
 pub struct SettingsActions {
     pub overlay_shown: Rc<dyn Fn() -> bool>,
     pub toggle_overlay: Rc<dyn Fn()>,
+    /// The preferences hold a new shortcut for the overlay.
+    pub overlay_hotkey_changed: Rc<dyn Fn()>,
     pub check_updates_now: Rc<dyn Fn()>,
 }
 
@@ -76,27 +79,23 @@ impl SettingsPage {
     }
 
     fn set_autostart(&mut self, on: bool) {
-        let result = if on {
-            std::env::current_exe()
-                .map_err(|e| e.to_string())
-                .and_then(|program| Autostart::default().enable(&program).map_err(|e| e.to_string()))
-        } else {
-            Autostart::default().disable().map_err(|e| e.to_string())
-        };
-        if let Err(error) = result {
-            self.app.set_status(error);
+        if self.app.set_autostart(on) {
+            let mut config = self.app.config.borrow().performance_monitor.clone();
+            config.auto_start_with_windows = on;
+            self.app.save_monitor_config(config);
+            self.app.notify(Change::Monitor);
         }
-        self.autostart = Autostart::default().is_enabled();
-        let on = self.autostart;
-        let mut config = self.app.monitor.config();
-        config.auto_start_with_windows = on;
-        self.app.save_monitor_config(config);
+        self.autostart = self.app.is_autostart_on();
     }
 
     fn protection(&mut self, ui: &mut Ui<'_>, area: Rect) -> f32 {
         let mut card = Rows::begin(ui, area, t("ShellSetProtection"), 2);
-        let (connected, running) =
-            self.app.telemetry.borrow().as_ref().map_or((false, false), |x| (x.service_connected, x.real_time_protection_running));
+        let (connected, running) = self
+            .app
+            .telemetry
+            .borrow()
+            .as_ref()
+            .map_or((false, false), |x| (x.service_connected, x.real_time_protection_running));
         let place = card.row(ui, icons::SHIELD, t("KpiRealTimeTitle"), t("ShellSetRealTimeHint"), 44.0);
         let mut on = running;
         if ui.enabled(connected, |ui| ui.toggle("real-time-set", place, &mut on, t("KpiRealTimeTitle"))) {
@@ -112,11 +111,22 @@ impl SettingsPage {
     }
 
     fn advanced(&mut self, ui: &mut Ui<'_>, area: Rect) -> f32 {
-        let mut card = Rows::begin(ui, area, t("ShellSetAdvanced"), 2);
+        let mut card = Rows::begin(ui, area, t("ShellSetAdvanced"), 3);
         let place = card.row(ui, icons::PULSE, t("ShellSetOverlay"), t("ShellSetOverlayHint"), 44.0);
         let mut on = (self.actions.overlay_shown)();
         if ui.toggle("overlay", place, &mut on, t("ShellSetOverlay")) {
             (self.actions.toggle_overlay)();
+        }
+        let width = hotkey_field_width(ui);
+        let place = card.row(ui, icons::PULSE, t("ShellSetOverlayKey"), t("ShellSetOverlayKeyHint"), width);
+        let before = self.app.prefs.overlay_hotkey();
+        let mut hotkey = before;
+        if hotkey_field(ui, "overlay-key", place, t("ShellSetOverlayKey"), &mut hotkey, true).refused {
+            self.app.set_status(t("ShotHotkeyNotAllowed"));
+        }
+        if hotkey != before {
+            self.app.prefs.set_overlay_hotkey(hotkey);
+            (self.actions.overlay_hotkey_changed)();
         }
         let folder = paths::data_root();
         let text = t("ShellSetOpenFolder");
@@ -151,7 +161,7 @@ impl Page for SettingsPage {
 
     fn visible(&mut self, visible: bool) {
         if visible {
-            self.autostart = Autostart::default().is_enabled();
+            self.autostart = self.app.is_autostart_on();
             self.auto_update = AutoCheck::default_location().load();
         }
     }

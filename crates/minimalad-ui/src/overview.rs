@@ -5,7 +5,8 @@ use std::rc::Rc;
 use minimalad_antivirus::defender::DefenderOptimizationState;
 use minimalad_antivirus::models::ScanVerdict;
 use minimalad_core::config::{PerformanceMonitorConfig, parse_hex};
-use minimalad_core::i18n::t;
+use minimalad_core::format::{Arg, fill};
+use minimalad_core::i18n::{self, Language, t};
 use minimalad_core::tf;
 use minimalad_performance::{HistoryRange, Snapshot};
 use minimalad_toolkit::charts::{ChartOptions, Series};
@@ -59,9 +60,11 @@ impl Overview {
         let state = self.app.defender.borrow();
         let (badge, fill, color, text) = defender_summary(state.as_ref(), ui);
         drop(state);
-        let live = self.snapshot.as_ref().and_then(|s| s.defender).map(|d| {
-            tf!("OverviewDefenderLiveFmt", d.cpu_percent, d.memory_mb)
-        });
+        let live = self
+            .snapshot
+            .as_ref()
+            .and_then(|s| s.defender)
+            .map(|d| tf!("OverviewDefenderLiveFmt", d.cpu_percent, d.memory_mb));
 
         // The height follows the text, which is much longer in French.
         let inner = area.w - 40.0;
@@ -116,10 +119,8 @@ impl Overview {
             Some(0) => self.app.optimize_defender(true),
             Some(1) => self.app.optimize_defender(false),
             Some(2) => self.app.restore_defender(),
-            Some(3) => {
-                if !minimalad_win32::shell::open("windowsdefender://threatsettings/") {
-                    self.app.warn(t("DefenderSettingsUnavailable"));
-                }
+            Some(3) if !minimalad_win32::shell::open("windowsdefender://threatsettings/") => {
+                self.app.warn(t("DefenderSettingsUnavailable"));
             }
             _ => {}
         }
@@ -145,9 +146,7 @@ impl Overview {
                 share: s.map(|s| s.cpu_percent),
                 color: level(s.map(|s| s.cpu_percent)),
                 value: s.and_then(|s| s.cpu_mhz).map_or(none.clone(), |m| tf!("ShellGigahertzFmt", m / 1000.0)),
-                detail: s
-                    .and_then(|s| degrees(s.cpu_temperature))
-                    .unwrap_or_else(|| t("OverviewNoTemperature").into()),
+                detail: s.and_then(|s| degrees(s.cpu_temperature)).unwrap_or_else(|| t("OverviewNoTemperature").into()),
                 icon: icons::PROCESSOR,
             },
             Number {
@@ -192,9 +191,9 @@ impl Overview {
                 id: "defender",
                 title: "Defender",
                 share: s.and_then(|s| s.defender).map(|d| d.cpu_percent),
-                color: s.and_then(|s| s.defender).map_or(c.track, |d| {
-                    parse_color(config.defender_color(d.cpu_percent))
-                }),
+                color: s
+                    .and_then(|s| s.defender)
+                    .map_or(c.track, |d| parse_color(config.defender_color(d.cpu_percent))),
                 value: s.and_then(|s| s.defender).map_or(none.clone(), |d| tf!("ShellMegabytesFmt", d.memory_mb)),
                 detail: match s {
                     Some(s) if s.defender.is_some() => tf!("ShellDefenderPeakFmt", s.defender_peak_24h),
@@ -231,7 +230,8 @@ impl Overview {
             return;
         };
         let line = inside.cut_bottom(18.0);
-        let names = [format!("CPU {:.0} %", s.cpu_percent), format!("Defender {:.1} %", s.defender_cpu())];
+        let names =
+            [format!("CPU {}", percent(s.cpu_percent, 0)), format!("Defender {}", percent(s.defender_cpu(), 1))];
         ui.legend(line, &[(&names[0], c.series[0]), (&names[1], c.series[1])]);
         inside.cut_bottom(8.0);
         let series = [
@@ -291,7 +291,11 @@ impl Overview {
             (
                 t("KpiResourceTitle"),
                 x.map_or_else(none, |x| {
-                    format!("CPU {:.2} %  ·  {:.1} MB", x.service_cpu_percent, x.service_working_set_mb)
+                    format!(
+                        "CPU {}  ·  {}",
+                        percent(x.service_cpu_percent, 2),
+                        tf!("ShellMegabytesFmt", x.service_working_set_mb)
+                    )
                 }),
                 x.map_or_else(none, |x| {
                     tf!("KpiPrivateMemFmt", x.service_private_memory_mb, x.active_watched_directories.len())
@@ -342,19 +346,32 @@ impl Overview {
                 Column::fixed(t("ColCacheHit"), 90.0),
                 Column::share(t("ColFilePath"), 1.0).min(160.0),
             ];
-            ui.table("events", inside, t("RecentEventsHeader"), &columns, events.len(), state, |ui, row, column, place| {
-                let event = &events[row];
-                match column {
-                    0 => {
-                        let (text, fill, color) = verdict_look(ui, event.verdict);
-                        ui.badge(rect(place.x, place.y + 6.0, place.w, 22.0), text, fill, color);
+            ui.table(
+                "events",
+                inside,
+                t("RecentEventsHeader"),
+                &columns,
+                events.len(),
+                state,
+                |ui, row, column, place| {
+                    let event = &events[row];
+                    match column {
+                        0 => {
+                            let (text, fill, color) = verdict_look(ui, event.verdict);
+                            ui.badge(rect(place.x, place.y + 6.0, place.w, 22.0), text, fill, color);
+                        }
+                        1 => ui.label(place, event.threat_name.as_deref().unwrap_or(""), BODY, c.text),
+                        2 => ui.label(place, &event.engine_name, BODY, c.text_secondary),
+                        3 => ui.label(
+                            place,
+                            t(if event.from_cache { "ShellYes" } else { "ShellNo" }),
+                            BODY,
+                            c.text_secondary,
+                        ),
+                        _ => ui.label(place, &event.file_path, BODY, c.text),
                     }
-                    1 => ui.label(place, event.threat_name.as_deref().unwrap_or(""), BODY, c.text),
-                    2 => ui.label(place, &event.engine_name, BODY, c.text_secondary),
-                    3 => ui.label(place, t(if event.from_cache { "ShellYes" } else { "ShellNo" }), BODY, c.text_secondary),
-                    _ => ui.label(place, &event.file_path, BODY, c.text),
-                }
-            });
+                },
+            );
         });
     }
 }
@@ -421,8 +438,8 @@ impl Number {
         let has_ring = matches!(self.id, "cpu" | "ram" | "gpu" | "defender");
         if has_ring {
             let text = match self.share {
-                Some(v) if v > 0.0 && v < 9.95 => format!("{v:.1}%"),
-                Some(v) => format!("{v:.0}%"),
+                Some(v) if v > 0.0 && v < 9.95 => percent(v, 1),
+                Some(v) => percent(v, 0),
                 None => "--".into(),
             };
             ui.ring(self.id, circle, self.share.map(|v| v as f32 / 100.0), 6.0, self.color, &text);
@@ -442,7 +459,11 @@ impl Number {
 /// Bytes per second in the largest fitting unit.
 fn rate_text(bytes: f64) -> String {
     const KB: f64 = 1024.0;
-    if bytes >= KB * KB { tf!("ShellMegabyteRateFmt", bytes / (KB * KB)) } else { tf!("ShellKilobyteRateFmt", bytes / KB) }
+    if bytes >= KB * KB {
+        tf!("ShellMegabyteRateFmt", bytes / (KB * KB))
+    } else {
+        tf!("ShellKilobyteRateFmt", bytes / KB)
+    }
 }
 
 fn parse_color(hex: &str) -> Color {
@@ -500,4 +521,11 @@ fn defender_summary(state: Option<&DefenderOptimizationState>, ui: &Ui<'_>) -> (
         (tf!("DefBadgeCurrentPct", limit), c.warn, c.warn_text)
     };
     (badge, fill, color, text)
+}
+
+/// `12.3%`, in French `12,3 %`.
+fn percent(value: f64, decimals: usize) -> String {
+    let template = ["{0:0}", "{0:0.0}", "{0:0.00}"][decimals.min(2)];
+    let number = fill(template, &[Arg::Float(value)], i18n::current().number_style());
+    if i18n::current() == Language::French { format!("{number}\u{202f}%") } else { format!("{number}%") }
 }

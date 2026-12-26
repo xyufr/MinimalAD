@@ -54,5 +54,11 @@
   "ShellMegabytesOfFmt": "{0:0} / {1:0} MB",
   "ShellGigahertzFmt": "{0:0.00} GHz",
   "ShellMegabyteRateFmt": "{0:0.0} MB/s",
-  "ShellKilobyteRateFmt": "{0:0} KB/s"
+  "ShellKilobyteRateFmt": "{0:0} KB/s",
+  "ShellRecordingIncomplete": "The recording could not be completed. The video may be unusable.",
+  "ShellExitBusy": "MinimalAD is still working. If you exit now, the current task is cancelled.",
+  "ShellKeepRunning": "Keep running",
+  "ShellSetOverlayKey": "Overlay shortcut",
+  "ShellSetOverlayKeyHint": "Shows or hides the overlay from any program",
+  "ShellHotkeyInUse": "This shortcut is already used by another program. Please choose another one."
 }

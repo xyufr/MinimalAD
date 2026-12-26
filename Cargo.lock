@@ -232,7 +232,6 @@ dependencies = [
  "minimalad-core",
  "minimalad-win32",
  "parking_lot",
- "rayon",
  "windows",
 ]
 
@@ -411,14 +410,12 @@ dependencies = [
 name = "minimalad-view-recording"
 version = "2.0.0"
 dependencies = [
- "minimalad-capture",
  "minimalad-core",
  "minimalad-recording",
  "minimalad-toolkit",
  "minimalad-win32",
- "serde",
- "serde_json",
  "windows",
+ "windows-numerics",
 ]
 
 [[package]]
@@ -444,8 +441,6 @@ dependencies = [
  "minimalad-toolkit",
  "minimalad-update",
  "minimalad-win32",
- "serde",
- "serde_json",
  "windows",
 ]
 
@@ -459,8 +454,6 @@ dependencies = [
  "minimalad-startup",
  "minimalad-toolkit",
  "minimalad-win32",
- "serde",
- "serde_json",
  "windows",
 ]
 

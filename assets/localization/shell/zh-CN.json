@@ -54,5 +54,11 @@
   "ShellMegabytesOfFmt": "{0:0} / {1:0} MB",
   "ShellGigahertzFmt": "{0:0.00} GHz",
   "ShellMegabyteRateFmt": "{0:0.0} MB/s",
-  "ShellKilobyteRateFmt": "{0:0} KB/s"
+  "ShellKilobyteRateFmt": "{0:0} KB/s",
+  "ShellRecordingIncomplete": "录制未能完整结束，视频可能无法播放。",
+  "ShellExitBusy": "MinimalAD 仍在执行任务。现在退出会取消当前任务。",
+  "ShellKeepRunning": "继续运行",
+  "ShellSetOverlayKey": "浮层快捷键",
+  "ShellSetOverlayKeyHint": "在任何程序中显示或隐藏开发者浮层",
+  "ShellHotkeyInUse": "此快捷键已被其他程序占用，请另选一个。"
 }

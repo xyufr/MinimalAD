@@ -195,7 +195,7 @@ impl Shell {
         bar.cut_right(8.0);
         crate::update::title_button(&self.app, ui, &mut bar, compact);
 
-        if ui.icon_button("refresh", refresh_place, icons::REFRESH, t("BtnRefresh"), ButtonKind::Subtle).clicked
+        if ui.icon_button("title-refresh", refresh_place, icons::REFRESH, t("BtnRefresh"), ButtonKind::Subtle).clicked
             || ui.take_key(|k| k.plain(VK_F5))
         {
             self.refresh_all();
@@ -203,13 +203,13 @@ impl Shell {
         let selected = Language::ALL.iter().position(|x| *x == i18n::current()).unwrap_or(0);
         let name = t("LanguageLabel").trim_end_matches([':', '：', ' ']);
         if let Some(i) =
-            ui.combo_with_icon("language", language_place, Some(icons::GLOBE), name, &languages, selected)
+            ui.combo_with_icon("title-language", language_place, Some(icons::GLOBE), name, &languages, selected)
         {
             self.app.set_language(Language::ALL[i]);
         }
         let selected = Theme::ALL.iter().position(|x| *x == theme::current()).unwrap_or(0);
         if let Some(i) =
-            ui.combo_with_icon("theme", theme_place, Some(icons::PALETTE), t("ThemeLabel"), &themes, selected)
+            ui.combo_with_icon("title-theme", theme_place, Some(icons::PALETTE), t("ThemeLabel"), &themes, selected)
         {
             self.app.set_theme(Theme::ALL[i]);
         }
@@ -295,9 +295,9 @@ impl View for Shell {
 
         let message = self.app.message.borrow().clone();
         if let Some(message) = message
-            && ui.prompt("message", &message).is_some()
+            && let Some(button) = ui.prompt("shell-message", &message)
         {
-            self.app.message.borrow_mut().take();
+            self.app.answer(button);
         }
         crate::update::dialog(&self.app, ui);
     }

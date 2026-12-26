@@ -3,6 +3,7 @@
 
 mod about;
 mod app;
+mod hosts;
 mod overview;
 mod parts;
 mod prefs;
@@ -11,7 +12,9 @@ mod shell;
 mod tray;
 mod update;
 
+use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Instant;
 
 use minimalad_core::config::ConfigStore;
@@ -19,17 +22,23 @@ use minimalad_core::i18n::{self, Language, t};
 use minimalad_installer::{Action, CommandLine, Facts, System};
 use minimalad_toolkit::window::{self, Kind, Window, WindowOptions};
 use minimalad_toolkit::{Size, theme};
+use minimalad_view_monitor::CountingAllocator;
+use minimalad_view_setup::{Choice, ThisPc, UpdateTarget};
 use minimalad_win32::{OwnedHandle, wide};
 use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError};
 use windows::Win32::System::Threading::CreateMutexW;
-use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_ICONINFORMATION, MESSAGEBOX_STYLE, MessageBoxW};
+use windows::Win32::UI::WindowsAndMessaging::{
+    MB_ICONERROR, MB_ICONINFORMATION, MESSAGEBOX_STYLE, MessageBoxW, WM_ENDSESSION, WM_HOTKEY,
+};
 use windows::core::{PCWSTR, w};
 
 use crate::app::App;
 use crate::parts::Parts;
 use crate::prefs::Prefs;
 use crate::shell::{PageId, Shell};
-use crate::tray::TrayIcon;
+
+#[global_allocator]
+static ALLOCATOR: CountingAllocator = CountingAllocator;
 
 /// The Windows service, packed into this file by the build script. Empty in a build for development.
 static SERVICE_PROGRAM: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/service.bin"));
@@ -38,8 +47,9 @@ fn main() {
     let started = Instant::now();
     let line = CommandLine::from_environment();
     let program = std::env::current_exe().unwrap_or_default();
-    let portable_error =
-        minimalad_installer::is_portable(&line, &program).then(|| minimalad_installer::activate_portable(&program).err()).flatten();
+    let portable_error = minimalad_installer::is_portable(&line, &program)
+        .then(|| minimalad_installer::activate_portable(&program).err())
+        .flatten();
     std::process::exit(run(&line, portable_error, started));
 }
 
@@ -68,7 +78,19 @@ fn run(line: &CommandLine, portable_error: Option<std::io::Error>, started: Inst
     i18n::set_language(Language::from_code(&config.language));
     match action {
         Action::NotElevated => return 5,
-        Action::Execute => return minimalad_installer::execute(&system, line, SERVICE_PROGRAM).exit_code(),
+        Action::Execute => {
+            let outcome = minimalad_installer::execute(&system, line, SERVICE_PROGRAM);
+            let code = outcome.exit_code();
+            if minimalad_view_setup::outcome::is_needed(line, &outcome) {
+                window::initialize();
+                theme::set_theme(Prefs::default_location().theme());
+                if minimalad_view_setup::outcome::open(outcome, || window::quit(0)).is_ok() {
+                    window::run();
+                }
+            }
+            return code;
+        }
+        Action::Elevate if line.silent => return minimalad_view_setup::run_silently(line),
         _ => {}
     }
 
@@ -80,8 +102,23 @@ fn run(line: &CommandLine, portable_error: Option<std::io::Error>, started: Inst
         return 1;
     }
 
+    if matches!(action, Action::FirstRun | Action::Elevate) {
+        match ask_for_setup(line, action) {
+            Ok(Choice::RunWithoutInstalling) => {}
+            Ok(Choice::Start(program)) => {
+                minimalad_installer::start_unelevated(&program);
+                return 0;
+            }
+            Ok(Choice::Quit) => return 0,
+            Err(error) => {
+                message_box(&error.message(), MB_ICONERROR);
+                return 1;
+            }
+        }
+    }
+
     // Two copies would show two icons and fight for the hotkeys. A test runs next to the installed copy.
-    let _single = if line.test_instance || minimalad_core::paths::is_redirected() {
+    let single = if line.test_instance || minimalad_core::paths::is_redirected() {
         None
     } else {
         match single_instance() {
@@ -93,32 +130,52 @@ fn run(line: &CommandLine, portable_error: Option<std::io::Error>, started: Inst
         }
     };
 
-    match open(line, (*config).clone(), prefs, started) {
-        Ok(app) => {
+    let (code, restart) = match open(line, (*config).clone(), prefs, UpdateTarget::of(&system), started) {
+        Ok((app, parts)) => {
             let code = window::run();
+            parts.end();
             app.end();
-            code
+            (code, app.restart.get())
         }
         Err(error) => {
             message_box(&error.message(), MB_ICONERROR);
-            1
+            (1, false)
         }
+    };
+    // The next copy may only start when this one has given up its name.
+    drop(single);
+    if restart && let Ok(program) = std::env::current_exe() {
+        let _ = std::process::Command::new(program).spawn();
     }
+    code
+}
+
+/// Shows the setup or uninstall window until the user has decided.
+fn ask_for_setup(line: &CommandLine, action: Action) -> windows::core::Result<Choice> {
+    let choice = Rc::new(RefCell::new(Choice::Quit));
+    let slot = choice.clone();
+    let finished = move |chosen| {
+        *slot.borrow_mut() = chosen;
+        window::quit(0);
+    };
+    let _window = if action == Action::FirstRun {
+        minimalad_view_setup::setup::open(Arc::new(ThisPc::new(line, SERVICE_PROGRAM)), finished)?
+    } else {
+        minimalad_view_setup::open_requested(line, SERVICE_PROGRAM, finished)?
+    };
+    window::run();
+    let choice = choice.borrow().clone();
+    Ok(choice)
 }
 
 fn open(
     line: &CommandLine,
     config: minimalad_core::config::MinimalAdConfig,
     prefs: Prefs,
+    target: UpdateTarget,
     started: Instant,
-) -> windows::core::Result<Rc<App>> {
-    let app = App::start(config, prefs, started)?;
-    let waker = app.main_waker();
-    app.monitor.set_notifier(move || waker.sampled());
-    if app.monitor.config().enabled {
-        app.monitor.start()?;
-    }
-
+) -> windows::core::Result<(Rc<App>, Rc<Parts>)> {
+    let app = App::start(config, prefs)?;
     let parts = Parts::new(app.clone());
     let shell = Shell::new(app.clone(), {
         let parts = parts.clone();
@@ -138,8 +195,35 @@ fn open(
         show: false,
         ..WindowOptions::default()
     };
-    app.attach_window(Window::open(options, shell)?);
-    parts.set_tray(TrayIcon::new(app.clone(), parts.clone())?);
+    {
+        let mut shell = shell.borrow_mut();
+        let (parts, app) = (Rc::downgrade(&parts), Rc::downgrade(&app));
+        shell.on_message = Some(Box::new(move |message, wparam, _| {
+            let Some(parts) = parts.upgrade() else { return };
+            match message {
+                WM_ENDSESSION if wparam.0 != 0 => parts.session_ends(),
+                WM_HOTKEY => parts.hotkey(wparam.0),
+                _ => {}
+            }
+        }));
+        let mut is_first = true;
+        shell.on_frame = Some(Box::new(move |frame| {
+            if let Some(app) = app.upgrade()
+                && let Some(counters) = &*app.counters.borrow()
+            {
+                if std::mem::take(&mut is_first) {
+                    counters.startup(started.elapsed());
+                }
+                counters.frame(frame);
+            }
+        }));
+    }
+    app.attach_window(Window::open(options, shell.clone())?);
+    parts.start(&shell)?;
+    if !line.test_instance {
+        parts.report_hotkeys();
+    }
+    update::start(&app, &parts, target);
 
     app.load_config();
     app.refresh_telemetry();
@@ -151,7 +235,10 @@ fn open(
     if !line.minimized {
         app.show_window();
     }
-    Ok(app)
+    if line.show_performance {
+        parts.keep_performance_open();
+    }
+    Ok((app, parts))
 }
 
 /// The value behind a name on the command line.
