@@ -252,7 +252,18 @@ impl Run<'_> {
             };
             self.find_extensions(&listing, &mut known, &mut extensions);
 
+            let measures = listing.items.iter().any(|item| item.is_estimate);
+            if measures {
+                self.state.lock().claim(&mut listing);
+                if let Ok(folder) = &folder {
+                    listing.measure(folder);
+                }
+            }
+
             let mut state = self.state.lock();
+            if !measures {
+                state.claim(&mut listing);
+            }
             if let Some(error) = error {
                 self.add_issue(&mut state, index, error);
             }
@@ -356,6 +367,14 @@ impl Run<'_> {
 }
 
 impl State {
+    /// Finds the files that were found before under another name.
+    fn claim(&mut self, listing: &mut Listing) {
+        for item in listing.items.iter_mut().filter(|item| !item.is_folder) {
+            let has_id = item.file_id != 0 && item.file_id != u64::MAX;
+            item.is_counted = !has_id || self.seen_files.insert(item.file_id);
+        }
+    }
+
     /// Adds the content of a folder. `None` when there is no more room.
     fn add(&mut self, index: NodeId, folder: Option<&Arc<Folder>>, listing: &Listing, ext: &[u16]) -> Option<()> {
         if !self.arena.has_room(listing.items.len()) {
@@ -373,8 +392,7 @@ impl State {
                 }
                 continue;
             }
-            let has_id = item.file_id != 0 && item.file_id != u64::MAX;
-            let counted = !has_id || self.seen_files.insert(item.file_id);
+            let counted = item.is_counted;
             let (size, allocated) = if counted { (item.size, item.allocated) } else { (0, 0) };
             let name = self.arena.names.add(name)?;
             let mut marks = item.marks;

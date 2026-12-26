@@ -9,6 +9,7 @@ pub mod clamav;
 pub mod defender;
 pub mod dev_filter;
 pub mod engine;
+mod hash;
 mod http;
 mod inflate;
 pub mod models;

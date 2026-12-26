@@ -47,6 +47,10 @@ pub(crate) struct Item {
     pub marks: DiskMarks,
     pub size: u64,
     pub allocated: u64,
+    /// The folder does not know the real space. See [`Listing::measure`].
+    pub is_estimate: bool,
+    /// Counts, unlike further hard links to a file that was found before.
+    pub is_counted: bool,
     /// Shared by all hard links to the same file. 0 when unknown.
     pub file_id: u64,
     /// UTC file time of the last change.
@@ -64,6 +68,17 @@ impl Listing {
     pub fn clear(&mut self) {
         self.items.clear();
         self.names.clear();
+    }
+
+    /// Asks for the real space of compressed, sparse and cloud files. Each has to be opened, which takes longer than
+    /// everything else, so links to files that are counted already are left out.
+    pub fn measure(&mut self, folder: &Folder) {
+        let mut name = Vec::new();
+        for item in self.items.iter_mut().filter(|item| item.is_estimate && item.is_counted) {
+            name.clear();
+            name.extend(self.names.get(item.name.clone()).as_os_str().encode_wide());
+            item.allocated = folder.allocated(&mut name).unwrap_or(item.allocated);
+        }
     }
 
     pub fn name(&self, item: &Item) -> &OsStr {
@@ -155,9 +170,8 @@ impl Folder {
     }
 
     /// The real space of a compressed, sparse or cloud file: what `GetCompressedFileSizeW` returns, without a path.
-    fn allocated(&self, name: &[u8]) -> Option<u64> {
-        let mut name: Vec<u16> = name.as_chunks().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
-        let file = self.open_inside(&mut name, 0, 0).ok()?;
+    fn allocated(&self, name: &mut [u16]) -> Option<u64> {
+        let file = self.open_inside(name, 0, 0).ok()?;
         let mut info = FILE_COMPRESSION_INFO::default();
         // SAFETY: the buffer is exactly the structure this information class returns.
         unsafe {
@@ -209,7 +223,7 @@ impl Reader {
             first = false;
             // SAFETY: any bit pattern is a valid byte, and the length is that of the vector.
             let bytes = unsafe { std::slice::from_raw_parts(self.0.as_ptr().cast::<u8>(), BUFFER_SIZE) };
-            read_entries(folder, bytes, class == FileIdBothDirectoryInfo, listing);
+            read_entries(bytes, class == FileIdBothDirectoryInfo, listing);
         }
         Ok(())
     }
@@ -223,7 +237,7 @@ fn u64_at(entry: &[u8], at: usize) -> u64 {
     u64::from_le_bytes(entry[at..at + 8].try_into().unwrap_or_default())
 }
 
-fn read_entries(folder: &Folder, mut entry: &[u8], has_id: bool, listing: &mut Listing) {
+fn read_entries(mut entry: &[u8], has_id: bool, listing: &mut Listing) {
     // FILE_ID_BOTH_DIR_INFO and FILE_FULL_DIR_INFO begin with the same fields.
     let name_at = if has_id { 104 } else { 68 };
     loop {
@@ -232,16 +246,13 @@ fn read_entries(folder: &Folder, mut entry: &[u8], has_id: bool, listing: &mut L
             let attributes = FILE_FLAGS_AND_ATTRIBUTES(u32_at(entry, 56));
             let is_folder = attributes.contains(FILE_ATTRIBUTE_DIRECTORY);
             let is_link = attributes.contains(FILE_ATTRIBUTE_REPARSE_POINT) && u32_at(entry, 64) & NAME_SURROGATE != 0;
-            let (mut size, mut allocated) = (0, 0);
+            let (mut size, mut allocated, mut is_estimate) = (0, 0, false);
             if !is_folder && !is_link {
                 size = u64_at(entry, 40);
                 allocated = u64_at(entry, 48);
                 // The folder does not know the real size of compressed, sparse and cloud files.
-                if attributes.0 & (FILE_ATTRIBUTE_COMPRESSED | FILE_ATTRIBUTE_SPARSE_FILE).0 != 0
-                    || allocated == 0 && size > MAX_RESIDENT_SIZE
-                {
-                    allocated = folder.allocated(name).unwrap_or(allocated);
-                }
+                is_estimate = attributes.0 & (FILE_ATTRIBUTE_COMPRESSED | FILE_ATTRIBUTE_SPARSE_FILE).0 != 0
+                    || allocated == 0 && size > MAX_RESIDENT_SIZE;
             }
             let mut marks = DiskMarks::default();
             marks.set(DiskMarks::COMPRESSED, attributes.contains(FILE_ATTRIBUTE_COMPRESSED));
@@ -256,6 +267,8 @@ fn read_entries(folder: &Folder, mut entry: &[u8], has_id: bool, listing: &mut L
                 marks,
                 size,
                 allocated,
+                is_estimate,
+                is_counted: true,
                 file_id: if has_id { u64_at(entry, 96) } else { 0 },
                 modified: u64_at(entry, 24) as i64,
             });

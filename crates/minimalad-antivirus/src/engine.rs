@@ -6,11 +6,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
-use md5::Md5;
 use parking_lot::{Mutex, RwLock};
-use sha2::{Digest, Sha256};
 
 use crate::access::{Caller, open_to_scan};
+use crate::hash::Hash;
 use crate::models::{ScanResult, ScanVerdict};
 use crate::signatures::SignatureDatabase;
 
@@ -65,8 +64,8 @@ impl BuiltinEngine {
 
     fn scan_with(&self, reader: &mut dyn Read, name: &str, cancel: &AtomicBool, buffer: &mut Vec<u8>) -> ScanResult {
         let db = self.database();
-        let mut sha256 = db.needs_sha256().then(Sha256::new);
-        let mut md5 = db.needs_md5().then(Md5::new);
+        let mut sha256 = db.needs_sha256().then(Hash::sha256);
+        let mut md5 = db.needs_md5().then(Hash::md5);
         let overlap = if db.needs_patterns() { db.overlap() } else { 0 };
         buffer.resize(CHUNK + overlap, 0);
 
@@ -106,13 +105,17 @@ impl BuiltinEngine {
         };
         // Exact matches first: their names are more precise than those of patterns.
         if let Some(hash) = sha256 {
-            let hash: [u8; 32] = hash.finalize().into();
+            let Some(hash) = hash.finish() else {
+                return ScanResult::new(name, ScanVerdict::Error, ENGINE_NAME).detail("Hash failed");
+            };
             if let Some(threat) = db.find_sha256(&hash, total) {
                 return found(threat, format!("SHA-256 match ({}...)", short_hex(&hash)));
             }
         }
         if let Some(hash) = md5 {
-            let hash: [u8; 16] = hash.finalize().into();
+            let Some(hash) = hash.finish() else {
+                return ScanResult::new(name, ScanVerdict::Error, ENGINE_NAME).detail("Hash failed");
+            };
             if let Some(threat) = db.find_md5(&hash, total) {
                 return found(threat, format!("MD5 match ({}...)", short_hex(&hash)));
             }

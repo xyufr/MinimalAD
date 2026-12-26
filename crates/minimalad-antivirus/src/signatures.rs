@@ -9,7 +9,7 @@ use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 
-use aho_corasick::AhoCorasick;
+use aho_corasick::{AhoCorasick, Span, packed};
 use minimalad_core::text::eq_ignore_case;
 use minimalad_core::time::Ticks;
 
@@ -110,7 +110,7 @@ pub struct SignatureDatabase {
     fixed: Vec<u32>,
     fixed_end: u64,
     /// Finds the literal part of all other patterns in one pass.
-    literals: Option<AhoCorasick>,
+    literals: Literals,
     /// For each literal its pattern, and where the literal is inside it.
     literal_of: Vec<(u32, u32)>,
     declared: i32,
@@ -286,7 +286,7 @@ impl SignatureDatabase {
                 }
             }
         }
-        self.literals = if literals.is_empty() { None } else { AhoCorasick::new(literals).ok() };
+        self.literals = Literals::new(&literals);
         self.loaded_utc = Ticks::now();
     }
 
@@ -348,18 +348,60 @@ impl SignatureDatabase {
                 })
             });
         }
-        if let Some(literals) = &self.literals {
-            for found in literals.find_overlapping_iter(window) {
-                let (index, inside) = self.literal_of[found.pattern().as_usize()];
-                if best.is_none_or(|b| index < b)
-                    && let Some(at) = found.start().checked_sub(inside as usize)
-                    && self.patterns[index as usize].matches(window, at)
-                {
-                    best = Some(index);
+        self.literals.find_all(window, |literal, start| {
+            let (index, inside) = self.literal_of[literal];
+            if best.is_none_or(|b| index < b)
+                && let Some(at) = start.checked_sub(inside as usize)
+                && self.patterns[index as usize].matches(window, at)
+            {
+                best = Some(index);
+            }
+        });
+        best.map(|index| self.names.get(self.patterns[index as usize].name))
+    }
+}
+
+/// Finds the fixed parts of patterns, also where they overlap.
+#[derive(Default)]
+enum Literals {
+    #[default]
+    None,
+    /// Compares many bytes at once, several times as fast. Only possible with few literals.
+    Few(packed::Searcher, Vec<Box<[u8]>>),
+    Many(AhoCorasick),
+}
+
+impl Literals {
+    fn new(literals: &[&[u8]]) -> Self {
+        if literals.is_empty() {
+            return Self::None;
+        }
+        // Without the processor instructions for it, or with too many literals, there is no such search.
+        match packed::Searcher::new(literals) {
+            Some(search) => Self::Few(search, literals.iter().map(|l| Box::from(*l)).collect()),
+            None => AhoCorasick::new(literals).map_or(Self::None, Self::Many),
+        }
+    }
+
+    /// Calls `found` with the number of the literal and its place.
+    fn find_all(&self, window: &[u8], mut found: impl FnMut(usize, usize)) {
+        match self {
+            Self::None => {}
+            Self::Few(search, literals) => {
+                let mut from = 0;
+                while let Some(place) = search.find_in(window, Span { start: from, end: window.len() }) {
+                    // The search only reports one literal per place.
+                    let rest = &window[place.start()..];
+                    for (index, _) in literals.iter().enumerate().filter(|(_, literal)| rest.starts_with(literal)) {
+                        found(index, place.start());
+                    }
+                    from = place.start() + 1;
                 }
             }
+            Self::Many(search) => {
+                search.find_overlapping_iter(window).for_each(|m| found(m.pattern().as_usize(), m.start()));
+            }
         }
-        best.map(|index| self.names.get(self.patterns[index as usize].name))
     }
 }
 
@@ -431,6 +473,23 @@ mod tests {
         db.load_lines(ndb.as_bytes(), "ndb").unwrap();
         db.finish();
         db
+    }
+
+    #[test]
+    fn both_searches_find_the_same() {
+        let literals: [&[u8]; 5] = [b"abab", b"ab", b"ba", b"xyz", b"abab-long literal"];
+        let few = Literals::new(&literals);
+        let many = Literals::Many(AhoCorasick::new(literals).unwrap());
+        let text = [&b"ababab-abab-long literal xy xyzxyz ".repeat(9)[..], b"ab"].concat();
+        for end in [0, 1, 2, 5, 40, text.len()] {
+            let all = |search: &Literals| {
+                let mut places = Vec::new();
+                search.find_all(&text[..end], |literal, at| places.push((at, literal)));
+                places.sort_unstable();
+                places
+            };
+            assert_eq!(all(&few), all(&many), "{end}");
+        }
     }
 
     #[test]
