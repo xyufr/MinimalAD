@@ -10,5 +10,6 @@ workspace = true
 
 [dependencies]
 windows.workspace = true
+minimalad-capture.workspace = true
 minimalad-core.workspace = true
 minimalad-win32.workspace = true
