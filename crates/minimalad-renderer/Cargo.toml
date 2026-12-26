@@ -10,5 +10,5 @@ workspace = true
 
 [dependencies]
 windows.workspace = true
-minimalad-core.workspace = true
+windows-numerics.workspace = true
 minimalad-win32.workspace = true

@@ -176,7 +176,10 @@ version = "2.0.0"
 dependencies = [
  "minimalad-core",
  "minimalad-win32",
+ "parking_lot",
  "rayon",
+ "serde",
+ "serde_json",
  "windows",
 ]
 
@@ -216,7 +219,7 @@ name = "minimalad-installer"
 version = "2.0.0"
 dependencies = [
  "minimalad-core",
- "minimalad-ipc",
+ "minimalad-update",
  "minimalad-win32",
  "serde",
  "serde_json",
@@ -261,7 +264,6 @@ dependencies = [
 name = "minimalad-recording"
 version = "2.0.0"
 dependencies = [
- "minimalad-capture",
  "minimalad-core",
  "minimalad-win32",
  "parking_lot",
@@ -272,9 +274,9 @@ dependencies = [
 name = "minimalad-renderer"
 version = "2.0.0"
 dependencies = [
- "minimalad-core",
  "minimalad-win32",
  "windows",
+ "windows-numerics",
 ]
 
 [[package]]
@@ -299,6 +301,16 @@ dependencies = [
  "minimalad-win32",
  "serde",
  "serde_json",
+ "windows",
+]
+
+[[package]]
+name = "minimalad-toolkit"
+version = "2.0.0"
+dependencies = [
+ "minimalad-core",
+ "minimalad-renderer",
+ "minimalad-win32",
  "windows",
 ]
 
