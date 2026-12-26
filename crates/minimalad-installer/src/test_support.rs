@@ -76,11 +76,11 @@ impl FolderSecurity for FakeSecurity {
 }
 
 #[derive(Default)]
-pub struct FakeProcesses(pub RefCell<Vec<PathBuf>>);
+pub struct FakeProcesses(pub RefCell<Vec<(PathBuf, bool)>>);
 
 impl Processes for FakeProcesses {
-    fn close(&self, folder: &Path) -> Vec<String> {
-        self.0.borrow_mut().push(folder.to_path_buf());
+    fn close(&self, folder: &Path, keep_service: bool) -> Vec<String> {
+        self.0.borrow_mut().push((folder.to_path_buf(), keep_service));
         Vec::new()
     }
 }

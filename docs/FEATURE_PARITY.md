@@ -91,6 +91,7 @@ The column "Checked" says how:
 - Two installations could run at once.
 - With an installed program, the switch for the start with Windows showed "off", and turning it on started MinimalAD
   twice. The C# version has the same fault.
+- An installation ended the service that it had just started. Windows started it again after five seconds.
 - The detail panel said "loading" forever with the monitor turned off.
 
 ## Requirements not reached

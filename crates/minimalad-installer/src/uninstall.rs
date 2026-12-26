@@ -43,7 +43,7 @@ pub fn uninstall(system: &System, folder: Option<&Path>, purge: bool) -> Result<
     };
     let services = system.services;
     note("service", services.stop().map_err(|e| e.message()));
-    for name in system.processes.close(&folder) {
+    for name in system.processes.close(&folder, false) {
         note(&name, Err("is still running".into()));
     }
     note("service", services.delete().map_err(|e| e.message()));

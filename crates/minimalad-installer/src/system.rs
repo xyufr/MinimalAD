@@ -20,7 +20,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, Result};
 
 use crate::target::contains;
-use crate::{FolderSecurity, SERVICE_FOLDER, ServiceControl, SystemFolders, WindowsSecurity, WindowsServices, target};
+use crate::{
+    FolderSecurity, SERVICE_FOLDER, SERVICE_PROGRAM_NAME, ServiceControl, SystemFolders, WindowsSecurity,
+    WindowsServices, target,
+};
 
 pub(crate) const RUN_KEY: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
 pub(crate) const UNINSTALL_KEY: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MinimalAD";
@@ -74,7 +77,8 @@ impl RegistryRoot {
 /// Running copies of MinimalAD.
 pub trait Processes {
     /// Closes the programs in `folder`, except this process and the one that started it. Returns those still running.
-    fn close(&self, folder: &Path) -> Vec<String>;
+    /// With `keep_service`, the program of the service goes on running.
+    fn close(&self, folder: &Path, keep_service: bool) -> Vec<String>;
 }
 
 pub struct WindowsProcesses;
@@ -182,15 +186,14 @@ fn running() -> Vec<Running> {
 }
 
 impl Processes for WindowsProcesses {
-    fn close(&self, folder: &Path) -> Vec<String> {
+    fn close(&self, folder: &Path, keep_service: bool) -> Vec<String> {
         let all = running();
         let own = std::process::id();
         let parent = all.iter().find(|p| p.id == own).map(|p| p.parent);
         let mut left = Vec::new();
         for process in all.iter().filter(|p| p.id != own && Some(p.id) != parent) {
-            let named = ["MinimalAD.exe", "MinimalAD.UI.exe", "MinimalAD.Service.exe"]
-                .iter()
-                .any(|n| n.eq_ignore_ascii_case(&process.name));
+            let is = |name: &str| name.eq_ignore_ascii_case(&process.name);
+            let named = is("MinimalAD.exe") || is("MinimalAD.UI.exe") || !keep_service && is(SERVICE_PROGRAM_NAME);
             // Copies elsewhere, such as a portable one, are left alone.
             let ours = named && minimalad_win32::process::image_path(process.id).is_some_and(|p| contains(folder, &p));
             if ours && !close(process.id) {
@@ -277,9 +280,9 @@ mod tests {
         let dir = TestDir::new();
         let system = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32");
         let mut started = Vec::new();
-        for folder in ["app", "application"] {
-            let program = dir.path().join(folder).join("MinimalAD.exe");
-            std::fs::create_dir(program.parent().unwrap()).unwrap();
+        for name in [r"app\MinimalAD.exe", r"application\MinimalAD.exe", r"app\service\MinimalAD.Service.exe"] {
+            let program = dir.path().join(name);
+            std::fs::create_dir_all(program.parent().unwrap()).unwrap();
             std::fs::copy(system.join("PING.EXE"), &program).unwrap();
             started.push(
                 std::process::Command::new(&program)
@@ -290,10 +293,15 @@ mod tests {
             );
         }
         // These are children of this test, not its parent, so they qualify.
-        let left = WindowsProcesses.close(&dir.path().join("app"));
+        let app = dir.path().join("app");
+        let left = WindowsProcesses.close(&app, true);
         assert!(left.is_empty(), "{left:?}");
         assert!(started[0].try_wait().unwrap().is_some());
         assert!(started[1].try_wait().unwrap().is_none(), "another folder with a similar name");
+        assert!(started[2].try_wait().unwrap().is_none(), "an update has just started the service");
+        let left = WindowsProcesses.close(&app, false);
+        assert!(left.is_empty(), "{left:?}");
+        assert!(started[2].try_wait().unwrap().is_some());
         started[1].kill().unwrap();
         started[1].wait().unwrap();
     }

@@ -490,7 +490,8 @@ impl<'a> Run<'a> {
     fn clean_up(&self) -> Vec<PathBuf> {
         if !self.old_files.is_empty() {
             // The previous user interface would otherwise keep running, and keep the new one from starting.
-            self.system.processes.close(&self.folder);
+            // The service was stopped before its file was replaced, so the one that runs now is the new one.
+            self.system.processes.close(&self.folder, self.options.install_service);
         }
         let service = self.folder.join(SERVICE_FOLDER);
         for name in DOT_NET_SERVICE_FILES {
@@ -663,7 +664,7 @@ mod tests {
         assert_eq!(std::fs::read(lab.data().join(r"signatures\minimalad-base.hdb")).unwrap(), b"newer");
         assert!(lab.services.0.borrow().running);
         assert!(!lab.services.0.borrow().log.contains(&"delete"), "changed in place");
-        assert_eq!(lab.closed.0.borrow().as_slice(), [app]);
+        assert_eq!(lab.closed.0.borrow().as_slice(), [(app, true)], "the new service goes on running");
     }
 
     /// Fails at every service call and every step in turn, and compares everything with the state before.
