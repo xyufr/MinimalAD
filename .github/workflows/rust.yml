@@ -1,0 +1,128 @@
+name: Rust
+
+on:
+  push:
+    branches: [rust-native-claude]
+  pull_request:
+  workflow_dispatch:
+
+# Nothing here publishes anything. Releases are made by hand.
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  format:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt
+          rustup default stable
+      - run: cargo fmt --all -- --check --config max_width=120,use_small_heuristics=Max
+
+  lint:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy
+          rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: . -> target/native
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: . -> target/native
+      - run: ./scripts/test.ps1 -SkipLint
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+        with:
+          tool: cargo-audit@0.22.2
+          fallback: none
+      - name: Check dependencies for known vulnerabilities
+        shell: bash
+        run: cargo audit --deny warnings
+
+  package:
+    needs: [format, lint, test, audit]
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: . -> target/native
+      - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+        with:
+          tool: cargo-cyclonedx@0.5.10
+          fallback: none
+      - name: Build and package
+        run: ./scripts/package.ps1
+      - name: Check that the scripts also work in Windows PowerShell
+        shell: powershell
+        run: ./scripts/package.ps1 -SkipBuild
+      - name: Create the software bill of materials
+        # Written next to each Cargo.toml. The service is part of MinimalAD.exe, so both lists belong to it.
+        run: |
+          cargo cyclonedx --format json --spec-version 1.5 --all --target x86_64-pc-windows-msvc --override-filename sbom
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item crates/minimalad-ui/sbom.json dist/MinimalAD.cdx.json
+          Copy-Item crates/minimalad-service/sbom.json dist/MinimalAD.Service.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MinimalAD-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            dist/MinimalAD.exe
+            dist/MinimalAD.exe.sha256
+            dist/MinimalAD-portable.zip
+            dist/MinimalAD.cdx.json
+            dist/MinimalAD.Service.cdx.json
+            dist/benchmark-report.json
