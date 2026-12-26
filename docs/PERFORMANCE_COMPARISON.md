@@ -14,6 +14,9 @@ the end. The data is in [`benchmarks/results`](../benchmarks/results), the forma
 - Both are observed from outside by the same tool. Idle scenarios last 60 seconds after 25 seconds of warm-up, with
   one run per version. No working set is trimmed. Times are medians, everything else is an average.
 
+The Rust numbers are from the build of commit `f5d809a`. Later commits corrected the interface and did not change
+drawing, sampling or engines, so the measurements were not repeated.
+
 ## Targets
 
 | Target | Rust | C# | Reached |
@@ -30,7 +33,7 @@ the end. The data is in [`benchmarks/results`](../benchmarks/results), the forma
 | Resident memory 50–70 % lower | 78 % lower in the tray, 33 % with the main window open | | in the background |
 | Disk scan 1.5–2 × as fast | **about 1 ×** | | **no** |
 | Image processing 1.5–3 × as fast | 1.4–2.8 × | | partly |
-| Installer ≤ 10 MB | not packaged yet; the program is 5.45 MB | 2.53 MB and .NET 8 | open |
+| Installer ≤ 10 MB | 5.46 MB, portable ZIP 2.68 MB | 2.53 MB and .NET 8 | yes |
 
 ## Start and windows
 

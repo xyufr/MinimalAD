@@ -41,19 +41,22 @@ Back ends do not know the toolkit, and views do not know each other. The program
 - **Events only.** There is no render loop. A window draws after input, when background work wakes it, during an
   animation, or at a time the view asked for. A hidden window draws nothing and gives up its surfaces.
 - **Two targets.** Normal windows use a flip-model swap chain on Direct3D 11. Small permanent windows, such as the
-  taskbar strip, are drawn by the CPU into a layered window, because a graphics device costs tens of megabytes.
+  taskbar strip, are drawn by the CPU into a layered window, because a graphics device costs tens of megabytes. The
+  performance panel and the developer overlay are drawn by the CPU, too.
+- **Start.** The graphics device is created on a second thread while the settings load.
 - **Lost devices** are created again. Without a usable GPU, WARP takes over (`MINIMALAD_RENDERER=warp` forces it).
 
 ## Threads
 
 - The UI thread owns all windows. It never reads files, registry lists or the network.
 - One sampling thread sleeps on a timer and an event. It pauses while the PC sleeps, is locked or has its display off.
-- Longer work runs on its own thread and wakes the window with a `Waker`. There is no asynchronous runtime.
+- Longer work runs on its own thread and wakes the window with a `Waker`. Its result is taken over even
+  when another page is open. There is no asynchronous runtime.
 
 ## Security
 
-- The pipe only accepts local clients, checks their account, and limits request length, number and time. Changing
-  requests need an administrator account.
+- The pipe only accepts local clients, checks their account, and limits request length, number and time. Requests
+  that change the protection need an administrator account; language and monitor settings do not.
 - Elevated helpers check their own rights and arguments, and do exactly one task.
 - Libraries are loaded from System32 only (`/DEPENDENTLOADFLAG:0x800`).
 - MinimalAD does not turn off Microsoft Defender, does not register as an antivirus in Windows Security, and does not
