@@ -620,6 +620,11 @@ impl Window {
         layered.draw(&host.scenes.borrow().0, host.dpi.get(), clear).ok()?;
         Some((layered.pixels().to_vec(), w as i32, h as i32))
     }
+
+    /// What the window currently offers to screen readers. Tests find buttons by their names in it.
+    pub fn nodes(&self) -> Rc<Vec<Node>> {
+        self.host().map(|h| h.nodes()).unwrap_or_default()
+    }
 }
 
 impl Host {
@@ -777,6 +782,7 @@ impl Host {
             _ => Event::None,
         };
         context.event = kept;
+        context.mouse_trail.clear();
         context.end();
         self.cursor.set(context.cursor);
         (rest != Event::None).then_some(rest)
@@ -924,6 +930,9 @@ impl Host {
             return;
         }
         context.mouse_moved = true;
+        if let Some(to) = to.filter(|_| context.left_down) {
+            context.mouse_trail.push(to);
+        }
         let hit = |p: Option<Point>| {
             let p = p?;
             context.last_nodes.iter().rposition(|n| n.rect.contains(p))
@@ -1281,6 +1290,12 @@ impl Host {
                     return zero;
                 }
                 if self.key(wparam.0 as u16) {
+                    return zero;
+                }
+            }
+            // Windows only reports when this key goes up.
+            WM_KEYUP | WM_SYSKEYUP if wparam.0 == usize::from(VK_SNAPSHOT.0) => {
+                if self.key(VK_SNAPSHOT.0) {
                     return zero;
                 }
             }

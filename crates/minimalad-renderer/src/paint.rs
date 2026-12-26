@@ -12,7 +12,7 @@ use windows_numerics::{Matrix3x2, Vector2};
 use crate::geometry::{Point, Rect};
 use crate::gpu::d2d_factory;
 use crate::path::{Segment, parse};
-use crate::scene::{Color, Command, Fill, Picture, Scene, Stroke};
+use crate::scene::{Brushed, Color, Command, Fill, Picture, Scene, Stroke};
 use crate::text::TextEngine;
 
 pub(crate) fn color_f(color: Color) -> D2D1_COLOR_F {
@@ -151,6 +151,61 @@ impl Painter {
             };
             self.target.PushLayer(&parameters, None::<&ID2D1Layer>);
             std::mem::ManuallyDrop::drop(&mut parameters.geometricMask);
+            Ok(())
+        }
+    }
+
+    /// Limits drawing to everything outside of the areas. Without soft edges, so that nothing shines through.
+    unsafe fn push_outside(&self, areas: &[(Rect, bool)]) -> Result<()> {
+        // SAFETY: see `draw`; the sink is closed before its geometry is used.
+        unsafe {
+            let factory: ID2D1Factory = d2d_factory()?.cast()?;
+            let mut shapes: Vec<Option<ID2D1Geometry>> = Vec::with_capacity(areas.len());
+            for (rect, ellipse) in areas {
+                shapes.push(Some(if *ellipse {
+                    let (x, y) = (rect.w / 2.0, rect.h / 2.0);
+                    let shape = D2D1_ELLIPSE { point: vec2(rect.center()), radiusX: x, radiusY: y };
+                    factory.CreateEllipseGeometry(&shape)?.cast()?
+                } else {
+                    factory.CreateRectangleGeometry(&rect_f(rect))?.cast()?
+                }));
+            }
+            let group = factory.CreateGeometryGroup(D2D1_FILL_MODE_WINDING, &shapes)?;
+            let all = factory.CreateRectangleGeometry(&rect_f(&Rect::EVERYTHING))?;
+            let rest = factory.CreatePathGeometry()?;
+            let sink = rest.Open()?;
+            all.CombineWithGeometry(&group, D2D1_COMBINE_MODE_EXCLUDE, None, 0.1, &sink)?;
+            sink.Close()?;
+            let mut parameters = D2D1_LAYER_PARAMETERS {
+                contentBounds: rect_f(&Rect::EVERYTHING),
+                geometricMask: std::mem::ManuallyDrop::new(Some(rest.cast()?)),
+                maskAntialiasMode: D2D1_ANTIALIAS_MODE_ALIASED,
+                maskTransform: Matrix3x2::identity(),
+                opacity: 1.0,
+                opacityBrush: std::mem::ManuallyDrop::new(None),
+                layerOptions: D2D1_LAYER_OPTIONS_NONE,
+            };
+            self.target.PushLayer(&parameters, None::<&ID2D1Layer>);
+            std::mem::ManuallyDrop::drop(&mut parameters.geometricMask);
+            Ok(())
+        }
+    }
+
+    unsafe fn fill_brushed(&self, shape: &Brushed, brush: &ID2D1BitmapBrush) -> Result<()> {
+        // SAFETY: see `draw`.
+        unsafe {
+            match shape {
+                Brushed::Stroke { points, width } if points.len() > 1 => {
+                    self.target.DrawGeometry(&curve(points, false, None, false)?, brush, *width, &self.round);
+                }
+                Brushed::Stroke { .. } => {}
+                Brushed::Ellipse(rect) => {
+                    let (x, y) = (rect.w / 2.0, rect.h / 2.0);
+                    let shape = D2D1_ELLIPSE { point: vec2(rect.center()), radiusX: x, radiusY: y };
+                    self.target.FillEllipse(&shape, brush);
+                }
+                Brushed::Rect(rect) => self.target.FillRectangle(&rect_f(rect), brush),
+            }
             Ok(())
         }
     }
@@ -300,6 +355,31 @@ impl Painter {
                         Some(&rect_f(source)),
                     );
                 }
+                Command::Brushed { shape, picture, origin, scale, smooth, keep } => {
+                    let bitmap = self.upload(picture)?;
+                    let mode = if *smooth {
+                        D2D1_BITMAP_INTERPOLATION_MODE_LINEAR
+                    } else {
+                        D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR
+                    };
+                    let look = D2D1_BITMAP_BRUSH_PROPERTIES {
+                        extendModeX: D2D1_EXTEND_MODE_CLAMP,
+                        extendModeY: D2D1_EXTEND_MODE_CLAMP,
+                        interpolationMode: mode,
+                    };
+                    let transform =
+                        Matrix3x2 { m11: *scale, m12: 0.0, m21: 0.0, m22: *scale, m31: origin.x, m32: origin.y };
+                    let place = D2D1_BRUSH_PROPERTIES { opacity: 1.0, transform };
+                    let brush = self.target.CreateBitmapBrush(&bitmap, Some(&look), Some(&place))?;
+                    if !keep.is_empty() {
+                        self.push_outside(keep)?;
+                    }
+                    let drawn = self.fill_brushed(shape, &brush);
+                    if !keep.is_empty() {
+                        self.target.PopLayer();
+                    }
+                    drawn?;
+                }
                 Command::Curve { .. } | Command::PushClip { .. } | Command::PopClip => {}
             }
             Ok(())
@@ -351,7 +431,12 @@ impl Painter {
         let size = D2D_SIZE_U { width: picture.width, height: picture.height };
         // SAFETY: `Picture::new` checked that the buffer holds `width * 4 * height` bytes.
         let bitmap = unsafe {
-            self.target.CreateBitmap(size, Some(picture.pixels.as_ptr().cast()), picture.width * 4, &properties)
+            self.target.CreateBitmap(
+                size,
+                Some((*picture.pixels).as_ref().as_ptr().cast()),
+                picture.width * 4,
+                &properties,
+            )
         }?;
         self.pictures.insert(picture.id, Uploaded { bitmap: bitmap.clone(), picture: picture.clone() });
         Ok(bitmap)

@@ -195,6 +195,8 @@ pub struct Context {
     pub(crate) maximized: bool,
     pub(crate) active: Option<Id>,
     pub(crate) press_origin: Point,
+    /// Where the mouse was since the last pass, while the left button is down.
+    pub(crate) mouse_trail: Vec<Point>,
     pub(crate) nodes: Vec<Node>,
     pub(crate) last_nodes: Rc<Vec<Node>>,
     /// Areas that want a new frame for every mouse move, such as charts.
@@ -241,6 +243,7 @@ impl Context {
             maximized: false,
             active: None,
             press_origin: Point::default(),
+            mouse_trail: Vec::new(),
             nodes: Vec::new(),
             last_nodes: Rc::default(),
             tracked: Vec::new(),
@@ -414,6 +417,12 @@ impl<'a> Ui<'a> {
         self.context.press_origin
     }
 
+    /// All places of the mouse since the last pass, up to the current one, while the left button is down. Several
+    /// moves can share a frame; drawing by hand needs every one.
+    pub fn mouse_trail(&self) -> &[Point] {
+        &self.context.mouse_trail
+    }
+
     pub fn is_left_down(&self) -> bool {
         self.context.left_down
     }
@@ -441,6 +450,11 @@ impl<'a> Ui<'a> {
 
     pub fn set_cursor(&mut self, cursor: Cursor) {
         self.context.cursor = cursor;
+    }
+
+    /// Where text is written, so that the candidate list of an input method appears there. For own text editors.
+    pub fn set_text_caret(&mut self, caret: Rect) {
+        self.context.caret = Some(caret);
     }
 
     pub fn focus(&self) -> Option<Id> {
@@ -717,6 +731,10 @@ impl<'a> Ui<'a> {
         self.scene.push_clip(area, 0.0);
         let used = content(self, rect(area.x, area.y - state.offset, width, area.h));
         self.scene.pop_clip();
+        if let Some(moved) = self.context.scrolls.get(&id) {
+            // `scroll_to` may have been called from inside.
+            state.target = moved.target;
+        }
 
         // Content first, so that a list inside a page gets the wheel before the page does.
         let most = (used - area.h).max(0.0);
@@ -740,14 +758,6 @@ impl<'a> Ui<'a> {
                 state.target = bottom + 12.0 - area.h;
             }
         }
-        if let Some(moved) = self.context.scrolls.get(&id)
-            && moved.target != state.target
-            && !matches!(self.context.event, Event::Wheel { .. })
-            && !self.context.reveal_focus
-        {
-            // `scroll_to` was called from inside.
-            state.target = if (state.target - moved.target).abs() > f32::EPSILON { moved.target } else { state.target };
-        }
         if used != state.content {
             // The bar appears or goes away, which changes the width.
             let changed = overflows != (used > area.h + 0.5);
@@ -764,7 +774,8 @@ impl<'a> Ui<'a> {
         if distance.abs() < 0.5 || !theme::animations_enabled() {
             state.offset = state.target;
         } else {
-            state.offset += distance * 0.35;
+            // At least one pixel, or rounding would undo a short step and the animation would never end.
+            state.offset += (distance * 0.35).abs().max(1.0 / self.scale).copysign(distance);
             self.context.animating = true;
         }
         // Whole pixels keep the text sharp while scrolling.

@@ -13,3 +13,7 @@ windows.workspace = true
 minimalad-core.workspace = true
 minimalad-win32.workspace = true
 minimalad-renderer.workspace = true
+
+[[test]]
+name = "exit"
+harness = false

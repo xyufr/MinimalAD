@@ -1,6 +1,7 @@
 //! The Direct3D / Direct2D device all visible windows share.
 
 use std::cell::RefCell;
+use std::mem::ManuallyDrop;
 use std::rc::{Rc, Weak};
 
 use windows::Win32::Foundation::HMODULE;
@@ -24,8 +25,28 @@ pub struct Gpu {
     pub hardware: bool,
 }
 
+#[link(name = "ntdll")]
+unsafe extern "system" {
+    fn RtlDllShutdownInProgress() -> u8;
+}
+
+/// Released with its thread, but not while the process ends: Windows has already ended the worker threads of the device
+/// that Direct2D keeps for software windows, and releasing that device then crashes. The process frees it anyway.
+struct ThreadFactory(ManuallyDrop<ID2D1Factory1>);
+
+impl Drop for ThreadFactory {
+    fn drop(&mut self) {
+        // SAFETY: the function takes nothing. The factory is dropped only here, once.
+        unsafe {
+            if RtlDllShutdownInProgress() == 0 {
+                ManuallyDrop::drop(&mut self.0);
+            }
+        }
+    }
+}
+
 thread_local! {
-    static FACTORY: RefCell<Option<ID2D1Factory1>> = const { RefCell::new(None) };
+    static FACTORY: RefCell<Option<ThreadFactory>> = const { RefCell::new(None) };
     static SHARED: RefCell<Weak<Gpu>> = const { RefCell::new(Weak::new()) };
 }
 
@@ -33,11 +54,11 @@ thread_local! {
 pub fn d2d_factory() -> Result<ID2D1Factory1> {
     FACTORY.with_borrow_mut(|slot| {
         if let Some(factory) = slot {
-            return Ok(factory.clone());
+            return Ok((*factory.0).clone());
         }
         // SAFETY: a single-threaded factory that never leaves this thread.
         let factory: ID2D1Factory1 = unsafe { D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None) }?;
-        *slot = Some(factory.clone());
+        *slot = Some(ThreadFactory(ManuallyDrop::new(factory.clone())));
         Ok(factory)
     })
 }
@@ -85,6 +106,13 @@ impl Gpu {
             // SAFETY: allowed at any time between frames.
             unsafe { device.Trim() };
         }
+    }
+}
+
+impl Drop for Gpu {
+    /// Without this, drivers keep the buffers of big pictures in the process, also after the device is gone.
+    fn drop(&mut self) {
+        self.trim();
     }
 }
 

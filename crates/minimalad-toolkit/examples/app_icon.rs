@@ -28,8 +28,7 @@ fn png(pixels: &[u8], size: u32) -> Result<Vec<u8>> {
     // SAFETY: the buffer has the size given and outlives the calls.
     unsafe {
         let factory: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
-        let source =
-            factory.CreateBitmapFromMemory(size, size, &GUID_WICPixelFormat32bppPBGRA, size * 4, pixels)?;
+        let source = factory.CreateBitmapFromMemory(size, size, &GUID_WICPixelFormat32bppPBGRA, size * 4, pixels)?;
         let stream = SHCreateMemStream(None).expect("memory");
         let encoder = factory.CreateEncoder(&GUID_ContainerFormatPng, std::ptr::null())?;
         encoder.Initialize(&stream, WICBitmapEncoderNoCache)?;

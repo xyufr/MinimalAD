@@ -164,15 +164,18 @@ impl EditState {
     }
 }
 
-fn before(text: &str, at: usize) -> usize {
+/// Byte index of the character before `at`.
+pub fn before(text: &str, at: usize) -> usize {
     text[..at].char_indices().next_back().map_or(0, |(i, _)| i)
 }
 
-fn after(text: &str, at: usize) -> usize {
+/// Byte index behind the character at `at`.
+pub fn after(text: &str, at: usize) -> usize {
     text[at..].chars().next().map_or(at, |c| at + c.len_utf8())
 }
 
-fn word_before(text: &str, at: usize) -> usize {
+/// Where Ctrl+Left goes.
+pub fn word_before(text: &str, at: usize) -> usize {
     let head = text[..at].trim_end();
     head.char_indices()
         .rev()
@@ -180,7 +183,8 @@ fn word_before(text: &str, at: usize) -> usize {
         .map_or(0, |(i, c)| if i + c.len_utf8() == head.len() { i } else { i + c.len_utf8() })
 }
 
-fn word_after(text: &str, at: usize) -> usize {
+/// Where Ctrl+Right goes.
+pub fn word_after(text: &str, at: usize) -> usize {
     let tail = &text[at..];
     let word = tail.find(|c: char| !c.is_alphanumeric()).unwrap_or(tail.len());
     let word = if word == 0 { tail.chars().next().map_or(0, char::len_utf8) } else { word };

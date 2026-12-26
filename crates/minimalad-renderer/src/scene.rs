@@ -79,21 +79,34 @@ impl From<Color> for Fill {
     }
 }
 
+/// Memory that a picture can use without a copy of its own.
+pub type SharedPixels = Arc<dyn AsRef<[u8]> + Send + Sync>;
+
 /// Pixels for [`Scene::picture`]: premultiplied BGRA. Uploaded to the GPU once and kept while in use.
-#[derive(Debug)]
 pub struct Picture {
     pub(crate) id: u64,
     pub width: u32,
     pub height: u32,
-    pub(crate) pixels: Arc<[u8]>,
+    pub(crate) pixels: SharedPixels,
+}
+
+impl std::fmt::Debug for Picture {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Picture({}: {} x {})", self.id, self.width, self.height)
+    }
 }
 
 impl Picture {
     /// `pixels` holds `width * height * 4` bytes, premultiplied BGRA.
     pub fn new(width: u32, height: u32, pixels: Arc<[u8]>) -> Option<Rc<Self>> {
+        Self::shared(width, height, Arc::new(pixels))
+    }
+
+    /// Like [`Picture::new`], for big pictures that somebody else holds already.
+    pub fn shared(width: u32, height: u32, pixels: SharedPixels) -> Option<Rc<Self>> {
         static NEXT: AtomicU64 = AtomicU64::new(1);
         let expected = (width as usize).checked_mul(height as usize)?.checked_mul(4)?;
-        (expected > 0 && pixels.len() == expected)
+        (expected > 0 && (*pixels).as_ref().len() == expected)
             .then(|| Rc::new(Self { id: NEXT.fetch_add(1, Ordering::Relaxed), width, height, pixels }))
     }
 }
@@ -104,6 +117,37 @@ pub struct Stroke {
     pub round: bool,
     /// Dash and gap length in multiples of the width. Zero means solid.
     pub dash: (f32, f32),
+}
+
+/// A shape that is filled with a picture, see [`Scene::brushed`].
+#[derive(Clone, Debug, PartialEq)]
+pub enum Brushed {
+    /// A line with round ends through the points.
+    Stroke {
+        points: Rc<[Point]>,
+        width: f32,
+    },
+    Ellipse(Rect),
+    Rect(Rect),
+}
+
+impl Brushed {
+    fn bounds(&self) -> Rect {
+        match self {
+            Brushed::Stroke { points, width } => bounds_of(points).outset(width / 2.0 + 1.0),
+            Brushed::Ellipse(rect) | Brushed::Rect(rect) => rect.outset(1.0),
+        }
+    }
+}
+
+fn bounds_of(points: &[Point]) -> Rect {
+    let Some(first) = points.first() else { return Rect::EMPTY };
+    let (mut low, mut high) = (*first, *first);
+    for p in points {
+        low = pt(low.x.min(p.x), low.y.min(p.y));
+        high = pt(high.x.max(p.x), high.y.max(p.y));
+    }
+    rect(low.x, low.y, high.x - low.x, high.y - low.y)
 }
 
 #[derive(Clone, Debug)]
@@ -169,6 +213,14 @@ pub(crate) enum Command {
         smooth: bool,
         opacity: f32,
     },
+    Brushed {
+        shape: Brushed,
+        picture: Rc<Picture>,
+        origin: Point,
+        scale: f32,
+        smooth: bool,
+        keep: Rc<[(Rect, bool)]>,
+    },
     PushClip {
         rect: Rect,
         radius: f32,
@@ -210,6 +262,10 @@ impl PartialEq for Command {
                 Picture { rect, picture, source, smooth, opacity },
                 Picture { rect: a, picture: b, source: c, smooth: d, opacity: e },
             ) => rect == a && picture.id == b.id && source == c && smooth == d && opacity == e,
+            (
+                Brushed { shape, picture, origin, scale, smooth, keep },
+                Brushed { shape: a, picture: b, origin: c, scale: d, smooth: e, keep: f },
+            ) => shape == a && picture.id == b.id && origin == c && scale == d && smooth == e && keep == f,
             (PushClip { rect, radius }, PushClip { rect: a, radius: b }) => rect == a && radius == b,
             (PopClip, PopClip) => true,
             _ => false,
@@ -250,6 +306,7 @@ impl Command {
             Command::Text { rect, .. } => rect.outset(3.0),
             Command::Path { rect, stroke, .. } => rect.outset(stroke.map_or(0.0, |s| s.0) + 1.0),
             Command::Picture { rect, .. } => rect.outset(1.0),
+            Command::Brushed { shape, .. } => shape.bounds(),
             Command::PushClip { .. } | Command::PopClip => Rect::EMPTY,
         }
     }
@@ -370,6 +427,20 @@ impl Scene {
     /// Draws the part `source` (in picture pixels) into `rect`.
     pub fn picture(&mut self, rect: Rect, picture: &Rc<Picture>, source: Rect, smooth: bool, opacity: f32) {
         self.push(Command::Picture { rect, picture: picture.clone(), source, smooth, opacity });
+    }
+
+    /// Fills a shape with a picture whose top left corner lies at `origin` and whose pixels are `scale` units wide.
+    /// Nothing is drawn inside the areas in `keep`: rectangles, or the ellipses in them when the flag is set.
+    pub fn brushed(
+        &mut self,
+        shape: Brushed,
+        picture: &Rc<Picture>,
+        origin: Point,
+        scale: f32,
+        smooth: bool,
+        keep: Rc<[(Rect, bool)]>,
+    ) {
+        self.push(Command::Brushed { shape, picture: picture.clone(), origin, scale, smooth, keep });
     }
 
     /// What has to be drawn again after `previous`. Empty when both look the same.

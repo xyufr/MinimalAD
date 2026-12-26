@@ -273,7 +273,9 @@ impl Ui<'_> {
         let h = wanted.min(if down { below } else { above }).max(ITEM + 8.0);
         let x = menu.anchor.x.min(bounds.right() - w).max(bounds.x);
         let y = if down { menu.anchor.bottom() + 4.0 } else { menu.anchor.y - 4.0 - h };
-        let area = rect(x, y, w, h).snapped(self.scale);
+        let mut area = rect(x, y, w, h).snapped(self.scale);
+        // Rounding down would leave a scroll bar for less than a pixel.
+        area.h = area.h.max(h);
         self.context.menu_rect = area;
 
         let mut close = false;

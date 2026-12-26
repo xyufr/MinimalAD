@@ -205,6 +205,30 @@ mod tests {
     }
 
     #[test]
+    fn fills_shapes_with_pictures_and_leaves_areas_out() {
+        use crate::scene::Brushed;
+        let mut target = Layered::new((40, 40), TextEngine::new().unwrap()).unwrap();
+        let mut s = Scene::new();
+        let two: std::sync::Arc<[u8]> = [[255u8, 0, 0, 255], [0, 0, 255, 255]].concat().into();
+        let picture = Picture::shared(2, 1, std::sync::Arc::new(two)).unwrap();
+        let keep = [(rect(0.0, 0.0, 5.0, 40.0), false)].into();
+        s.brushed(Brushed::Rect(rect(0.0, 0.0, 40.0, 10.0)), &picture, pt(0.0, 0.0), 20.0, false, keep);
+        let points = [pt(10.0, 25.0), pt(30.0, 25.0)].into();
+        s.brushed(Brushed::Stroke { points, width: 6.0 }, &picture, pt(0.0, 0.0), 20.0, false, [].into());
+        s.brushed(Brushed::Ellipse(rect(0.0, 30.0, 10.0, 10.0)), &picture, pt(0.0, 0.0), 20.0, false, [].into());
+        target.draw(&s, 96.0, Color::TRANSPARENT).unwrap();
+        assert_eq!(pixel(&target, 4, 5), [0; 4]);
+        assert_eq!(pixel(&target, 5, 5), [255, 0, 0, 255]);
+        assert_eq!(pixel(&target, 19, 5), [255, 0, 0, 255]);
+        assert_eq!(pixel(&target, 20, 5), [0, 0, 255, 255]);
+        assert_eq!(pixel(&target, 12, 25), [255, 0, 0, 255]);
+        assert_eq!(pixel(&target, 28, 25), [0, 0, 255, 255]);
+        assert_eq!(pixel(&target, 12, 30), [0; 4]);
+        assert_eq!(pixel(&target, 5, 35), [255, 0, 0, 255]);
+        assert_eq!(pixel(&target, 0, 30), [0; 4]);
+    }
+
+    #[test]
     fn scales_with_the_display() {
         let mut picture = Layered::new((20, 20), TextEngine::new().unwrap()).unwrap();
         let mut s = Scene::new();

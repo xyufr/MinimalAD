@@ -13,5 +13,5 @@ pub mod surface;
 pub mod text;
 
 pub use geometry::{Point, Rect, Size, pt, rect};
-pub use scene::{Color, Fill, Picture, Scene};
+pub use scene::{Brushed, Color, Fill, Picture, Scene};
 pub use text::{Align, FontFace, TextEngine, TextStyle};

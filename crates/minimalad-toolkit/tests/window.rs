@@ -188,6 +188,31 @@ fn a_million_rows_cost_one_screen() {
 }
 
 #[test]
+fn the_wheel_scrolls_and_comes_to_rest() {
+    let d = Driver::new();
+    d.click(50.0, 180.0);
+    assert_eq!(d.form.borrow().table.current, Some(0));
+    let scale = d.window.scale();
+    let at = LPARAM(((50.0 * scale) as isize) | (((180.0 * scale) as isize) << 16));
+    // Both at once: the real mouse is elsewhere, so Windows soon reports that it left.
+    // SAFETY: the window belongs to this thread.
+    unsafe {
+        SendMessageW(d.window.hwnd(), WM_MOUSEMOVE, None, Some(at));
+        SendMessageW(d.window.hwnd(), WM_MOUSEWHEEL, Some(WPARAM((-120i16 as u16 as usize) << 16)), None);
+    }
+    for _ in 0..60 {
+        std::thread::sleep(std::time::Duration::from_millis(16));
+        d.pump();
+    }
+    let before = d.window.frame_count();
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    d.pump();
+    assert_eq!(d.window.frame_count(), before, "the animation has to end");
+    d.click(50.0, 180.0);
+    assert!(d.form.borrow().table.current.unwrap() > 0, "the rows must have moved");
+}
+
+#[test]
 fn prompts_block_the_page() {
     let d = Driver::new();
     d.form.borrow_mut().prompt = Some(Prompt::confirm("Title", "Text", "Yes", "No").destructive());
