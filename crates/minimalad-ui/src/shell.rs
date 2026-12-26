@@ -179,34 +179,40 @@ impl Shell {
         let version = format!("v{}", minimalad_core::VERSION);
         ui.label(bar.cut_left(46.0), version, TextStyle::size(11.5), c.text_muted);
 
-        // From the right: theme, language, refresh, update, protection state. What does not fit loses its text.
+        // What does not fit loses its text.
         let line = |r: Rect| r.centered(r.w, 30.0);
         let themes = Theme::ALL.map(|x| t(&format!("Theme{}", x.name())));
         let languages = Language::ALL.map(Language::native_name);
         let compact = area.w < 1010.0;
         let wide = |ui: &Ui<'_>, items: &[&str]| if compact { 58.0 } else { ui.combo_width(items, true) };
 
-        let at = line(bar.cut_right(wide(ui, &themes)));
-        let selected = Theme::ALL.iter().position(|x| *x == theme::current()).unwrap_or(0);
-        if let Some(i) = ui.combo_with_icon("theme", at, Some(icons::PALETTE), t("ThemeLabel"), &themes, selected) {
-            self.app.set_theme(Theme::ALL[i]);
-        }
+        // Places from the right, but described from the left: that is the order of the Tab key.
+        let theme_place = line(bar.cut_right(wide(ui, &themes)));
         bar.cut_right(6.0);
-        let at = line(bar.cut_right(wide(ui, &languages)));
-        let selected = Language::ALL.iter().position(|x| *x == i18n::current()).unwrap_or(0);
-        let name = t("LanguageLabel").trim_end_matches([':', '：', ' ']);
-        if let Some(i) = ui.combo_with_icon("language", at, Some(icons::GLOBE), name, &languages, selected) {
-            self.app.set_language(Language::ALL[i]);
-        }
+        let language_place = line(bar.cut_right(wide(ui, &languages)));
         bar.cut_right(6.0);
-        let at = line(bar.cut_right(32.0));
-        if ui.icon_button("refresh", at, icons::REFRESH, t("BtnRefresh"), ButtonKind::Subtle).clicked
+        let refresh_place = line(bar.cut_right(32.0));
+        bar.cut_right(8.0);
+        crate::update::title_button(&self.app, ui, &mut bar, compact);
+
+        if ui.icon_button("refresh", refresh_place, icons::REFRESH, t("BtnRefresh"), ButtonKind::Subtle).clicked
             || ui.take_key(|k| k.plain(VK_F5))
         {
             self.refresh_all();
         }
-        bar.cut_right(8.0);
-        crate::update::title_button(&self.app, ui, &mut bar, compact);
+        let selected = Language::ALL.iter().position(|x| *x == i18n::current()).unwrap_or(0);
+        let name = t("LanguageLabel").trim_end_matches([':', '：', ' ']);
+        if let Some(i) =
+            ui.combo_with_icon("language", language_place, Some(icons::GLOBE), name, &languages, selected)
+        {
+            self.app.set_language(Language::ALL[i]);
+        }
+        let selected = Theme::ALL.iter().position(|x| *x == theme::current()).unwrap_or(0);
+        if let Some(i) =
+            ui.combo_with_icon("theme", theme_place, Some(icons::PALETTE), t("ThemeLabel"), &themes, selected)
+        {
+            self.app.set_theme(Theme::ALL[i]);
+        }
 
         let telemetry = self.app.telemetry.borrow();
         let (fill, color) = match &*telemetry {
@@ -269,9 +275,9 @@ impl View for Shell {
         let mut area = ui.bounds();
         let narrow = area.w < NARROW;
         let bar = area.cut_top(TITLE_BAR);
-        self.title_bar(ui, bar);
         let navigation = area.cut_left(if narrow { 64.0 } else { NAVIGATION });
         self.navigation(ui, navigation, narrow);
+        self.title_bar(ui, bar);
 
         // The page lies on its own surface, as in Windows Settings.
         let footer = area.cut_bottom(30.0);
