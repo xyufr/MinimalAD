@@ -79,7 +79,14 @@ pub struct Gpu {
     /// Load per engine, summed over the processes that use it. Reused.
     engines: Vec<(u64, f64)>,
     sampled: bool,
+    /// How many readings in a row had no load or memory, and how many no temperature.
+    gaps: u32,
+    cold: u32,
+    last_temperature: Option<f64>,
 }
+
+/// NVML costs 13 MB for as long as it is loaded. A single missing reading, which happens now and then, is no reason.
+const LASTING: u32 = 3;
 
 impl Gpu {
     pub fn new() -> Self {
@@ -89,7 +96,16 @@ impl Gpu {
             query.collect();
             Some((query, engines, memory))
         });
-        Self { counters, primary: primary(), nvml: None, engines: Vec::new(), sampled: false }
+        Self {
+            counters,
+            primary: primary(),
+            nvml: None,
+            engines: Vec::new(),
+            sampled: false,
+            gaps: 0,
+            cold: 0,
+            last_temperature: None,
+        }
     }
 
     fn nvml(&mut self) -> Option<&Nvml> {
@@ -127,7 +143,10 @@ impl Gpu {
         // The first reading has no load yet, which is no gap.
         let gap = self.sampled && (percent.is_none() || used.is_none() || total.is_none());
         self.sampled = true;
-        if gap && let Some(nvml) = self.nvml() {
+        self.gaps = if gap { self.gaps + 1 } else { 0 };
+        if self.gaps >= LASTING
+            && let Some(nvml) = self.nvml()
+        {
             percent = percent.or_else(|| nvml.percent());
             let memory = nvml.memory();
             used = used.or(memory.map(|m| m.used as f64 / MB));
@@ -138,7 +157,15 @@ impl Gpu {
 
     pub fn temperature(&mut self) -> Option<f64> {
         let luid = self.primary.as_ref()?.luid;
-        kernel_temperature(luid).or_else(|| self.nvml()?.temperature())
+        let measured = kernel_temperature(luid);
+        self.cold = if measured.is_none() { self.cold + 1 } else { 0 };
+        self.last_temperature = match self.cold {
+            0 => measured,
+            // The value of a moment ago is still close.
+            n if n < LASTING => self.last_temperature,
+            _ => self.nvml()?.temperature(),
+        };
+        self.last_temperature
     }
 }
 

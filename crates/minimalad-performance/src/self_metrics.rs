@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use minimalad_core::time::Ticks;
 use minimalad_win32::OwnedHandle;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use windows::Win32::Foundation::{HANDLE, STILL_ACTIVE};
 use windows::Win32::Graphics::Dxgi::{
     DXGI_MEMORY_SEGMENT_GROUP_LOCAL, DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL, DXGI_QUERY_VIDEO_MEMORY_INFO, IDXGIAdapter3,
@@ -25,7 +25,8 @@ use crate::monitor::SamplingCost;
 use crate::native::{Library, clock, core_count, cycles_percent, process_cycles};
 
 /// Sizes are bytes. `None` means Windows did not tell, or a rate that has no previous sample yet.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SelfRecord {
     pub time: Ticks,
     /// Percent of all cores.
