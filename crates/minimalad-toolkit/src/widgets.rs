@@ -318,7 +318,10 @@ impl Ui<'_> {
             inside.cut_left(6.0);
         }
         let color = self.colors.text.fade(fade);
-        self.scene.text(rect(inside.x, inside.y, inside.w + 3.0, inside.h), shown, BODY, color);
+        // In a tight place the icon stands alone. Half a letter would say less than none.
+        if icon.is_none() || inside.w >= 24.0 {
+            self.scene.text(rect(inside.x, inside.y, inside.w + 3.0, inside.h), shown, BODY, color);
+        }
         if icon.is_some() {
             self.tooltip(id, area, name);
         }

@@ -284,7 +284,18 @@ fn monitor_info(monitor: HMONITOR) -> (RECT, RECT, f32) {
         let _ = GetMonitorInfoW(monitor, &mut info);
         let _ = GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut x, &mut y);
     }
-    (info.rcMonitor, info.rcWork, x as f32)
+    (info.rcMonitor, info.rcWork, forced_dpi().unwrap_or(x as f32))
+}
+
+/// Draws as if the monitor had this DPI, to check other scales on one PC.
+pub const DPI_VARIABLE: &str = "MINIMALAD_DPI";
+
+fn forced_dpi() -> Option<f32> {
+    static FORCED: std::sync::OnceLock<Option<f32>> = std::sync::OnceLock::new();
+    *FORCED.get_or_init(|| {
+        let dpi = std::env::var(DPI_VARIABLE).ok()?.parse::<f32>().ok()?;
+        (72.0..=480.0).contains(&dpi).then_some(dpi)
+    })
 }
 
 impl Window {
@@ -379,7 +390,7 @@ impl Window {
         let waker = Waker::new(hwnd);
         let now = Instant::now();
         // SAFETY: the window was just created.
-        let dpi = unsafe { GetDpiForWindow(hwnd) } as f32;
+        let dpi = forced_dpi().unwrap_or(unsafe { GetDpiForWindow(hwnd) } as f32);
         let host = Rc::new_cyclic(|this| Host {
             hwnd,
             context: RefCell::new(Context::new(waker.clone(), text_engine())),
@@ -1172,7 +1183,7 @@ impl Host {
                 return zero;
             }
             WM_DPICHANGED => {
-                self.dpi.set((wparam.0 & 0xFFFF) as f32);
+                self.dpi.set(forced_dpi().unwrap_or((wparam.0 & 0xFFFF) as f32));
                 self.all_dirty.set(true);
                 // SAFETY: lparam points to the rectangle Windows suggests.
                 let r = unsafe { *(lparam.0 as *const RECT) };

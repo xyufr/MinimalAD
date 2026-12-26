@@ -124,10 +124,15 @@ fn open(
         let parts = parts.clone();
         Box::new(move |page| parts.make_page(page))
     });
+    let size = argument("--window-size").and_then(|text| {
+        let (w, h) = text.split_once('x')?;
+        Some(Size { w: w.parse().ok()?, h: h.parse().ok()? })
+    });
+    let size = size.unwrap_or(Size { w: 1240.0, h: 820.0 });
     let options = WindowOptions {
         title: "MinimalAD".into(),
         kind: Kind::App,
-        size: Size { w: 1240.0, h: 820.0 },
+        size,
         min_size: Size { w: 830.0, h: 640.0 },
         backdrop: true,
         show: false,

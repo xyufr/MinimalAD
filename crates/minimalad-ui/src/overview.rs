@@ -82,7 +82,12 @@ impl Overview {
             lines.place(ui.button_width(b.text, b.icon), 32.0);
         }
         let live_height = if live.is_some() { 20.0 } else { 0.0 };
-        let height = 18.0 + 26.0 + 6.0 + text_height + live_height + 14.0 + lines.height() + 18.0;
+        let title_style = TextStyle::size(16.0).weight(600);
+        let title_width = ui.measure(t("DefCardTitle"), &title_style, 0.0).w + 14.0;
+        let badge_width = ui.measure(&badge, &TextStyle::size(11.5).weight(600), 0.0).w + 18.0;
+        // The badge gets its own line when both do not fit next to each other.
+        let badge_line = if title_width + badge_width > text_width { 28.0 } else { 0.0 };
+        let height = 18.0 + 26.0 + badge_line + 6.0 + text_height + live_height + 14.0 + lines.height() + 18.0;
 
         let card = rect(area.x, area.y, area.w, height).snapped(ui.scale);
         let stops = [(0.0, c.hero[0]), (0.55, c.hero[1]), (1.0, c.hero[2])];
@@ -96,12 +101,10 @@ impl Overview {
         ui.icon(circle, icons::SHIELD, 21.0, c.hero_icon);
 
         let mut head = inside.cut_top(26.0);
-        let style = TextStyle::size(16.0).weight(600);
-        let title = t("DefCardTitle");
-        let title_width = ui.measure(title, &style, 0.0).w + 14.0;
-        let badge_width = ui.measure(&badge, &TextStyle::size(11.5).weight(600), 0.0).w + 18.0;
-        let place = head.cut_left(title_width.min(head.w - badge_width.min(head.w * 0.5)));
-        ui.label(place, title, style, c.hero_title);
+        ui.label(head.cut_left(title_width), t("DefCardTitle"), title_style, c.hero_title);
+        if badge_line > 0.0 {
+            head = inside.cut_top(badge_line);
+        }
         ui.badge(rect(head.x, head.y + 2.0, head.w, 22.0), &badge, fill, color);
         inside.cut_top(6.0);
         ui.paragraph(inside.cut_top(text_height), &text, BODY, c.hero_text);
