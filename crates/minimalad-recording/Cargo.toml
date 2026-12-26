@@ -1,0 +1,14 @@
+[package]
+name = "minimalad-recording"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+minimalad-core.workspace = true
+minimalad-win32.workspace = true
+minimalad-capture.workspace = true
+windows.workspace = true
+windows-core.workspace = true
+serde.workspace = true

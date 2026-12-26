@@ -1,0 +1,102 @@
+﻿{
+    "check_service":  "EmbeddedServicePayload=true;ServiceInstalled=true",
+    "binaries":  {
+                     "rust_minimalad_exe_bytes":  3116032,
+                     "rust_minimalad_exe_mb":  2.97,
+                     "rust_service_exe_bytes":  1173504,
+                     "rust_service_exe_mb":  1.12,
+                     "rust_portable_zip_mb":  1.42,
+                     "csharp_minimalad_exe_mb":  2.52
+                 },
+    "rust_service_idle":  {
+                              "label":  "Rust minimalad-service (--console idle)",
+                              "window_ready_ms":  null,
+                              "steady_cpu_percent_5s":  0,
+                              "threads":  4,
+                              "private_bytes_mb":  2.88,
+                              "working_set_mb":  9.2,
+                              "private_working_set_mb":  2.47,
+                              "peak_working_set_mb":  11.45,
+                              "handles":  106,
+                              "gdi_objects":  0,
+                              "user_objects":  1
+                          },
+    "rust_tray_taskbar":  {
+                              "label":  "Rust Tray + Default Taskbar Monitor",
+                              "window_ready_ms":  null,
+                              "steady_cpu_percent_5s":  0,
+                              "threads":  4,
+                              "private_bytes_mb":  5.55,
+                              "working_set_mb":  18.04,
+                              "private_working_set_mb":  4.37,
+                              "peak_working_set_mb":  18.04,
+                              "handles":  203,
+                              "gdi_objects":  13,
+                              "user_objects":  7
+                          },
+    "rust_flyout_open":  {
+                             "label":  "Rust Performance Flyout Open",
+                             "window_ready_ms":  1128.4,
+                             "steady_cpu_percent_5s":  0,
+                             "threads":  4,
+                             "private_bytes_mb":  5.05,
+                             "working_set_mb":  18,
+                             "private_working_set_mb":  4.33,
+                             "peak_working_set_mb":  18,
+                             "handles":  203,
+                             "gdi_objects":  13,
+                             "user_objects":  7
+                         },
+    "rust_main_window_cold":  {
+                                  "label":  "Rust Main Window (Cold)",
+                                  "window_ready_ms":  123.7,
+                                  "steady_cpu_percent_5s":  1.2481,
+                                  "threads":  25,
+                                  "private_bytes_mb":  61.32,
+                                  "working_set_mb":  61.88,
+                                  "private_working_set_mb":  26.91,
+                                  "peak_working_set_mb":  62.41,
+                                  "handles":  467,
+                                  "gdi_objects":  18,
+                                  "user_objects":  21
+                              },
+    "rust_main_window_warm":  {
+                                  "label":  "Rust Main Window (Warm)",
+                                  "window_ready_ms":  123,
+                                  "steady_cpu_percent_5s":  1.5588,
+                                  "threads":  25,
+                                  "private_bytes_mb":  61.36,
+                                  "working_set_mb":  62.07,
+                                  "private_working_set_mb":  27.1,
+                                  "peak_working_set_mb":  62.48,
+                                  "handles":  465,
+                                  "gdi_objects":  18,
+                                  "user_objects":  20
+                              },
+    "csharp_tray_taskbar":  {
+                                "label":  "C# Tray + Taskbar Monitor",
+                                "window_ready_ms":  427.1,
+                                "steady_cpu_percent_5s":  0,
+                                "threads":  7,
+                                "private_bytes_mb":  13.77,
+                                "working_set_mb":  54.82,
+                                "private_working_set_mb":  9.06,
+                                "peak_working_set_mb":  54.84,
+                                "handles":  268,
+                                "gdi_objects":  12,
+                                "user_objects":  15
+                            },
+    "csharp_main_window_warm":  {
+                                    "label":  "C# Main Window (Warm)",
+                                    "window_ready_ms":  382,
+                                    "steady_cpu_percent_5s":  0,
+                                    "threads":  0,
+                                    "private_bytes_mb":  0.08,
+                                    "working_set_mb":  0.04,
+                                    "private_working_set_mb":  0.04,
+                                    "peak_working_set_mb":  58.98,
+                                    "handles":  0,
+                                    "gdi_objects":  0,
+                                    "user_objects":  0
+                                }
+}

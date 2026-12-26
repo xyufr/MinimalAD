@@ -1,0 +1,34 @@
+[package]
+name = "minimalad-ui"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "MinimalAD"
+path = "src/main.rs"
+
+[dependencies]
+minimalad-core.workspace = true
+minimalad-win32.workspace = true
+minimalad-renderer.workspace = true
+minimalad-performance.workspace = true
+minimalad-antivirus.workspace = true
+minimalad-ipc.workspace = true
+minimalad-disk.workspace = true
+minimalad-cleanup.workspace = true
+minimalad-startup.workspace = true
+minimalad-capture.workspace = true
+minimalad-ocr.workspace = true
+minimalad-recording.workspace = true
+minimalad-update.workspace = true
+minimalad-installer.workspace = true
+windows.workspace = true
+windows-core.workspace = true
+parking_lot.workspace = true
+crossbeam-channel.workspace = true
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true

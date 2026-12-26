@@ -1,0 +1,22 @@
+[package]
+name = "minimalad-service"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "minimalad-service"
+path = "src/main.rs"
+
+[dependencies]
+minimalad-core.workspace = true
+minimalad-win32.workspace = true
+minimalad-antivirus.workspace = true
+minimalad-ipc.workspace = true
+windows.workspace = true
+windows-service.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+parking_lot.workspace = true
+tracing.workspace = true

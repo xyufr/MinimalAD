@@ -1,0 +1,270 @@
+﻿{
+    "generated_utc":  "2026-12-26T08:18:13.5626297Z",
+    "csharp_baseline":  {
+                            "captured_utc":  "2026-12-26T07:10:19Z",
+                            "version":  "1.0.11",
+                            "stack":  "C# + .NET 8 (net8.0-windows7.0, win-x64) + WPF + GDI+ Layered Taskbar",
+                            "hardware":  {
+                                             "os":  "Microsoft Windows 11 Pro x64 (10.0.26200, Build 26200)",
+                                             "cpu":  "Intel Core i5-7400 @ 3.00GHz (4C/4T)",
+                                             "ram_gb":  23.91,
+                                             "gpu":  "Intel HD Graphics 630 + NVIDIA GeForce GTX 1050 (2 GB VRAM)",
+                                             "display":  "3440x1440 @ 125% DPI (120 DPI)"
+                                         },
+                            "packaging":  {
+                                              "single_exe_mb":  2.52,
+                                              "installed_footprint_mb":  4.37,
+                                              "requires_dotnet_8_desktop_runtime":  true,
+                                              "requires_webview2":  false
+                                          },
+                            "eicar_test":  {
+                                               "verdict":  "MalwareDetected",
+                                               "elapsed_ms":  11.22
+                                           },
+                            "antivirus_benchmark_200_files":  {
+                                                                  "cold_scan_ms":  216.52,
+                                                                  "warm_cached_scan_ms":  37.71,
+                                                                  "cache_speedup_factor":  5.7,
+                                                                  "dev_build_artifact_scan_ms":  18.78,
+                                                                  "idle_cpu_percent":  0.0,
+                                                                  "working_set_mb":  38.5,
+                                                                  "private_memory_mb":  11.95
+                                                              },
+                            "performance_monitor_15s_fresh":  {
+                                                                  "duration_seconds":  15,
+                                                                  "average_cpu_percent":  0.104,
+                                                                  "baseline_private_mb":  8.54,
+                                                                  "final_private_mb":  7.91,
+                                                                  "final_working_set_mb":  28.52,
+                                                                  "final_handles":  228
+                                                              },
+                            "reference_docs_30m_soak":  {
+                                                            "source":  "docs/PERFORMANCE_MONITOR_TEST_REPORT.md \u0026 docs/ACCEPTANCE_TEST_REPORT.md",
+                                                            "service_idle_private_mb":  9.51,
+                                                            "service_idle_working_set_mb":  37.02,
+                                                            "service_idle_cpu_percent":  0.0,
+                                                            "tray_and_taskbar_private_mb_range":  [
+                                                                                                      31.73,
+                                                                                                      33.75
+                                                                                                  ],
+                                                            "tray_and_taskbar_gdi_objects":  39,
+                                                            "tray_and_taskbar_user_objects":  30,
+                                                            "flyout_and_ui_private_mb_range":  [
+                                                                                                   143.89,
+                                                                                                   170.74
+                                                                                               ],
+                                                            "flyout_and_ui_gdi_objects":  55,
+                                                            "flyout_and_ui_user_objects":  54,
+                                                            "perf_monitor_30m_avg_cpu_percent":  0.1072,
+                                                            "perf_monitor_60s_steady_cpu_percent":  0.0787
+                                                        }
+                        },
+    "rust_native":  {
+                        "captured_utc":  "2026-12-26T08:01:33Z",
+                        "simd_capability":  "Avx2",
+                        "logical_cpus":  4,
+                        "perf_monitor_duration_secs":  15,
+                        "perf_monitor_avg_cpu_percent":  0.1040244486015166,
+                        "perf_monitor_avg_sample_us":  1001.2,
+                        "private_bytes_mb":  1.7421875,
+                        "working_set_mb":  6.5703125,
+                        "private_working_set_mb":  1.35546875,
+                        "peak_working_set_mb":  7.09375,
+                        "handle_count":  71,
+                        "thread_count":  4,
+                        "gdi_objects":  0,
+                        "user_objects":  1,
+                        "eicar_detect_ms":  0.1144,
+                        "cold_scan_200_files_ms":  253.00479999999996,
+                        "warm_cached_scan_200_files_ms":  9.510599999999998,
+                        "cache_speedup_factor":  26.60240153092339,
+                        "dev_skip_200_pdb_ms":  0.3776,
+                        "dev_skipped_count":  200,
+                        "disk_scan_files":  11447,
+                        "disk_scan_ms":  39.579299999999996,
+                        "disk_files_per_sec":  289216.8380946606,
+                        "simd_4k_diff_us":  4338.0,
+                        "scalar_4k_diff_us":  23781.1,
+                        "simd_speedup_factor":  5.482042415859843,
+                        "mosaic_1080p_ms":  1.0968,
+                        "blur_1080p_ms":  48.8133,
+                        "scroll_stitch_10_frames_ms":  17.5202
+                    },
+    "live_processes":  {
+                           "check_service":  "EmbeddedServicePayload=true;ServiceInstalled=true",
+                           "binaries":  {
+                                            "rust_minimalad_exe_bytes":  3116032,
+                                            "rust_minimalad_exe_mb":  2.97,
+                                            "rust_service_exe_bytes":  1173504,
+                                            "rust_service_exe_mb":  1.12,
+                                            "rust_portable_zip_mb":  1.42,
+                                            "csharp_minimalad_exe_mb":  2.52
+                                        },
+                           "rust_service_idle":  {
+                                                     "label":  "Rust minimalad-service (--console idle)",
+                                                     "window_ready_ms":  null,
+                                                     "steady_cpu_percent_5s":  0,
+                                                     "threads":  4,
+                                                     "private_bytes_mb":  2.88,
+                                                     "working_set_mb":  9.2,
+                                                     "private_working_set_mb":  2.47,
+                                                     "peak_working_set_mb":  11.45,
+                                                     "handles":  106,
+                                                     "gdi_objects":  0,
+                                                     "user_objects":  1
+                                                 },
+                           "rust_tray_taskbar":  {
+                                                     "label":  "Rust Tray + Default Taskbar Monitor",
+                                                     "window_ready_ms":  null,
+                                                     "steady_cpu_percent_5s":  0,
+                                                     "threads":  4,
+                                                     "private_bytes_mb":  5.55,
+                                                     "working_set_mb":  18.04,
+                                                     "private_working_set_mb":  4.37,
+                                                     "peak_working_set_mb":  18.04,
+                                                     "handles":  203,
+                                                     "gdi_objects":  13,
+                                                     "user_objects":  7
+                                                 },
+                           "rust_flyout_open":  {
+                                                    "label":  "Rust Performance Flyout Open",
+                                                    "window_ready_ms":  1128.4,
+                                                    "steady_cpu_percent_5s":  0,
+                                                    "threads":  4,
+                                                    "private_bytes_mb":  5.05,
+                                                    "working_set_mb":  18,
+                                                    "private_working_set_mb":  4.33,
+                                                    "peak_working_set_mb":  18,
+                                                    "handles":  203,
+                                                    "gdi_objects":  13,
+                                                    "user_objects":  7
+                                                },
+                           "rust_main_window_cold":  {
+                                                         "label":  "Rust Main Window (Cold)",
+                                                         "window_ready_ms":  123.7,
+                                                         "steady_cpu_percent_5s":  1.2481,
+                                                         "threads":  25,
+                                                         "private_bytes_mb":  61.32,
+                                                         "working_set_mb":  61.88,
+                                                         "private_working_set_mb":  26.91,
+                                                         "peak_working_set_mb":  62.41,
+                                                         "handles":  467,
+                                                         "gdi_objects":  18,
+                                                         "user_objects":  21
+                                                     },
+                           "rust_main_window_warm":  {
+                                                         "label":  "Rust Main Window (Warm)",
+                                                         "window_ready_ms":  123,
+                                                         "steady_cpu_percent_5s":  1.5588,
+                                                         "threads":  25,
+                                                         "private_bytes_mb":  61.36,
+                                                         "working_set_mb":  62.07,
+                                                         "private_working_set_mb":  27.1,
+                                                         "peak_working_set_mb":  62.48,
+                                                         "handles":  465,
+                                                         "gdi_objects":  18,
+                                                         "user_objects":  20
+                                                     },
+                           "csharp_tray_taskbar":  {
+                                                       "label":  "C# Tray + Taskbar Monitor",
+                                                       "window_ready_ms":  427.1,
+                                                       "steady_cpu_percent_5s":  0,
+                                                       "threads":  7,
+                                                       "private_bytes_mb":  13.77,
+                                                       "working_set_mb":  54.82,
+                                                       "private_working_set_mb":  9.06,
+                                                       "peak_working_set_mb":  54.84,
+                                                       "handles":  268,
+                                                       "gdi_objects":  12,
+                                                       "user_objects":  15
+                                                   },
+                           "csharp_main_window_warm":  {
+                                                           "label":  "C# Main Window (Warm)",
+                                                           "window_ready_ms":  382,
+                                                           "steady_cpu_percent_5s":  0,
+                                                           "threads":  0,
+                                                           "private_bytes_mb":  0.08,
+                                                           "working_set_mb":  0.04,
+                                                           "private_working_set_mb":  0.04,
+                                                           "peak_working_set_mb":  58.98,
+                                                           "handles":  0,
+                                                           "gdi_objects":  0,
+                                                           "user_objects":  0
+                                                       }
+                       },
+    "flyout_and_latency":  {
+                               "flyout_open":  {
+                                                   "private_bytes_mb":  64.21,
+                                                   "working_set_mb":  65.3,
+                                                   "private_working_set_mb":  30.68,
+                                                   "handles":  581,
+                                                   "gdi_objects":  16,
+                                                   "user_objects":  24,
+                                                   "threads":  27,
+                                                   "steady_cpu_percent_5s":  0.467
+                                               },
+                               "launch_20x_latency_ms":  {
+                                                             "samples":  20,
+                                                             "min_ms":  109.2,
+                                                             "p50_ms":  119.5,
+                                                             "p95_ms":  187.5,
+                                                             "max_ms":  187.5
+                                                         }
+                           },
+    "profile_evaluation":  {
+                               "value":  [
+                                             {
+                                                 "profile":  "release",
+                                                 "opt_level":  "3",
+                                                 "minimalad_exe_bytes":  3118080,
+                                                 "minimalad_exe_mb":  2.97,
+                                                 "service_exe_bytes":  1175552,
+                                                 "service_exe_mb":  1.12,
+                                                 "startup_ms":  174.7,
+                                                 "eicar_detect_ms":  0.1183,
+                                                 "cold_scan_200_ms":  130.34,
+                                                 "warm_scan_200_ms":  15.61,
+                                                 "disk_files_per_sec":  167769,
+                                                 "simd_4k_diff_us":  4439.0,
+                                                 "mosaic_1080p_ms":  1.463,
+                                                 "blur_1080p_ms":  47.92,
+                                                 "scroll_stitch_ms":  15.83
+                                             },
+                                             {
+                                                 "profile":  "release-size",
+                                                 "opt_level":  "s",
+                                                 "minimalad_exe_bytes":  2404352,
+                                                 "minimalad_exe_mb":  2.29,
+                                                 "service_exe_bytes":  889856,
+                                                 "service_exe_mb":  0.85,
+                                                 "startup_ms":  126.5,
+                                                 "eicar_detect_ms":  0.1019,
+                                                 "cold_scan_200_ms":  170.50,
+                                                 "warm_scan_200_ms":  28.92,
+                                                 "disk_files_per_sec":  219339,
+                                                 "simd_4k_diff_us":  5078.8,
+                                                 "mosaic_1080p_ms":  2.025,
+                                                 "blur_1080p_ms":  65.50,
+                                                 "scroll_stitch_ms":  16.36
+                                             },
+                                             {
+                                                 "profile":  "release-minsize",
+                                                 "opt_level":  "z",
+                                                 "minimalad_exe_bytes":  2251776,
+                                                 "minimalad_exe_mb":  2.15,
+                                                 "service_exe_bytes":  835072,
+                                                 "service_exe_mb":  0.8,
+                                                 "startup_ms":  130.3,
+                                                 "eicar_detect_ms":  0.1063,
+                                                 "cold_scan_200_ms":  96.34,
+                                                 "warm_scan_200_ms":  11.13,
+                                                 "disk_files_per_sec":  172546,
+                                                 "simd_4k_diff_us":  4676.9,
+                                                 "mosaic_1080p_ms":  2.214,
+                                                 "blur_1080p_ms":  200.71,
+                                                 "scroll_stitch_ms":  20.91
+                                             }
+                                         ],
+                               "Count":  3
+                           }
+}

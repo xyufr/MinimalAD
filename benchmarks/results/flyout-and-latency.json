@@ -1,0 +1,19 @@
+﻿{
+    "flyout_open":  {
+                        "private_bytes_mb":  64.21,
+                        "working_set_mb":  65.3,
+                        "private_working_set_mb":  30.68,
+                        "handles":  581,
+                        "gdi_objects":  16,
+                        "user_objects":  24,
+                        "threads":  27,
+                        "steady_cpu_percent_5s":  0.467
+                    },
+    "launch_20x_latency_ms":  {
+                                  "samples":  20,
+                                  "min_ms":  109.2,
+                                  "p50_ms":  119.5,
+                                  "p95_ms":  187.5,
+                                  "max_ms":  187.5
+                              }
+}

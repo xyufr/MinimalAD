@@ -1,0 +1,134 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/minimalad-core",
+    "crates/minimalad-win32",
+    "crates/minimalad-renderer",
+    "crates/minimalad-performance",
+    "crates/minimalad-antivirus",
+    "crates/minimalad-ipc",
+    "crates/minimalad-service",
+    "crates/minimalad-disk",
+    "crates/minimalad-cleanup",
+    "crates/minimalad-startup",
+    "crates/minimalad-capture",
+    "crates/minimalad-ocr",
+    "crates/minimalad-recording",
+    "crates/minimalad-update",
+    "crates/minimalad-installer",
+    "crates/minimalad-ui",
+    "crates/minimalad-benchmark",
+]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2024"
+authors = ["MinimalAD Project"]
+license = "MIT"
+
+[workspace.dependencies]
+minimalad-core = { path = "crates/minimalad-core" }
+minimalad-win32 = { path = "crates/minimalad-win32" }
+minimalad-renderer = { path = "crates/minimalad-renderer" }
+minimalad-performance = { path = "crates/minimalad-performance" }
+minimalad-antivirus = { path = "crates/minimalad-antivirus" }
+minimalad-ipc = { path = "crates/minimalad-ipc" }
+minimalad-disk = { path = "crates/minimalad-disk" }
+minimalad-cleanup = { path = "crates/minimalad-cleanup" }
+minimalad-startup = { path = "crates/minimalad-startup" }
+minimalad-capture = { path = "crates/minimalad-capture" }
+minimalad-ocr = { path = "crates/minimalad-ocr" }
+minimalad-recording = { path = "crates/minimalad-recording" }
+minimalad-update = { path = "crates/minimalad-update" }
+minimalad-installer = { path = "crates/minimalad-installer" }
+
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+parking_lot = "0.12"
+crossbeam-channel = "0.5"
+aho-corasick = "1.1"
+sha2 = "0.10"
+md-5 = "0.10"
+flate2 = "1.1"
+tar = "0.4"
+windows-service = "0.8"
+tracing = "0.1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp"] }
+windows-core = "0.61"
+windows-numerics = "0.2"
+windows = { version = "0.61", features = [
+    "Foundation",
+    "Foundation_Collections",
+    "Globalization",
+    "Graphics_Imaging",
+    "Media_Ocr",
+    "Storage_Streams",
+    "Win32_Foundation",
+    "Win32_Graphics_Direct2D",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Imaging",
+    "Win32_Media_Audio",
+    "Win32_Media_KernelStreaming",
+    "Win32_Media_MediaFoundation",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinHttp",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_Security_Cryptography_Catalog",
+    "Win32_Security_WinTrust",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_IO",
+    "Win32_System_Ioctl",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Performance",
+    "Win32_System_Pipes",
+    "Win32_System_Power",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
+    "Win32_System_SecurityCenter",
+    "Win32_System_Services",
+    "Win32_System_SystemInformation",
+    "Win32_System_SystemServices",
+    "Win32_System_TaskScheduler",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_System_WinRT",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
+
+[profile.release-size]
+inherits = "release"
+opt-level = "s"
+
+[profile.release-minsize]
+inherits = "release"
+opt-level = "z"

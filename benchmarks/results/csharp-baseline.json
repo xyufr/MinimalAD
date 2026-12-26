@@ -1,0 +1,53 @@
+{
+  "captured_utc": "2026-12-26T07:10:19Z",
+  "version": "1.0.11",
+  "stack": "C# + .NET 8 (net8.0-windows7.0, win-x64) + WPF + GDI+ Layered Taskbar",
+  "hardware": {
+    "os": "Microsoft Windows 11 Pro x64 (10.0.26200, Build 26200)",
+    "cpu": "Intel Core i5-7400 @ 3.00GHz (4C/4T)",
+    "ram_gb": 23.91,
+    "gpu": "Intel HD Graphics 630 + NVIDIA GeForce GTX 1050 (2 GB VRAM)",
+    "display": "3440x1440 @ 125% DPI (120 DPI)"
+  },
+  "packaging": {
+    "single_exe_mb": 2.52,
+    "installed_footprint_mb": 4.37,
+    "requires_dotnet_8_desktop_runtime": true,
+    "requires_webview2": false
+  },
+  "eicar_test": {
+    "verdict": "MalwareDetected",
+    "elapsed_ms": 11.22
+  },
+  "antivirus_benchmark_200_files": {
+    "cold_scan_ms": 216.52,
+    "warm_cached_scan_ms": 37.71,
+    "cache_speedup_factor": 5.7,
+    "dev_build_artifact_scan_ms": 18.78,
+    "idle_cpu_percent": 0.0,
+    "working_set_mb": 38.5,
+    "private_memory_mb": 11.95
+  },
+  "performance_monitor_15s_fresh": {
+    "duration_seconds": 15,
+    "average_cpu_percent": 0.104,
+    "baseline_private_mb": 8.54,
+    "final_private_mb": 7.91,
+    "final_working_set_mb": 28.52,
+    "final_handles": 228
+  },
+  "reference_docs_30m_soak": {
+    "source": "docs/PERFORMANCE_MONITOR_TEST_REPORT.md & docs/ACCEPTANCE_TEST_REPORT.md",
+    "service_idle_private_mb": 9.51,
+    "service_idle_working_set_mb": 37.02,
+    "service_idle_cpu_percent": 0.0,
+    "tray_and_taskbar_private_mb_range": [31.73, 33.75],
+    "tray_and_taskbar_gdi_objects": 39,
+    "tray_and_taskbar_user_objects": 30,
+    "flyout_and_ui_private_mb_range": [143.89, 170.74],
+    "flyout_and_ui_gdi_objects": 55,
+    "flyout_and_ui_user_objects": 54,
+    "perf_monitor_30m_avg_cpu_percent": 0.1072,
+    "perf_monitor_60s_steady_cpu_percent": 0.0787
+  }
+}

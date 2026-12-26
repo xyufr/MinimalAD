@@ -5,6 +5,8 @@ obj/
 *.suo
 artifacts/
 dist/
+target/
 TestResults/
 *.log
 src/MinimalAD.UI/EmbeddedPayloads/
+crates/minimalad-ui/embedded/

@@ -1,0 +1,17 @@
+[package]
+name = "minimalad-capture"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+minimalad-core.workspace = true
+minimalad-win32.workspace = true
+windows.workspace = true
+windows-core.workspace = true
+flate2.workspace = true
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true

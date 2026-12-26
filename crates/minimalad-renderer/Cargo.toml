@@ -1,0 +1,15 @@
+[package]
+name = "minimalad-renderer"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+minimalad-core.workspace = true
+minimalad-win32.workspace = true
+windows.workspace = true
+windows-core.workspace = true
+windows-numerics.workspace = true
+parking_lot.workspace = true
+tracing.workspace = true

@@ -1,0 +1,53 @@
+﻿[
+    {
+        "profile":  "release",
+        "opt_level":  "3",
+        "minimalad_exe_bytes":  3118080,
+        "minimalad_exe_mb":  2.97,
+        "service_exe_bytes":  1175552,
+        "service_exe_mb":  1.12,
+        "startup_ms":  174.7,
+        "eicar_detect_ms":  0.1183,
+        "cold_scan_200_ms":  130.34,
+        "warm_scan_200_ms":  15.61,
+        "disk_files_per_sec":  167769,
+        "simd_4k_diff_us":  4439.0,
+        "mosaic_1080p_ms":  1.463,
+        "blur_1080p_ms":  47.92,
+        "scroll_stitch_ms":  15.83
+    },
+    {
+        "profile":  "release-size",
+        "opt_level":  "s",
+        "minimalad_exe_bytes":  2404352,
+        "minimalad_exe_mb":  2.29,
+        "service_exe_bytes":  889856,
+        "service_exe_mb":  0.85,
+        "startup_ms":  126.5,
+        "eicar_detect_ms":  0.1019,
+        "cold_scan_200_ms":  170.50,
+        "warm_scan_200_ms":  28.92,
+        "disk_files_per_sec":  219339,
+        "simd_4k_diff_us":  5078.8,
+        "mosaic_1080p_ms":  2.025,
+        "blur_1080p_ms":  65.50,
+        "scroll_stitch_ms":  16.36
+    },
+    {
+        "profile":  "release-minsize",
+        "opt_level":  "z",
+        "minimalad_exe_bytes":  2251776,
+        "minimalad_exe_mb":  2.15,
+        "service_exe_bytes":  835072,
+        "service_exe_mb":  0.8,
+        "startup_ms":  130.3,
+        "eicar_detect_ms":  0.1063,
+        "cold_scan_200_ms":  96.34,
+        "warm_scan_200_ms":  11.13,
+        "disk_files_per_sec":  172546,
+        "simd_4k_diff_us":  4676.9,
+        "mosaic_1080p_ms":  2.214,
+        "blur_1080p_ms":  200.71,
+        "scroll_stitch_ms":  20.91
+    }
+]
