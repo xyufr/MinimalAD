@@ -1,4 +1,4 @@
-//! The update button in the title bar and its dialog.
+//! The update button of the settings page and its dialog.
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -157,46 +157,47 @@ impl Updates {
         matches!(self.0.state.borrow().phase, Phase::Downloading { .. } | Phase::Applying { .. })
     }
 
-    /// Cuts its room from the right end of `bar`.
-    pub fn title_button(&self, ui: &mut Ui<'_>, bar: &mut Rect, compact: bool) {
-        self.0.attach(ui);
-        let (icon, text, kind, active) = {
-            let state = self.0.state.borrow();
-            match &state.phase {
-                Phase::Idle => (icons::DOWNLOAD, t("UpdateCheck").to_owned(), ButtonKind::Subtle, true),
-                Phase::Checking => ("", t("UpdateChecking").to_owned(), ButtonKind::Subtle, false),
-                Phase::Latest => (icons::COMPLETED, t("UpdateLatest").to_owned(), ButtonKind::Subtle, true),
-                Phase::Downloading { percent, .. } => {
-                    (icons::DOWNLOAD, tf!("UpdateDownloadingFmt", i32::from(*percent)), ButtonKind::Secondary, true)
-                }
-                Phase::Applying { .. } | Phase::Leaving => {
-                    let text = match state.phase {
-                        Phase::Leaving => "SetupUpdateLeaving",
-                        _ if self.0.backend.is_installed() => "UpdateApproving",
-                        _ => "SetupUpdateReplacing",
-                    };
-                    ("", t(text).to_owned(), ButtonKind::Subtle, true)
-                }
-                Phase::Available(release) | Phase::Ready { release, .. } | Phase::Replaced(release) => {
-                    let text = tf!("UpdateInstallFmt", release.version.to_string());
-                    (icons::DOWNLOAD, text, ButtonKind::Primary, true)
-                }
+    /// Icon, text and kind of the button, and whether it can be clicked. Without an icon it shows a spinner.
+    fn face(&self) -> (&'static str, String, ButtonKind, bool) {
+        let state = self.0.state.borrow();
+        match &state.phase {
+            Phase::Idle => (icons::DOWNLOAD, t("UpdateCheck").to_owned(), ButtonKind::Secondary, true),
+            Phase::Checking => ("", t("UpdateChecking").to_owned(), ButtonKind::Secondary, false),
+            Phase::Latest => (icons::COMPLETED, t("UpdateLatest").to_owned(), ButtonKind::Secondary, true),
+            Phase::Downloading { percent, .. } => {
+                (icons::DOWNLOAD, tf!("UpdateDownloadingFmt", i32::from(*percent)), ButtonKind::Secondary, true)
             }
-        };
+            Phase::Applying { .. } | Phase::Leaving => {
+                let text = match state.phase {
+                    Phase::Leaving => "SetupUpdateLeaving",
+                    _ if self.0.backend.is_installed() => "UpdateApproving",
+                    _ => "SetupUpdateReplacing",
+                };
+                ("", t(text).to_owned(), ButtonKind::Secondary, true)
+            }
+            Phase::Available(release) | Phase::Ready { release, .. } | Phase::Replaced(release) => {
+                let text = tf!("UpdateInstallFmt", release.version.to_string());
+                (icons::DOWNLOAD, text, ButtonKind::Primary, true)
+            }
+        }
+    }
+
+    /// The width that [`Updates::button`] needs. It changes with the state.
+    pub fn button_width(&self, ui: &Ui<'_>) -> f32 {
+        let (icon, text, ..) = self.face();
+        ui.button_width(&text, Some(icon))
+    }
+
+    /// Looks for a new version, shows the progress of a download, and opens the dialog.
+    pub fn button(&self, ui: &mut Ui<'_>, place: Rect) {
+        self.0.attach(ui);
+        let (icon, text, kind, active) = self.face();
         let spins = icon.is_empty();
-        let width = if compact { 32.0 } else { ui.button_width(&text, Some(icon)) };
-        let place = bar.cut_right(width);
-        let place = place.centered(place.w, 30.0);
-        bar.cut_right(8.0);
-        let clicked = ui.enabled(active, |ui| match (compact, spins) {
-            (true, false) => ui.icon_button("title-update", place, icon, &text, kind).clicked,
-            (true, true) => ui.icon_button("title-update", place, " ", &text, kind).clicked,
-            // The spinner is drawn over the empty place of the icon.
-            (false, _) => ui.button("title-update", place, Some(if spins { " " } else { icon }), &text, kind).clicked,
-        });
+        // The spinner is drawn over the empty place of the icon.
+        let icon = if spins { " " } else { icon };
+        let clicked = ui.enabled(active, |ui| ui.button("update", place, Some(icon), &text, kind).clicked);
         if spins {
-            let x = if compact { place.x + 8.0 } else { place.x + 11.0 };
-            ui.spinner(rect(x, place.y + 7.0, 16.0, 16.0));
+            ui.spinner(rect(place.x + 11.0, place.y + (place.h - 16.0) / 2.0, 16.0, 16.0));
         }
         if clicked {
             if matches!(self.0.state.borrow().phase, Phase::Idle | Phase::Latest) {
@@ -223,7 +224,7 @@ impl Updates {
             let escape = ui.modal("update-dialog", Size { w: 600.0, h: height }, |ui, area| {
                 action = self.0.content(ui, area, &state);
             });
-            // Nothing is lost by closing: a download goes on, and the title bar shows its progress.
+            // Nothing is lost by closing: a download goes on, and the button shows its progress.
             if escape && !matches!(state.phase, Phase::Applying { .. } | Phase::Leaving) {
                 action = Some(Action::Hide);
             }

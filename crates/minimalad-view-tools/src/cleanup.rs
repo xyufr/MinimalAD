@@ -1,4 +1,5 @@
-//! The cleanup page. Opening it only scans; files are deleted after the user selects categories and confirms.
+//! The cleanup page. Opening it does nothing: the user starts the scan, and files are deleted only after the user
+//! selects categories and confirms.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -44,7 +45,7 @@ pub struct CleanupPage {
     /// The categories whose folders are shown.
     open: HashSet<CleanupCategory>,
     done: Option<Vec<CleanupResult>>,
-    /// The user asked to look again.
+    /// The user asked to look again, with F5 or the button in the title bar.
     wants_scan: bool,
     work: Option<Work>,
     question: Option<(Prompt, Vec<CleanupCategory>)>,
@@ -142,7 +143,7 @@ impl CleanupPage {
         let found = bytes(&mut self.found.values().filter(|r| r.status == CleanupStatus::Done));
         let chosen = self.to_clean();
         if self.found.is_empty() {
-            String::new()
+            if self.work.is_none() { t("CleanupNotScanned").into() } else { String::new() }
         } else if !self.found.values().any(|r| is_cleanable(Some(r))) {
             t("CleanupNothing").into()
         } else if chosen.is_empty() {
@@ -295,7 +296,7 @@ impl Page for CleanupPage {
 
     fn ui(&mut self, ui: &mut Ui<'_>, area: Rect) {
         self.wake();
-        if self.work.is_none() && (self.wants_scan || self.found.is_empty()) {
+        if self.work.is_none() && self.wants_scan {
             self.wants_scan = false;
             self.start(ui, Action::Scan, false, CleanupCategory::ALL.into());
         }
@@ -317,14 +318,21 @@ impl Page for CleanupPage {
 
         let needs_admin = self.found.values().any(|r| r.status == CleanupStatus::NeedsAdmin);
         let mut row = area;
-        let buttons =
-            [("cleanup-scan", "CleanupScan", !is_busy), ("cleanup-admin", "CleanupAdminScan", !is_busy && needs_admin)];
+        // Until there is a result, scanning is the only thing to do here.
+        let (scan, scan_kind) = if self.found.is_empty() {
+            ("ToolsStartScan", ButtonKind::Primary)
+        } else {
+            ("CleanupScan", ButtonKind::Secondary)
+        };
+        let buttons = [
+            ("cleanup-scan", scan, scan_kind, !is_busy),
+            ("cleanup-admin", "CleanupAdminScan", ButtonKind::Secondary, !is_busy && needs_admin),
+        ];
         let mut flow = Flow::new(row, 8.0);
         let mut clicks = [false; 2];
         let icon = [icons::REFRESH, icons::ADMIN];
-        for (index, (id, key, enabled)) in buttons.into_iter().enumerate() {
+        for (index, (id, key, kind, enabled)) in buttons.into_iter().enumerate() {
             let place = flow.place(ui.button_width(t(key), Some(icon[index])), 32.0);
-            let kind = ButtonKind::Secondary;
             clicks[index] = ui.enabled(enabled, |ui| ui.button(id, place, Some(icon[index]), t(key), kind)).clicked;
             if index == 1 {
                 ui.tooltip("cleanup-admin-hint", place, t("CleanupAdminScanHint"));

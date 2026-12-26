@@ -179,39 +179,11 @@ impl Shell {
         let version = format!("v{}", minimalad_core::VERSION);
         ui.label(bar.cut_left(46.0), version, TextStyle::size(11.5), c.text_muted);
 
-        // What does not fit loses its text.
-        let line = |r: Rect| r.centered(r.w, 30.0);
-        let compact = area.w < 800.0;
-        // Places from the right, but described from the left: that is the order of the Tab key.
-        let refresh_place = line(bar.cut_right(32.0));
-        bar.cut_right(8.0);
-        crate::update::title_button(&self.app, ui, &mut bar, compact);
-
+        let refresh_place = bar.cut_right(32.0).centered(32.0, 30.0);
         if ui.icon_button("title-refresh", refresh_place, icons::REFRESH, t("BtnRefresh"), ButtonKind::Subtle).clicked
             || ui.take_key(|k| k.plain(VK_F5))
         {
             self.refresh_all();
-        }
-
-        let telemetry = self.app.telemetry.borrow();
-        let (fill, color) = match &*telemetry {
-            Some(x) if x.service_connected && x.real_time_protection_running => (c.ok, c.ok_text),
-            Some(x) if x.service_connected => (c.warn, c.warn_text),
-            _ => (c.info, c.info_text),
-        };
-        drop(telemetry);
-        let text = self.app.protection_text();
-        let style = TextStyle::size(12.0).weight(600);
-        let width = ui.measure(text, &style, 0.0).w + 34.0;
-        let room = bar.w - 12.0;
-        let place = bar.cut_right(if room >= width { width } else { 26.0 }).centered(f32::MAX, 26.0);
-        let place = rect(place.x.max(bar.right()), place.y, if room >= width { width } else { 26.0 }, 26.0);
-        ui.scene.rounded(place, 13.0, fill, None);
-        ui.icon(rect(place.x + 6.0, place.y, 14.0, place.h), icons::SHIELD, 12.0, color);
-        if room >= width {
-            ui.label(rect(place.x + 24.0, place.y, place.w - 28.0, place.h), text, style, color);
-        } else {
-            ui.tooltip("protection", place, text);
         }
     }
 

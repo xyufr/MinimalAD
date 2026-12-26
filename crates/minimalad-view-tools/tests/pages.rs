@@ -18,11 +18,35 @@ const SIZE: Size = Size { w: 1000.0, h: 700.0 };
 /// The main button of every page is at its top right.
 const MAIN_BUTTON: (f32, f32) = (980.0, 32.0);
 
+/// What F5 does.
+fn refresh(d: &Driver) {
+    d.main.borrow_mut().tool.page().refresh();
+    d.window.refresh();
+}
+
+/// The scan button, at the left below the title.
+const SCAN_BUTTON: (f32, f32) = (60.0, 90.0);
+
 fn cleanup(fake: &Arc<FakeCleanup>) -> Driver {
     set_language(Language::from_code("en"));
     let driver = Driver::new(SIZE, |host| Tool::Cleanup(CleanupPage::with(host, fake.run())));
+    driver.click(SCAN_BUTTON.0, SCAN_BUTTON.1);
     driver.wait_for("scan", || driver.status() == [t("CleanupScanDone")]);
     driver
+}
+
+#[test]
+fn opening_a_page_does_not_scan() {
+    set_language(Language::from_code("en"));
+    let fake = Arc::new(FakeCleanup::default());
+    let d = Driver::new(SIZE, |host| Tool::Cleanup(CleanupPage::with(host, fake.run())));
+    d.wait(Duration::from_millis(150));
+    assert!(d.window.frame_count() > 0 && fake.calls.lock().unwrap().is_empty());
+
+    let fake = Arc::new(FakeStartup::default());
+    let d = Driver::new(SIZE, |host| Tool::Startup(StartupPage::with(host, fake.clone())));
+    d.wait(Duration::from_millis(150));
+    assert!(d.window.frame_count() > 0 && fake.reads.load(Ordering::Relaxed) == 0);
 }
 
 #[test]
@@ -79,6 +103,7 @@ fn confirm(d: &Driver) {
 fn startup(fake: &Arc<FakeStartup>) -> Driver {
     set_language(Language::from_code("en"));
     let driver = Driver::new(SIZE, |host| Tool::Startup(StartupPage::with(host, fake.clone())));
+    driver.click(MAIN_BUTTON.0, MAIN_BUTTON.1);
     driver.wait_for("list", || fake.reads.load(Ordering::Relaxed) == 1);
     driver.wait(Duration::from_millis(100));
     driver
@@ -207,6 +232,9 @@ fn drawing_every_page_in_every_language_and_size_works() {
             for make in tools {
                 set_language(Language::from_code(code));
                 let d = Driver::new(size, |host| make(&folder, host));
+                d.wait(Duration::from_millis(50));
+                // Before the first scan, and with the result.
+                refresh(&d);
                 d.wait(Duration::from_millis(150));
                 assert!(d.window.frame_count() > 0);
             }
@@ -216,16 +244,6 @@ fn drawing_every_page_in_every_language_and_size_works() {
 
 #[test]
 fn refreshing_reads_the_lists_again() {
-    use minimalad_toolkit::window::Page;
-    let refresh = |d: &Driver| {
-        match &mut d.main.borrow_mut().tool {
-            Tool::Disk(page) => page.refresh(),
-            Tool::Cleanup(page) => page.refresh(),
-            Tool::Startup(page) => page.refresh(),
-        }
-        d.window.refresh();
-    };
-
     let fake = Arc::new(FakeCleanup::default());
     let d = cleanup(&fake);
     refresh(&d);

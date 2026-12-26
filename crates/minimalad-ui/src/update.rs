@@ -4,7 +4,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use minimalad_core::tf;
-use minimalad_toolkit::{Rect, Ui};
+use minimalad_toolkit::Ui;
 use minimalad_update::{AutoCheck, CHECK_INTERVAL, FIRST_CHECK_DELAY, Updater};
 use minimalad_view_setup::{UpdateHost, UpdateTarget, Updates};
 
@@ -55,15 +55,6 @@ fn schedule(updates: Updates, delay: std::time::Duration) {
         updates.check_in_background(AutoCheck::default_location().load());
         schedule(updates, CHECK_INTERVAL);
     });
-}
-
-/// The button in the title bar takes its place at the right end of `bar`.
-pub fn title_button(app: &App, ui: &mut Ui<'_>, bar: &mut Rect, compact: bool) {
-    let updates = app.updates.borrow().clone();
-    if let Some(updates) = updates {
-        updates.title_button(ui, bar, compact);
-        bar.cut_right(8.0);
-    }
 }
 
 pub fn dialog(app: &App, ui: &mut Ui<'_>) {

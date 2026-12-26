@@ -1,4 +1,4 @@
-//! The startup programs page. It is read when it is first opened, not when the program starts.
+//! The startup programs page. The list is read when the user asks for it, not when the page is opened.
 
 use std::path::Path;
 use std::rc::Rc;
@@ -57,7 +57,7 @@ pub struct StartupPage {
     system: Arc<dyn StartupSystem>,
     report: Option<StartupReport>,
     reading: Task<StartupReport>,
-    /// Set by the host after a scan has found malware.
+    /// Set by a refresh, and by the host after a scan has found malware.
     is_stale: Arc<AtomicBool>,
     switching: Option<Switching>,
     opening: Task<OpenLocation>,
@@ -146,7 +146,7 @@ impl StartupPage {
     }
 
     fn poll(&mut self, ui: &mut Ui<'_>) {
-        if self.is_stale.swap(false, Ordering::Relaxed) || self.report.is_none() && !self.reading.is_running() {
+        if self.is_stale.swap(false, Ordering::Relaxed) {
             self.load(ui);
         }
         self.collect();
@@ -504,7 +504,7 @@ impl Page for StartupPage {
         }
         let mut area = area;
         let is_reading = self.reading.is_running();
-        let text = t("StartupRefresh");
+        let text = t(if self.report.is_none() { "ToolsStartScan" } else { "StartupRefresh" });
         let width = ui.button_width(text, Some(icons::REFRESH));
         let place = page_header(ui, &mut area, t("StartupTitle"), t("StartupIntro"), width);
         ui.tooltip("startup-about", rect(area.x, area.y - 58.0, area.w - width - 12.0, 46.0), t("StartupDesc"));
@@ -513,6 +513,17 @@ impl Page for StartupPage {
         });
         if clicked {
             self.load(ui);
+        }
+        if self.report.is_none() {
+            ui.card_filled(area, |ui, inside| {
+                if !is_reading {
+                    ui.empty_state(inside, icons::POWER, t("StartupNotScanned"));
+                }
+            });
+            if is_reading {
+                busy(ui, area, t("StartupLoading"), "", false, &[]);
+            }
+            return;
         }
         ui.enabled(!is_reading, |ui| {
             self.filters(ui, &mut area);

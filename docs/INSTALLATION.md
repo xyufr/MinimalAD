@@ -26,7 +26,7 @@ from the tray icon and delete the folder.
 
 ## Update
 
-**Check for updates** in the title bar asks GitHub for the newest release. The download starts after you confirm. Its
+**Check for updates** on the settings page asks GitHub for the newest release. The download starts after you confirm. Its
 size and SHA-256 are compared with the published values, and the file is checked again by the installation that runs as
 administrator. When the update fails, the previous version is put back and started.
 

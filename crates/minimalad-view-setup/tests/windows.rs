@@ -288,9 +288,9 @@ struct Main(Updates);
 
 impl View for Main {
     fn ui(&mut self, ui: &mut Ui<'_>) {
-        let mut bar = rect(0.0, 0.0, ui.size.w, 48.0);
-        self.0.title_button(ui, &mut bar, false);
-        assert!(bar.w < ui.size.w - 40.0);
+        let width = self.0.button_width(ui);
+        assert!(width > 40.0);
+        self.0.button(ui, rect(0.0, 0.0, width, 32.0));
         self.0.dialog(ui);
     }
 }

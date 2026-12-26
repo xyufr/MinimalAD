@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use minimalad_core::i18n::{self, Language, t};
 use minimalad_core::paths;
+use minimalad_core::tf;
 use minimalad_toolkit::widgets::{BODY, SMALL, TITLE};
 use minimalad_toolkit::window::Page;
 use minimalad_toolkit::{ButtonKind, Rect, Theme, Ui, icons, rect, theme};
@@ -55,7 +56,8 @@ impl SettingsPage {
     }
 
     fn start(&mut self, ui: &mut Ui<'_>, area: Rect) -> f32 {
-        let mut card = Rows::begin(ui, area, t("ShellSetStart"), 2);
+        let updates = self.app.updates.borrow().clone();
+        let mut card = Rows::begin(ui, area, t("ShellSetStart"), if updates.is_some() { 3 } else { 2 });
         let redirected = paths::is_redirected();
         let hint = if redirected { t("ShellSetAutostartPortable") } else { t("ShellSetAutostartHint") };
         let place = card.row(ui, icons::POWER, t("PerfSetAutoStart"), hint, 44.0);
@@ -73,6 +75,12 @@ impl SettingsPage {
                 // Otherwise the next check could be a day away.
                 (self.actions.check_updates_now)();
             }
+        }
+        if let Some(updates) = updates {
+            let version = tf!("ShellSetUpdateVersionFmt", minimalad_core::VERSION);
+            let width = updates.button_width(ui);
+            let place = card.row(ui, icons::REFRESH, t("ShellSetUpdate"), &version, width);
+            updates.button(ui, place);
         }
         card.height
     }

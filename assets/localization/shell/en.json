@@ -31,6 +31,8 @@
   "ShellSetAutostartPortable": "Not available in portable mode",
   "ShellSetProtection": "Protection",
   "ShellSetRealTimeHint": "The MinimalAD service checks new files in the monitored folders. Microsoft Defender is not affected.",
+  "ShellSetUpdate": "Updates",
+  "ShellSetUpdateVersionFmt": "Installed: v{0}",
   "ShellSetService": "Protection service",
   "ShellSetOpenAntivirus": "Antivirus settings",
   "ShellSetAdvanced": "Advanced",

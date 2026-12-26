@@ -40,8 +40,9 @@ impl View for Main {
         let used = ui.caption_buttons(rect(0.0, 0.0, bar.w, 34.0), names, true);
         bar.cut_right(used + 8.0);
         ui.label(rect(16.0, 0.0, 200.0, 48.0), "MinimalAD", widgets::TITLE, c.text);
-        self.updates.title_button(ui, &mut bar, false);
-        ui.card(area.inset(24.0), 16.0);
+        let mut inside = ui.card(area.inset(24.0), 16.0);
+        let width = self.updates.button_width(ui);
+        self.updates.button(ui, inside.cut_top(32.0).cut_right(width));
         self.updates.dialog(ui);
     }
 

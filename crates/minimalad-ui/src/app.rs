@@ -512,8 +512,8 @@ impl App {
         self.refresh_window();
     }
 
-    /// Text for the tooltip of the tray icon and for the badge at the top.
-    pub fn protection_text(&self) -> &'static str {
+    /// Text for the tooltip of the tray icon.
+    fn protection_text(&self) -> &'static str {
         match &*self.telemetry.borrow() {
             None => t("ServiceChecking"),
             Some(telemetry) if !telemetry.service_connected => t("TrayStatusStandalone"),

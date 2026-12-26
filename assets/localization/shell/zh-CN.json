@@ -31,6 +31,8 @@
   "ShellSetAutostartPortable": "便携模式不修改 Windows，因此不可用",
   "ShellSetProtection": "防护",
   "ShellSetRealTimeHint": "MinimalAD 服务检查受监控文件夹中的新文件，不影响 Microsoft Defender。",
+  "ShellSetUpdate": "软件更新",
+  "ShellSetUpdateVersionFmt": "当前版本：v{0}",
   "ShellSetService": "防护服务",
   "ShellSetOpenAntivirus": "病毒防护设置",
   "ShellSetAdvanced": "高级",
