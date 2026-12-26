@@ -83,9 +83,9 @@ Both shortcuts can be changed on the **Screenshot** page. Everything stays on yo
 
 ## Install
 
-There is **no release of the Rust version yet**; the [releases](https://github.com/xyufr/MinimalAD/releases) contain the
-C# version. [Build the program](#build-and-test), start `dist\MinimalAD.exe` and click **Install**, or choose **Run
-without installing**. `dist\MinimalAD-portable.zip` keeps all data in its own folder.
+Download `MinimalAD.exe` from the [releases](https://github.com/xyufr/MinimalAD/releases/latest), start it and click
+**Install**, or choose **Run without installing**. `MinimalAD-portable.zip` keeps all data in its own folder. Versions
+before 2.0 are the C# version. You can also [build the program](#build-and-test) yourself.
 
 The program is **not signed**, because there is no certificate. SmartScreen may warn. It was installed once on a
 real PC, over the C# version; updating and removing have only been tested automatically. More about installing, updating, removing and the

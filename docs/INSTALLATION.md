@@ -1,7 +1,8 @@
 # Installing and removing MinimalAD
 
-MinimalAD needs Windows 11 x64. It is one file and needs no runtime. No release of the Rust version has been published
-yet, so build it first: `.\scripts\package.ps1` writes `dist\MinimalAD.exe`.
+MinimalAD needs Windows 11 x64. It is one file and needs no runtime. Download it from the
+[releases](https://github.com/xyufr/MinimalAD/releases/latest), or build it: `.\scripts\package.ps1` writes
+`dist\MinimalAD.exe`.
 
 > **The program is not signed.** There is no code signing certificate, so SmartScreen may warn, and the administrator
 > prompt names an unknown publisher. Compare the hash before you start a copy that you did not build yourself:

@@ -66,7 +66,7 @@ MinimalAD 把任务栏性能监控、手动和实时病毒扫描、硬盘空间�
 
 ## 安装
 
-**Rust 版还没有发布**，[Releases](https://github.com/xyufr/MinimalAD/releases) 中是 C# 版。请先[构建程序](#构建和测试)，启动 `dist\MinimalAD.exe`，点击“安装”，或选择“不安装，直接运行”。`dist\MinimalAD-portable.zip` 是便携版，数据都在自己的文件夹里。
+从 [Releases](https://github.com/xyufr/MinimalAD/releases/latest) 下载 `MinimalAD.exe`，启动后点击“安装”，或选择“不安装，直接运行”。`MinimalAD-portable.zip` 是便携版，数据都在自己的文件夹里。2.0 之前的版本是 C# 版。也可以自己[构建程序](#构建和测试)。
 
 程序**没有数字签名**，因为没有证书，SmartScreen 可能会警告。真实安装只做过一次（覆盖 C# 版）；更新和卸载只有自动化测试。安装、更新、卸载和命令行说明见 [docs/INSTALLATION.md](docs/INSTALLATION.md)（英文）。
 
