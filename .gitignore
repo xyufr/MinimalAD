@@ -8,3 +8,5 @@ dist/
 TestResults/
 *.log
 src/MinimalAD.UI/EmbeddedPayloads/
+target/
+crates/minimalad-ui/embedded/
