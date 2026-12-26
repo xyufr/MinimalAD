@@ -190,7 +190,8 @@ impl Painter {
                         let share = (step as f32 + 0.5) / STEPS as f32;
                         let grow = size * (1.0 - share);
                         let shape = rounded(&rect.outset(grow).offset(0.0, size * 0.25), radius + grow);
-                        self.target.FillRoundedRectangle(&shape, self.solid(color.fade(share * share / STEPS as f32 * 2.0)));
+                        self.target
+                            .FillRoundedRectangle(&shape, self.solid(color.fade(share * share / STEPS as f32 * 2.0)));
                     }
                 }
                 Command::Ellipse { rect, fill, border } => {
@@ -388,12 +389,11 @@ fn curve(points: &[Point], smooth: bool, base: Option<f32>, closed: bool) -> Res
             None => sink.BeginFigure(vec2(first), begin),
         }
         if smooth {
-            for pair in points.windows(2) {
-                // Level at every sample, so the curve never shows more or less than was measured.
-                let middle = (pair[0].x + pair[1].x) / 2.0;
+            for (index, pair) in points.windows(2).enumerate() {
+                let third = (pair[1].x - pair[0].x) / 3.0;
                 sink.AddBezier(&D2D1_BEZIER_SEGMENT {
-                    point1: Vector2 { x: middle, y: pair[0].y },
-                    point2: Vector2 { x: middle, y: pair[1].y },
+                    point1: Vector2 { x: pair[0].x + third, y: pair[0].y + third * slope(points, index) },
+                    point2: Vector2 { x: pair[1].x - third, y: pair[1].y - third * slope(points, index + 1) },
                     point3: vec2(pair[1]),
                 });
             }
@@ -408,6 +408,22 @@ fn curve(points: &[Point], smooth: bool, base: Option<f32>, closed: bool) -> Res
         sink.EndFigure(if closed { D2D1_FIGURE_END_CLOSED } else { D2D1_FIGURE_END_OPEN });
         sink.Close()?;
         Ok(geometry)
+    }
+}
+
+/// Slope of a smooth curve at a sample, for x that only grows. It is level at peaks and limited elsewhere, so that the
+/// curve never shows more or less than was measured (Fritsch-Carlson).
+fn slope(points: &[Point], at: usize) -> f32 {
+    let between = |a: Point, b: Point| {
+        if b.x > a.x { (b.y - a.y) / (b.x - a.x) } else { 0.0 }
+    };
+    let before = at.checked_sub(1).map(|i| between(points[i], points[at]));
+    let after = points.get(at + 1).map(|p| between(points[at], *p));
+    match (before, after) {
+        (Some(a), Some(b)) if a * b <= 0.0 => 0.0,
+        (Some(a), Some(b)) => 2.0 * a * b / (a + b),
+        (Some(a), None) | (None, Some(a)) => a,
+        (None, None) => 0.0,
     }
 }
 

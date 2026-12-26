@@ -38,8 +38,7 @@ pub enum PerfMetricKind {
 }
 
 impl PerfMetricKind {
-    pub const ALL: [PerfMetricKind; 7] =
-        [Self::Cpu, Self::Ram, Self::Gpu, Self::Ssd, Self::Net, Self::Def, Self::Av];
+    pub const ALL: [PerfMetricKind; 7] = [Self::Cpu, Self::Ram, Self::Gpu, Self::Ssd, Self::Net, Self::Def, Self::Av];
 
     pub fn code(self) -> &'static str {
         match self {
@@ -286,18 +285,44 @@ impl Default for MinimalAdConfig {
             monitored_directories: Vec::new(),
             trusted_dev_directories: Vec::new(),
             build_artifact_folder_names: strings(&[
-                "bin", "obj", ".vs", ".git", ".nuget", "packages", "node_modules", "TestResults", ".idea",
+                "bin",
+                "obj",
+                ".vs",
+                ".git",
+                ".nuget",
+                "packages",
+                "node_modules",
+                "TestResults",
+                ".idea",
                 "BenchmarkDotNet.Artifacts",
             ]),
             build_artifact_extensions: strings(&[
-                ".pdb", ".obj", ".ilk", ".tlog", ".iobj", ".ipdb", ".pch", ".idb", ".lastbuildstate", ".cache",
-                ".nupkg", ".snupkg", ".g.cs", ".generated.cs", ".deps.json", ".runtimeconfig.json", ".suo", ".user",
-                ".db-wal", ".db-shm", ".lock",
+                ".pdb",
+                ".obj",
+                ".ilk",
+                ".tlog",
+                ".iobj",
+                ".ipdb",
+                ".pch",
+                ".idb",
+                ".lastbuildstate",
+                ".cache",
+                ".nupkg",
+                ".snupkg",
+                ".g.cs",
+                ".generated.cs",
+                ".deps.json",
+                ".runtimeconfig.json",
+                ".suo",
+                ".user",
+                ".db-wal",
+                ".db-shm",
+                ".lock",
             ]),
             priority_real_time_extensions: strings(&[
-                ".exe", ".dll", ".sys", ".scr", ".com", ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js",
-                ".jse", ".wsf", ".wsh", ".msi", ".msp", ".hta", ".jar", ".lnk", ".iso", ".img", ".zip", ".7z",
-                ".rar", ".cab", ".txt", ".doc", ".docx", ".xls", ".xlsx", ".pdf",
+                ".exe", ".dll", ".sys", ".scr", ".com", ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse",
+                ".wsf", ".wsh", ".msi", ".msp", ".hta", ".jar", ".lnk", ".iso", ".img", ".zip", ".7z", ".rar", ".cab",
+                ".txt", ".doc", ".docx", ".xls", ".xlsx", ".pdf",
             ]),
             performance_monitor: PerformanceMonitorConfig::default(),
             other: Map::new(),
@@ -410,11 +435,8 @@ impl ConfigStore {
     pub fn save(&self, config: &MinimalAdConfig) -> std::io::Result<()> {
         let mut cached = self.cached.lock();
         crate::paths::write_atomic(&self.path, config.to_json().as_bytes())?;
-        *cached = Some(Cached {
-            config: Arc::new(config.clone()),
-            checked: Instant::now(),
-            written: modified(&self.path),
-        });
+        *cached =
+            Some(Cached { config: Arc::new(config.clone()), checked: Instant::now(), written: modified(&self.path) });
         Ok(())
     }
 }

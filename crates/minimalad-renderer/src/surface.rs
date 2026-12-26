@@ -59,11 +59,7 @@ impl Surface {
             Scaling: DXGI_SCALING_STRETCH,
             // Sequential keeps the old buffers, which partial redraws build on.
             SwapEffect: DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL,
-            AlphaMode: if composition.is_some() {
-                DXGI_ALPHA_MODE_PREMULTIPLIED
-            } else {
-                DXGI_ALPHA_MODE_IGNORE
-            },
+            AlphaMode: if composition.is_some() { DXGI_ALPHA_MODE_PREMULTIPLIED } else { DXGI_ALPHA_MODE_IGNORE },
             ..Default::default()
         };
         // SAFETY: the description outlives the calls and `hwnd` belongs to this thread.
@@ -113,11 +109,7 @@ impl Surface {
         let properties = D2D1_BITMAP_PROPERTIES1 {
             pixelFormat: D2D1_PIXEL_FORMAT {
                 format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                alphaMode: if self._visual.is_some() {
-                    D2D1_ALPHA_MODE_PREMULTIPLIED
-                } else {
-                    D2D1_ALPHA_MODE_IGNORE
-                },
+                alphaMode: if self._visual.is_some() { D2D1_ALPHA_MODE_PREMULTIPLIED } else { D2D1_ALPHA_MODE_IGNORE },
             },
             dpiX: self.dpi,
             dpiY: self.dpi,

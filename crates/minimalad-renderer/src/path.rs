@@ -61,7 +61,9 @@ pub fn parse(data: &str) -> Vec<Segment> {
     let (mut at, mut start) = (pt(0.0, 0.0), pt(0.0, 0.0));
     loop {
         r.skip();
-        let Some((&command, rest)) = r.0.split_first() else { return out };
+        let Some((&command, rest)) = r.0.split_first() else {
+            return out;
+        };
         r.0 = rest;
         let relative = command.is_ascii_lowercase();
         let mut kind = command.to_ascii_uppercase();

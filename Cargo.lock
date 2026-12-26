@@ -243,6 +243,7 @@ dependencies = [
 name = "minimalad-ocr"
 version = "2.0.0"
 dependencies = [
+ "minimalad-capture",
  "minimalad-core",
  "minimalad-win32",
  "windows",

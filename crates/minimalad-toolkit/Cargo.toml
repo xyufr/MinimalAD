@@ -1,0 +1,15 @@
+[package]
+name = "minimalad-toolkit"
+description = "Event-driven native UI toolkit on top of the MinimalAD renderer."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+windows.workspace = true
+minimalad-core.workspace = true
+minimalad-win32.workspace = true
+minimalad-renderer.workspace = true

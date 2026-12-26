@@ -66,7 +66,11 @@ impl Color {
 pub enum Fill {
     Solid(Color),
     /// Linear gradient between two points given as shares of the shape's rectangle.
-    Gradient { from: (f32, f32), to: (f32, f32), stops: [(f32, Color); 3] },
+    Gradient {
+        from: (f32, f32),
+        to: (f32, f32),
+        stops: [(f32, Color); 3],
+    },
 }
 
 impl From<Color> for Fill {
@@ -104,18 +108,71 @@ pub struct Stroke {
 
 #[derive(Clone, Debug)]
 pub(crate) enum Command {
-    Box { rect: Rect, radius: f32, fill: Fill, border: Option<(f32, Color)> },
-    Shadow { rect: Rect, radius: f32, size: f32, color: Color },
-    Ellipse { rect: Rect, fill: Color, border: Option<(f32, Color)> },
-    Line { from: Point, to: Point, color: Color, stroke: Stroke },
-    Arc { center: Point, radius: f32, start: f32, sweep: f32, width: f32, color: Color },
+    Box {
+        rect: Rect,
+        radius: f32,
+        fill: Fill,
+        border: Option<(f32, Color)>,
+    },
+    Shadow {
+        rect: Rect,
+        radius: f32,
+        size: f32,
+        color: Color,
+    },
+    Ellipse {
+        rect: Rect,
+        fill: Color,
+        border: Option<(f32, Color)>,
+    },
+    Line {
+        from: Point,
+        to: Point,
+        color: Color,
+        stroke: Stroke,
+    },
+    Arc {
+        center: Point,
+        radius: f32,
+        start: f32,
+        sweep: f32,
+        width: f32,
+        color: Color,
+    },
     /// A curve through the points. `area` also fills down to this y with the given color.
-    Curve { points: Rc<[Point]>, smooth: bool, color: Color, width: f32, area: Option<(f32, Color)>, closed: bool },
-    Text { rect: Rect, text: Rc<str>, style: TextStyle, color: Color },
+    Curve {
+        points: Rc<[Point]>,
+        smooth: bool,
+        color: Color,
+        width: f32,
+        area: Option<(f32, Color)>,
+        closed: bool,
+    },
+    Text {
+        rect: Rect,
+        text: Rc<str>,
+        style: TextStyle,
+        color: Color,
+    },
     /// SVG path data in a `view` x `view` box, scaled into `rect`.
-    Path { rect: Rect, view: f32, data: &'static str, fill: Option<Color>, stroke: Option<(f32, Color)> },
-    Picture { rect: Rect, picture: Rc<Picture>, source: Rect, smooth: bool, opacity: f32 },
-    PushClip { rect: Rect, radius: f32 },
+    Path {
+        rect: Rect,
+        view: f32,
+        data: &'static str,
+        fill: Option<Color>,
+        stroke: Option<(f32, Color)>,
+    },
+    Picture {
+        rect: Rect,
+        picture: Rc<Picture>,
+        source: Rect,
+        smooth: bool,
+        opacity: f32,
+    },
+    PushClip {
+        rect: Rect,
+        radius: f32,
+    },
     PopClip,
 }
 
@@ -123,10 +180,9 @@ impl PartialEq for Command {
     fn eq(&self, other: &Self) -> bool {
         use Command::*;
         match (self, other) {
-            (
-                Box { rect, radius, fill, border },
-                Box { rect: r2, radius: d2, fill: f2, border: b2 },
-            ) => rect == r2 && radius == d2 && fill == f2 && border == b2,
+            (Box { rect, radius, fill, border }, Box { rect: r2, radius: d2, fill: f2, border: b2 }) => {
+                rect == r2 && radius == d2 && fill == f2 && border == b2
+            }
             (Shadow { rect, radius, size, color }, Shadow { rect: r, radius: d, size: s, color: c }) => {
                 rect == r && radius == d && size == s && color == c
             }
@@ -147,10 +203,9 @@ impl PartialEq for Command {
             (Text { rect, text, style, color }, Text { rect: a, text: b, style: c, color: d }) => {
                 rect == a && color == d && style == c && text == b
             }
-            (
-                Path { rect, view, data, fill, stroke },
-                Path { rect: a, view: b, data: c, fill: d, stroke: e },
-            ) => rect == a && view == b && std::ptr::eq(*data, *c) && fill == d && stroke == e,
+            (Path { rect, view, data, fill, stroke }, Path { rect: a, view: b, data: c, fill: d, stroke: e }) => {
+                rect == a && view == b && std::ptr::eq(*data, *c) && fill == d && stroke == e
+            }
             (
                 Picture { rect, picture, source, smooth, opacity },
                 Picture { rect: a, picture: b, source: c, smooth: d, opacity: e },

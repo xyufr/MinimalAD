@@ -121,8 +121,7 @@ pub fn interactive_user_profile() -> Option<PathBuf> {
 pub(crate) fn add_default_directories(config: &mut MinimalAdConfig) {
     if let Some(profile) = interactive_user_profile() {
         for (monitored, path) in user_directories(&profile) {
-            let list =
-                if monitored { &mut config.monitored_directories } else { &mut config.trusted_dev_directories };
+            let list = if monitored { &mut config.monitored_directories } else { &mut config.trusted_dev_directories };
             add_unique(list, &path);
         }
     }
@@ -151,8 +150,7 @@ pub fn repair_config_paths(config: &mut MinimalAdConfig) -> bool {
         changed |= replace_system_profile(&mut config.monitored_directories, &profile_text);
         changed |= replace_system_profile(&mut config.trusted_dev_directories, &profile_text);
         for (monitored, path) in user_directories(&profile) {
-            let list =
-                if monitored { &mut config.monitored_directories } else { &mut config.trusted_dev_directories };
+            let list = if monitored { &mut config.monitored_directories } else { &mut config.trusted_dev_directories };
             changed |= is_dir(&path) && add_unique(list, &path);
         }
     }

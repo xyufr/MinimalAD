@@ -61,15 +61,7 @@ impl Default for TextStyle {
 
 impl TextStyle {
     pub const fn size(size: f32) -> Self {
-        Self {
-            size,
-            weight: 400,
-            face: FontFace::Ui,
-            align: Align::Start,
-            middle: true,
-            wrap: false,
-            underline: false,
-        }
+        Self { size, weight: 400, face: FontFace::Ui, align: Align::Start, middle: true, wrap: false, underline: false }
     }
     pub const fn icon(size: f32) -> Self {
         let mut style = Self::size(size);
@@ -284,7 +276,9 @@ impl TextEngine {
     pub fn caret_x(&self, text: &str, style: &TextStyle, index: usize) -> f32 {
         let units = text.get(..index).map_or(0, |t| t.encode_utf16().count()) as u32;
         let style = TextStyle { align: Align::Start, middle: false, wrap: false, underline: false, ..*style };
-        let Ok(layout) = self.layout(text, &style, UNLIMITED, UNLIMITED) else { return 0.0 };
+        let Ok(layout) = self.layout(text, &style, UNLIMITED, UNLIMITED) else {
+            return 0.0;
+        };
         let (mut x, mut y, mut metrics) = (0.0, 0.0, DWRITE_HIT_TEST_METRICS::default());
         // SAFETY: all out pointers are valid.
         match unsafe { layout.HitTestTextPosition(units, false, &mut x, &mut y, &mut metrics) } {
@@ -296,7 +290,9 @@ impl TextEngine {
     /// Byte index of the caret position nearest to `x` in a single line.
     pub fn index_at(&self, text: &str, style: &TextStyle, x: f32) -> usize {
         let style = TextStyle { align: Align::Start, middle: false, wrap: false, underline: false, ..*style };
-        let Ok(layout) = self.layout(text, &style, UNLIMITED, UNLIMITED) else { return 0 };
+        let Ok(layout) = self.layout(text, &style, UNLIMITED, UNLIMITED) else {
+            return 0;
+        };
         let (mut trailing, mut inside) = (BOOL(0), BOOL(0));
         let mut metrics = DWRITE_HIT_TEST_METRICS::default();
         // SAFETY: all out pointers are valid.
@@ -320,9 +316,15 @@ impl TextEngine {
         // SAFETY: indices stay below the counts the collection reports, and buffers include the terminator.
         unsafe {
             for index in 0..self.collection.GetFontFamilyCount() {
-                let Ok(family) = self.collection.GetFontFamily(index) else { continue };
-                let Ok(strings) = family.GetFamilyNames() else { continue };
-                let Ok(length) = strings.GetStringLength(0) else { continue };
+                let Ok(family) = self.collection.GetFontFamily(index) else {
+                    continue;
+                };
+                let Ok(strings) = family.GetFamilyNames() else {
+                    continue;
+                };
+                let Ok(length) = strings.GetStringLength(0) else {
+                    continue;
+                };
                 let mut buffer = vec![0u16; length as usize + 1];
                 if strings.GetString(0, &mut buffer).is_ok() {
                     names.push(minimalad_win32::from_wide(&buffer));
