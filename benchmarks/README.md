@@ -19,8 +19,13 @@ Run `minimalad-benchmark help` for the single commands.
 - The tool starts the program in a job. Child processes count, and all of them are closed at the end. It never closes
   anything that it did not start.
 - `--test-instance --no-auto-install` is added to the arguments, unless `--raw-args` is given.
-- The native version gets an empty data folder (`MINIMALAD_DATA_DIR`). The C# version ignores that variable: it reads
-  the real settings and talks to the installed service.
+- `open-close` and `overlay` operate the program like a user: the first sends a double click to its tray icon, the
+  second presses F1 and Escape. Do not touch the keyboard meanwhile. F1 must not belong to another running program.
+- To see when a window has content, the tool reads two columns of pixels inside it. They are compared and forgotten.
+- `--data <folder>` starts the program with a copy of a prepared data folder, for example with other settings.
+- The native version gets an empty data folder (`MINIMALAD_DATA_DIR`). The released C# version ignores that variable:
+  it reads the real settings and talks to the installed service. `docs/PERFORMANCE_COMPARISON.md` says how the C#
+  version was built for the results in this folder.
 - The Windows service is a separate process and not part of these numbers. Measure it with `process --pid <id>` from
   an elevated prompt.
 - The first start after a restart of Windows is slower than the others. `first` in the statistics shows it.
@@ -41,10 +46,10 @@ A scenario:
 
 | Field | Content |
 |---|---|
-| `kind` | `process` or `startup`. |
+| `kind` | `process`, `startup` or `cycles`. |
 | `captured_utc`, `arguments` | End of the measurement, and the command line of the program. |
 | `seconds`, `warmup_seconds` | `process` only. |
-| `runs` | `startup` only. |
+| `runs` | `startup` and `cycles`. |
 | `metrics` | Object with statistics per metric. |
 | `samples` | `process` only: the single measurements, `seconds` after the warm-up. |
 
@@ -54,6 +59,8 @@ really occurred. A metric that Windows does not offer is missing, and is never r
 | Metric | Meaning |
 |---|---|
 | `window_visible_ms` | From the start of the process until a window of at least 100 × 100 pixels is visible. |
+| `window_painted_ms` | From the start of the process until the window shows more than one plain color. |
+| `open_ms`, `painted_ms` | `cycles` only: from the click or key until the window is visible, and until it has content. |
 | `input_idle_ms` | From the start of the process until it waits for input for the first time. |
 | `private_bytes` | Memory that belongs to the program alone, in RAM or in the page file. |
 | `working_set_bytes` | Memory in RAM, with shared parts. |
@@ -72,5 +79,5 @@ CPU time is counted in steps of up to 15.6 ms. For a program that is nearly idle
 ## Comparison format
 
 `compare` writes `a` and `b` (label, version, size), `machine_differences`, `not_compared` and `rows`. A row has
-`scenario`, `metric`, `statistic` (`p50` for start times, otherwise `average`), the values `a` and `b`, their 95th
+`scenario`, `metric`, `statistic` (`average` for `process`, otherwise `p50`), the values `a` and `b`, their 95th
 percentiles, and `change_percent`. Lower is better everywhere, so a negative change means that B is better.

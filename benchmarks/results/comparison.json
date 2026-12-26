@@ -1,0 +1,1020 @@
+{
+  "schema": 1,
+  "captured_utc": "2026-12-26T21:22:41.1429891+00:00",
+  "a": {
+    "label": "csharp-baseline",
+    "version": "1.0.11.0",
+    "bytes": 2652686,
+    "captured_utc": "2026-12-26T20:05:26.1151869+00:00"
+  },
+  "b": {
+    "label": "rust-native-claude",
+    "version": "2.0.0.0",
+    "bytes": 5715456,
+    "captured_utc": "2026-12-26T20:52:49.8789238+00:00"
+  },
+  "machine_differences": [],
+  "not_compared": [],
+  "rows": [
+    {
+      "scenario": "all-metrics",
+      "metric": "cpu_percent",
+      "statistic": "average",
+      "a": 0.3449760087955967,
+      "b": 0.08463666339134703,
+      "a_p95": 0.781078162804183,
+      "b_p95": 0.3906752799085242,
+      "change_percent": -75.4659277070205
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "cpu_time_ms",
+      "statistic": "average",
+      "a": 828.125,
+      "b": 203.125,
+      "a_p95": 828.125,
+      "b_p95": 203.125,
+      "change_percent": -75.47169811320755
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "gdi_objects",
+      "statistic": "average",
+      "a": 37.0,
+      "b": 19.0,
+      "a_p95": 37.0,
+      "b_p95": 19.0,
+      "change_percent": -48.64864864864865
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "gpu_dedicated_bytes",
+      "statistic": "average",
+      "a": 1056768.0,
+      "b": 0.0,
+      "a_p95": 1056768.0,
+      "b_p95": 0.0,
+      "change_percent": -100.0
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "gpu_percent",
+      "statistic": "average",
+      "a": 0.0,
+      "b": 0.018179665116014324,
+      "a_p95": 0.0,
+      "b_p95": 0.02472186402854775,
+      "change_percent": null
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "gpu_shared_bytes",
+      "statistic": "average",
+      "a": 1544192.0,
+      "b": 0.0,
+      "a_p95": 1544192.0,
+      "b_p95": 0.0,
+      "change_percent": -100.0
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "handles",
+      "statistic": "average",
+      "a": 915.25,
+      "b": 602.05,
+      "a_p95": 921.0,
+      "b_p95": 609.0,
+      "change_percent": -34.22015842665939
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "io_read_bytes",
+      "statistic": "average",
+      "a": 3268.0,
+      "b": 3970.0,
+      "a_p95": 3268.0,
+      "b_p95": 3970.0,
+      "change_percent": 21.481028151774794
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "io_write_bytes",
+      "statistic": "average",
+      "a": 5579.0,
+      "b": 8148.0,
+      "a_p95": 5579.0,
+      "b_p95": 8148.0,
+      "change_percent": 46.04767879548306
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "peak_private_bytes",
+      "statistic": "average",
+      "a": 67776512.0,
+      "b": 17956864.0,
+      "a_p95": 67776512.0,
+      "b_p95": 17956864.0,
+      "change_percent": -73.50577143893153
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "peak_working_set_bytes",
+      "statistic": "average",
+      "a": 159219712.0,
+      "b": 49561600.0,
+      "a_p95": 159219712.0,
+      "b_p95": 49561600.0,
+      "change_percent": -68.87219592508747
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "private_bytes",
+      "statistic": "average",
+      "a": 65672260.266666666,
+      "b": 17503573.333333332,
+      "a_p95": 67772416.0,
+      "b_p95": 17616896.0,
+      "change_percent": -73.34708252425166
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "private_working_set_bytes",
+      "statistic": "average",
+      "a": 50223581.86666667,
+      "b": 13864004.266666668,
+      "a_p95": 52555776.0,
+      "b_p95": 14036992.0,
+      "change_percent": -72.39542909648945
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "processes",
+      "statistic": "average",
+      "a": 1.0,
+      "b": 1.0,
+      "a_p95": 1.0,
+      "b_p95": 1.0,
+      "change_percent": 0.0
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "threads",
+      "statistic": "average",
+      "a": 26.3,
+      "b": 13.733333333333333,
+      "a_p95": 30.0,
+      "b_p95": 15.0,
+      "change_percent": -47.78200253485425
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "user_objects",
+      "statistic": "average",
+      "a": 35.63333333333333,
+      "b": 19.016666666666666,
+      "a_p95": 36.0,
+      "b_p95": 19.0,
+      "change_percent": -46.63236669784846
+    },
+    {
+      "scenario": "all-metrics",
+      "metric": "working_set_bytes",
+      "statistic": "average",
+      "a": 156590557.86666667,
+      "b": 49206408.53333333,
+      "a_p95": 159195136.0,
+      "b_p95": 49397760.0,
+      "change_percent": -68.57638851045445
+    },
+    {
+      "scenario": "main-window",
+      "metric": "cpu_percent",
+      "statistic": "average",
+      "a": 0.8527406024422427,
+      "b": 0.6510193995311985,
+      "a_p95": 1.9536739823890512,
+      "b_p95": 1.562687366215209,
+      "change_percent": -23.655634824155925
+    },
+    {
+      "scenario": "main-window",
+      "metric": "cpu_time_ms",
+      "statistic": "average",
+      "a": 2046.875,
+      "b": 1562.5,
+      "a_p95": 2046.875,
+      "b_p95": 1562.5,
+      "change_percent": -23.664122137404576
+    },
+    {
+      "scenario": "main-window",
+      "metric": "gdi_objects",
+      "statistic": "average",
+      "a": 48.0,
+      "b": 25.0,
+      "a_p95": 48.0,
+      "b_p95": 25.0,
+      "change_percent": -47.916666666666664
+    },
+    {
+      "scenario": "main-window",
+      "metric": "gpu_dedicated_bytes",
+      "statistic": "average",
+      "a": 1056768.0,
+      "b": 21446656.0,
+      "a_p95": 1056768.0,
+      "b_p95": 21446656.0,
+      "change_percent": 1929.4573643410854
+    },
+    {
+      "scenario": "main-window",
+      "metric": "gpu_percent",
+      "statistic": "average",
+      "a": 0.0,
+      "b": 1.2697497671872435,
+      "a_p95": 0.0,
+      "b_p95": 2.176154199908024,
+      "change_percent": null
+    },
+    {
+      "scenario": "main-window",
+      "metric": "gpu_shared_bytes",
+      "statistic": "average",
+      "a": 1544192.0,
+      "b": 4479385.6,
+      "a_p95": 1544192.0,
+      "b_p95": 5173248.0,
+      "change_percent": 190.07957559681694
+    },
+    {
+      "scenario": "main-window",
+      "metric": "handles",
+      "statistic": "average",
+      "a": 1011.9,
+      "b": 794.2,
+      "a_p95": 1018.0,
+      "b_p95": 809.0,
+      "change_percent": -21.513983595216914
+    },
+    {
+      "scenario": "main-window",
+      "metric": "io_read_bytes",
+      "statistic": "average",
+      "a": 3268.0,
+      "b": 3970.0,
+      "a_p95": 3268.0,
+      "b_p95": 3970.0,
+      "change_percent": 21.481028151774794
+    },
+    {
+      "scenario": "main-window",
+      "metric": "io_write_bytes",
+      "statistic": "average",
+      "a": 5579.0,
+      "b": 18628.0,
+      "a_p95": 5579.0,
+      "b_p95": 18628.0,
+      "change_percent": 233.89496325506363
+    },
+    {
+      "scenario": "main-window",
+      "metric": "peak_private_bytes",
+      "statistic": "average",
+      "a": 108814336.0,
+      "b": 69767168.0,
+      "a_p95": 108814336.0,
+      "b_p95": 69767168.0,
+      "change_percent": -35.88421290371151
+    },
+    {
+      "scenario": "main-window",
+      "metric": "peak_working_set_bytes",
+      "statistic": "average",
+      "a": 190603264.0,
+      "b": 77410304.0,
+      "a_p95": 190603264.0,
+      "b_p95": 77410304.0,
+      "change_percent": -59.38668500451283
+    },
+    {
+      "scenario": "main-window",
+      "metric": "private_bytes",
+      "statistic": "average",
+      "a": 100530858.66666669,
+      "b": 67057527.46666667,
+      "a_p95": 103292928.0,
+      "b_p95": 69423104.0,
+      "change_percent": -33.29657345411581
+    },
+    {
+      "scenario": "main-window",
+      "metric": "private_working_set_bytes",
+      "statistic": "average",
+      "a": 65178487.46666667,
+      "b": 27583965.866666667,
+      "a_p95": 68067328.0,
+      "b_p95": 29097984.0,
+      "change_percent": -57.67934031796372
+    },
+    {
+      "scenario": "main-window",
+      "metric": "processes",
+      "statistic": "average",
+      "a": 1.0,
+      "b": 1.0,
+      "a_p95": 1.0,
+      "b_p95": 1.0,
+      "change_percent": 0.0
+    },
+    {
+      "scenario": "main-window",
+      "metric": "threads",
+      "statistic": "average",
+      "a": 26.883333333333333,
+      "b": 22.933333333333337,
+      "a_p95": 30.0,
+      "b_p95": 25.0,
+      "change_percent": -14.693118412895211
+    },
+    {
+      "scenario": "main-window",
+      "metric": "user_objects",
+      "statistic": "average",
+      "a": 49.11666666666667,
+      "b": 27.333333333333332,
+      "a_p95": 50.0,
+      "b_p95": 29.0,
+      "change_percent": -44.35018663047167
+    },
+    {
+      "scenario": "main-window",
+      "metric": "working_set_bytes",
+      "statistic": "average",
+      "a": 187323801.6,
+      "b": 74602564.26666667,
+      "a_p95": 190566400.0,
+      "b_p95": 77316096.0,
+      "change_percent": -60.174540752718386
+    },
+    {
+      "scenario": "open-close",
+      "metric": "gdi_objects",
+      "statistic": "p50",
+      "a": 48.0,
+      "b": 25.0,
+      "a_p95": 48.0,
+      "b_p95": 25.0,
+      "change_percent": -47.916666666666664
+    },
+    {
+      "scenario": "open-close",
+      "metric": "handles",
+      "statistic": "p50",
+      "a": 1002.0,
+      "b": 625.0,
+      "a_p95": 1016.0,
+      "b_p95": 656.0,
+      "change_percent": -37.62475049900199
+    },
+    {
+      "scenario": "open-close",
+      "metric": "open_ms",
+      "statistic": "p50",
+      "a": 3.0731,
+      "b": 148.97969999999998,
+      "a_p95": 34.041399999999996,
+      "b_p95": 153.333,
+      "change_percent": 4747.863720672935
+    },
+    {
+      "scenario": "open-close",
+      "metric": "painted_ms",
+      "statistic": "p50",
+      "a": 63.585,
+      "b": 179.7175,
+      "a_p95": 83.5873,
+      "b_p95": 180.4923,
+      "change_percent": 182.64134622945662
+    },
+    {
+      "scenario": "open-close",
+      "metric": "private_bytes",
+      "statistic": "p50",
+      "a": 91795456.0,
+      "b": 32890880.0,
+      "a_p95": 96362496.0,
+      "b_p95": 38580224.0,
+      "change_percent": -64.16938110749186
+    },
+    {
+      "scenario": "open-close",
+      "metric": "user_objects",
+      "statistic": "p50",
+      "a": 48.0,
+      "b": 27.0,
+      "a_p95": 49.0,
+      "b_p95": 27.0,
+      "change_percent": -43.75
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "cpu_percent",
+      "statistic": "average",
+      "a": 1.06759001329049,
+      "b": 0.24738858093659635,
+      "a_p95": 1.9528435952379264,
+      "b_p95": 1.171554696945855,
+      "change_percent": -76.82737962543284
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "cpu_time_ms",
+      "statistic": "average",
+      "a": 2562.5,
+      "b": 593.75,
+      "a_p95": 2562.5,
+      "b_p95": 593.75,
+      "change_percent": -76.82926829268293
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "gdi_objects",
+      "statistic": "average",
+      "a": 55.0,
+      "b": 26.0,
+      "a_p95": 55.0,
+      "b_p95": 26.0,
+      "change_percent": -52.727272727272734
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "gpu_dedicated_bytes",
+      "statistic": "average",
+      "a": 1253376.0,
+      "b": 0.0,
+      "a_p95": 1253376.0,
+      "b_p95": 0.0,
+      "change_percent": -100.0
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "gpu_percent",
+      "statistic": "average",
+      "a": 0.0,
+      "b": 0.083739788463876,
+      "a_p95": 0.0,
+      "b_p95": 0.09661270515574436,
+      "change_percent": null
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "gpu_shared_bytes",
+      "statistic": "average",
+      "a": 1609728.0,
+      "b": 0.0,
+      "a_p95": 1609728.0,
+      "b_p95": 0.0,
+      "change_percent": -100.0
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "handles",
+      "statistic": "average",
+      "a": 948.5,
+      "b": 612.4,
+      "a_p95": 949.0,
+      "b_p95": 620.0,
+      "change_percent": -35.434897206114925
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "io_read_bytes",
+      "statistic": "average",
+      "a": 3268.0,
+      "b": 3972.0,
+      "a_p95": 3268.0,
+      "b_p95": 3972.0,
+      "change_percent": 21.542227662178703
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "io_write_bytes",
+      "statistic": "average",
+      "a": 5579.0,
+      "b": 8170.0,
+      "a_p95": 5579.0,
+      "b_p95": 8170.0,
+      "change_percent": 46.44201469797456
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "peak_private_bytes",
+      "statistic": "average",
+      "a": 89116672.0,
+      "b": 31363072.0,
+      "a_p95": 89116672.0,
+      "b_p95": 31363072.0,
+      "change_percent": -64.80672886886978
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "peak_working_set_bytes",
+      "statistic": "average",
+      "a": 193630208.0,
+      "b": 65249280.0,
+      "a_p95": 193630208.0,
+      "b_p95": 65249280.0,
+      "change_percent": -66.30211748778372
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "private_bytes",
+      "statistic": "average",
+      "a": 82129510.4,
+      "b": 29002820.266666666,
+      "a_p95": 85356544.0,
+      "b_p95": 31084544.0,
+      "change_percent": -64.68648099153083
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "private_working_set_bytes",
+      "statistic": "average",
+      "a": 62935176.53333333,
+      "b": 23057339.733333334,
+      "a_p95": 66748416.0,
+      "b_p95": 24936448.0,
+      "change_percent": -63.363350985245724
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "processes",
+      "statistic": "average",
+      "a": 1.0,
+      "b": 1.0,
+      "a_p95": 1.0,
+      "b_p95": 1.0,
+      "change_percent": 0.0
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "threads",
+      "statistic": "average",
+      "a": 27.116666666666667,
+      "b": 13.7,
+      "a_p95": 29.0,
+      "b_p95": 15.0,
+      "change_percent": -49.47756607252612
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "user_objects",
+      "statistic": "average",
+      "a": 47.916666666666664,
+      "b": 26.0,
+      "a_p95": 48.0,
+      "b_p95": 26.0,
+      "change_percent": -45.7391304347826
+    },
+    {
+      "scenario": "performance-panel",
+      "metric": "working_set_bytes",
+      "statistic": "average",
+      "a": 185844462.93333337,
+      "b": 61429418.666666664,
+      "a_p95": 190005248.0,
+      "b_p95": 63209472.0,
+      "change_percent": -66.9457902069954
+    },
+    {
+      "scenario": "screenshot-overlay",
+      "metric": "gdi_objects",
+      "statistic": "p50",
+      "a": 37.0,
+      "b": 19.0,
+      "a_p95": 46.0,
+      "b_p95": 22.0,
+      "change_percent": -48.64864864864865
+    },
+    {
+      "scenario": "screenshot-overlay",
+      "metric": "handles",
+      "statistic": "p50",
+      "a": 631.0,
+      "b": 354.0,
+      "a_p95": 832.0,
+      "b_p95": 541.0,
+      "change_percent": -43.8985736925515
+    },
+    {
+      "scenario": "screenshot-overlay",
+      "metric": "open_ms",
+      "statistic": "p50",
+      "a": 97.7705,
+      "b": 149.89649999999995,
+      "a_p95": 178.8477,
+      "b_p95": 241.2648,
+      "change_percent": 53.31465012452625
+    },
+    {
+      "scenario": "screenshot-overlay",
+      "metric": "painted_ms",
+      "statistic": "p50",
+      "a": 165.4158,
+      "b": 200.0408,
+      "a_p95": 317.256,
+      "b_p95": 279.6973,
+      "change_percent": 20.93209959387192
+    },
+    {
+      "scenario": "screenshot-overlay",
+      "metric": "private_bytes",
+      "statistic": "p50",
+      "a": 44986368.0,
+      "b": 8925184.0,
+      "a_p95": 164347904.0,
+      "b_p95": 22929408.0,
+      "change_percent": -80.16024765546754
+    },
+    {
+      "scenario": "screenshot-overlay",
+      "metric": "user_objects",
+      "statistic": "p50",
+      "a": 34.0,
+      "b": 17.0,
+      "a_p95": 45.0,
+      "b_p95": 25.0,
+      "change_percent": -50.0
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "cpu_percent",
+      "statistic": "average",
+      "a": 0.0,
+      "b": 0.0,
+      "a_p95": 0.0,
+      "b_p95": 0.0,
+      "change_percent": null
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "cpu_time_ms",
+      "statistic": "average",
+      "a": 0.0,
+      "b": 0.0,
+      "a_p95": 0.0,
+      "b_p95": 0.0,
+      "change_percent": null
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "gdi_objects",
+      "statistic": "average",
+      "a": 0.0,
+      "b": 0.0,
+      "a_p95": 0.0,
+      "b_p95": 0.0,
+      "change_percent": null
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "gpu_dedicated_bytes",
+      "statistic": "average",
+      "a": 0.0,
+      "b": 0.0,
+      "a_p95": 0.0,
+      "b_p95": 0.0,
+      "change_percent": null
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "gpu_percent",
+      "statistic": "average",
+      "a": 0.0,
+      "b": 0.0,
+      "a_p95": 0.0,
+      "b_p95": 0.0,
+      "change_percent": null
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "gpu_shared_bytes",
+      "statistic": "average",
+      "a": 0.0,
+      "b": 0.0,
+      "a_p95": 0.0,
+      "b_p95": 0.0,
+      "change_percent": null
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "handles",
+      "statistic": "average",
+      "a": 395.01666666666665,
+      "b": 233.76666666666668,
+      "a_p95": 397.0,
+      "b_p95": 234.0,
+      "change_percent": -40.82106240243027
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "io_read_bytes",
+      "statistic": "average",
+      "a": 0.0,
+      "b": 0.0,
+      "a_p95": 0.0,
+      "b_p95": 0.0,
+      "change_percent": null
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "io_write_bytes",
+      "statistic": "average",
+      "a": 0.0,
+      "b": 0.0,
+      "a_p95": 0.0,
+      "b_p95": 0.0,
+      "change_percent": null
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "peak_private_bytes",
+      "statistic": "average",
+      "a": 12038144.0,
+      "b": 3051520.0,
+      "a_p95": 12038144.0,
+      "b_p95": 3051520.0,
+      "change_percent": -74.65124191902007
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "peak_working_set_bytes",
+      "statistic": "average",
+      "a": 48697344.0,
+      "b": 18370560.0,
+      "a_p95": 48697344.0,
+      "b_p95": 18370560.0,
+      "change_percent": -62.276053494827146
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "private_bytes",
+      "statistic": "average",
+      "a": 11889937.066666666,
+      "b": 2987076.2666666666,
+      "a_p95": 12001280.0,
+      "b_p95": 3031040.0,
+      "change_percent": -74.87727437144383
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "private_working_set_bytes",
+      "statistic": "average",
+      "a": 8622899.2,
+      "b": 2089642.6666666667,
+      "a_p95": 8695808.0,
+      "b_p95": 2105344.0,
+      "change_percent": -75.76635632402305
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "processes",
+      "statistic": "average",
+      "a": 2.0,
+      "b": 2.0,
+      "a_p95": 2.0,
+      "b_p95": 2.0,
+      "change_percent": 0.0
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "threads",
+      "statistic": "average",
+      "a": 13.183333333333334,
+      "b": 8.466666666666667,
+      "a_p95": 16.0,
+      "b_p95": 10.0,
+      "change_percent": -35.77749683944374
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "user_objects",
+      "statistic": "average",
+      "a": 2.0,
+      "b": 2.0,
+      "a_p95": 2.0,
+      "b_p95": 2.0,
+      "change_percent": 0.0
+    },
+    {
+      "scenario": "service-idle",
+      "metric": "working_set_bytes",
+      "statistic": "average",
+      "a": 48618564.266666666,
+      "b": 18357998.933333337,
+      "a_p95": 48676864.0,
+      "b_p95": 18370560.0,
+      "change_percent": -62.24076294675829
+    },
+    {
+      "scenario": "startup-warm",
+      "metric": "input_idle_ms",
+      "statistic": "p50",
+      "a": 475.8114,
+      "b": 338.08070000000004,
+      "a_p95": 497.6775,
+      "b_p95": 397.9484,
+      "change_percent": -28.946490142943183
+    },
+    {
+      "scenario": "startup-warm",
+      "metric": "window_painted_ms",
+      "statistic": "p50",
+      "a": 1348.3025,
+      "b": 410.823,
+      "a_p95": 1409.0135,
+      "b_p95": 473.4248,
+      "change_percent": -69.53035390796947
+    },
+    {
+      "scenario": "startup-warm",
+      "metric": "window_visible_ms",
+      "statistic": "p50",
+      "a": 1192.13,
+      "b": 292.7206,
+      "a_p95": 1242.1914000000002,
+      "b_p95": 348.72189999999995,
+      "change_percent": -75.44558059943127
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "cpu_percent",
+      "statistic": "average",
+      "a": 0.15623017172564527,
+      "b": 0.07804980362978152,
+      "a_p95": 0.781335946954165,
+      "b_p95": 0.3906666841351972,
+      "change_percent": -50.041785931821
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "cpu_time_ms",
+      "statistic": "average",
+      "a": 375.0,
+      "b": 187.5,
+      "a_p95": 375.0,
+      "b_p95": 187.5,
+      "change_percent": -50.0
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "gdi_objects",
+      "statistic": "average",
+      "a": 37.0,
+      "b": 19.0,
+      "a_p95": 37.0,
+      "b_p95": 19.0,
+      "change_percent": -48.64864864864865
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "gpu_dedicated_bytes",
+      "statistic": "average",
+      "a": 1056768.0,
+      "b": 0.0,
+      "a_p95": 1056768.0,
+      "b_p95": 0.0,
+      "change_percent": -100.0
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "gpu_percent",
+      "statistic": "average",
+      "a": 0.0,
+      "b": 0.010666272264723166,
+      "a_p95": 0.0,
+      "b_p95": 0.01724213112740735,
+      "change_percent": null
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "gpu_shared_bytes",
+      "statistic": "average",
+      "a": 1544192.0,
+      "b": 0.0,
+      "a_p95": 1544192.0,
+      "b_p95": 0.0,
+      "change_percent": -100.0
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "handles",
+      "statistic": "average",
+      "a": 779.3833333333333,
+      "b": 485.3666666666667,
+      "a_p95": 787.0,
+      "b_p95": 492.0,
+      "change_percent": -37.724269187177896
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "io_read_bytes",
+      "statistic": "average",
+      "a": 3266.0,
+      "b": 3972.0,
+      "a_p95": 3266.0,
+      "b_p95": 3972.0,
+      "change_percent": 21.61665646050215
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "io_write_bytes",
+      "statistic": "average",
+      "a": 5560.0,
+      "b": 8170.0,
+      "a_p95": 5560.0,
+      "b_p95": 8170.0,
+      "change_percent": 46.94244604316546
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "peak_private_bytes",
+      "statistic": "average",
+      "a": 48979968.0,
+      "b": 10211328.0,
+      "a_p95": 48979968.0,
+      "b_p95": 10211328.0,
+      "change_percent": -79.15203211239337
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "peak_working_set_bytes",
+      "statistic": "average",
+      "a": 137793536.0,
+      "b": 42106880.0,
+      "a_p95": 137793536.0,
+      "b_p95": 42106880.0,
+      "change_percent": -69.44204987961119
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "private_bytes",
+      "statistic": "average",
+      "a": 47179571.2,
+      "b": 10121147.733333332,
+      "a_p95": 48947200.0,
+      "b_p95": 10194944.0,
+      "change_percent": -78.54760550826428
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "private_working_set_bytes",
+      "statistic": "average",
+      "a": 31997610.666666668,
+      "b": 7457177.6,
+      "a_p95": 34119680.0,
+      "b_p95": 7516160.0,
+      "change_percent": -76.69457986196304
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "processes",
+      "statistic": "average",
+      "a": 1.0,
+      "b": 1.0,
+      "a_p95": 1.0,
+      "b_p95": 1.0,
+      "change_percent": 0.0
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "threads",
+      "statistic": "average",
+      "a": 25.166666666666668,
+      "b": 12.7,
+      "a_p95": 28.0,
+      "b_p95": 14.0,
+      "change_percent": -49.53642384105961
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "user_objects",
+      "statistic": "average",
+      "a": 33.65,
+      "b": 17.0,
+      "a_p95": 34.0,
+      "b_p95": 17.0,
+      "change_percent": -49.47994056463596
+    },
+    {
+      "scenario": "tray-taskbar",
+      "metric": "working_set_bytes",
+      "statistic": "average",
+      "a": 135337642.66666666,
+      "b": 41949593.6,
+      "a_p95": 137777152.0,
+      "b_p95": 42033152.0,
+      "change_percent": -69.00375034363438
+    }
+  ]
+}
