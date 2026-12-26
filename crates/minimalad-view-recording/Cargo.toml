@@ -10,10 +10,8 @@ workspace = true
 
 [dependencies]
 windows.workspace = true
-serde.workspace = true
-serde_json.workspace = true
+windows-numerics.workspace = true
 minimalad-core.workspace = true
 minimalad-win32.workspace = true
 minimalad-toolkit.workspace = true
 minimalad-recording.workspace = true
-minimalad-capture.workspace = true
