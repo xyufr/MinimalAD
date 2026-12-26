@@ -537,7 +537,7 @@ fn remove_signature_copies(folder: &Path) {
     let _ = std::fs::remove_dir(&signatures);
 }
 
-fn delete_at_restart(path: &Path) {
+pub(crate) fn delete_at_restart(path: &Path) {
     let path = wide(path);
     // Only for renamed files. Were it the program itself, the next restart would delete a new installation.
     // SAFETY: the path is null-terminated.

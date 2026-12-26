@@ -6,9 +6,9 @@ use std::process::{Command, Stdio};
 
 use minimalad_win32::shell::known_folder;
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
-use windows::Win32::UI::Shell::FOLDERID_System;
+use windows::Win32::UI::Shell::{FOLDERID_System, FOLDERID_Windows};
 
-use crate::install::is_set_aside;
+use crate::install::{delete_at_restart, is_set_aside};
 use crate::system::{RUN_KEY, RUN_VALUE, SETTINGS_KEY, UNINSTALL_KEY, USER_RUN_VALUE};
 use crate::target::{check_shape, contains, is_link, is_ours};
 use crate::{PROGRAM_NAME, SERVICE_FOLDER, SetupError, Step, System};
@@ -104,6 +104,27 @@ fn remove(path: &Path) -> Result<(), String> {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
         _ => Ok(()),
     }
+}
+
+/// Moves the running `program` out of `folder` and removes that. Windows deletes the moved file at the next restart.
+/// Returns false when that is not possible, for example because Windows is on another drive.
+pub(crate) fn move_away(program: &Path, folder: &Path) -> bool {
+    let temp = known_folder(&FOLDERID_Windows).map(|w| w.join("Temp"));
+    temp.is_some_and(|temp| move_to(program, folder, &temp).inspect(|new| delete_at_restart(new)).is_some())
+}
+
+fn move_to(program: &Path, folder: &Path, temp: &Path) -> Option<PathBuf> {
+    if !contains(folder, program) || program.parent().is_none_or(|p| contains(p, temp)) {
+        return None;
+    }
+    let id = windows::core::GUID::new().ok()?.to_u128();
+    let new = temp.join(format!("MinimalAD-{id:032x}.tmp"));
+    std::fs::rename(program, &new).ok()?;
+    // The C# layout has the program one level deeper. Folders with other files stay.
+    for path in program.ancestors().skip(1).take_while(|p| contains(folder, p)) {
+        let _ = std::fs::remove_dir(path);
+    }
+    Some(new)
 }
 
 /// Deletes `program` as soon as it has ended, and then its folder when that is empty.
@@ -229,6 +250,24 @@ mod tests {
         let report = uninstall(&system, None, false).unwrap();
         assert!(report.delete_self && report.left.is_empty());
         assert_eq!(files(&app), [PROGRAM_NAME]);
+    }
+
+    #[test]
+    fn moves_a_running_program_away() {
+        let dir = TestDir::new();
+        let (folder, temp) = (dir.path().join("app"), dir.path().join("temp"));
+        std::fs::create_dir_all(folder.join("ui")).unwrap();
+        std::fs::create_dir(&temp).unwrap();
+        let program = folder.join("ui").join(PROGRAM_NAME);
+        std::fs::copy(known_folder(&FOLDERID_System).unwrap().join("PING.EXE"), &program).unwrap();
+        let mut running = Command::new(&program).args(["-n", "20", "127.0.0.1"]).stdout(Stdio::null()).spawn().unwrap();
+        let moved = move_to(&program, &folder, &temp);
+        let still_running = running.try_wait().unwrap().is_none();
+        running.kill().unwrap();
+        running.wait().unwrap();
+        assert!(still_running && moved.unwrap().is_file());
+        assert!(!folder.exists());
+        assert_eq!(move_to(&temp.join("x.exe"), &folder, &temp), None);
     }
 
     #[test]

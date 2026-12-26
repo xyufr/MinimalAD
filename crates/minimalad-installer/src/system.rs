@@ -132,6 +132,13 @@ pub struct Installed {
     pub edition: Edition,
 }
 
+impl Installed {
+    /// Whether `program` is part of this installation, and not a portable or downloaded copy.
+    pub fn holds(&self, program: &Path) -> bool {
+        contains(&self.folder, program)
+    }
+}
+
 impl System<'_> {
     pub fn installed(&self) -> Option<Installed> {
         let entry = self.machine.open(UNINSTALL_KEY)?;

@@ -16,7 +16,7 @@ mod uninstall;
 
 pub use args::{CommandLine, Mode};
 pub use elevate::{
-    Action, Facts, Outcome, check_service, decide, execute, run_elevated_setup, run_elevated_uninstall,
+    Action, Facts, Outcome, Removed, check_service, decide, execute, run_elevated_setup, run_elevated_uninstall,
     start_unelevated,
 };
 pub use install::{Options, Plan, Report, install, plan};

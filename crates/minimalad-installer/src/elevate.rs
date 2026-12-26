@@ -46,7 +46,7 @@ pub enum Action {
     CheckService,
     /// Call [`execute`] and exit with its code.
     Execute,
-    /// Call [`run_elevated_setup`] or [`run_elevated_uninstall`], which show the administrator prompt.
+    /// Show the setup or uninstall window, or with `--silent` only the administrator prompt.
     Elevate,
     /// Exit with code 5: administrator rights were expected and are missing.
     NotElevated,
@@ -79,7 +79,9 @@ pub fn decide(line: &CommandLine, facts: Facts) -> Action {
         Mode::StartupSwitch => Action::StartupSwitch,
         Mode::SystemCleanup => Action::SystemCleanup,
         Mode::CheckService => Action::CheckService,
-        Mode::Install | Mode::Uninstall | Mode::Update if facts.elevated => Action::Execute,
+        Mode::Update if facts.elevated => Action::Execute,
+        // Having the rights is no reason to skip the question whether the user wants it.
+        Mode::Install | Mode::Uninstall if facts.elevated && (line.silent || line.helper) => Action::Execute,
         // Without this check a PC with UAC turned off would start one process after the other.
         Mode::Update => Action::NotElevated,
         Mode::Install | Mode::Uninstall if line.helper => Action::NotElevated,
@@ -113,13 +115,23 @@ pub struct Outcome {
     pub mode: Mode,
     pub result: Result<(), SetupError>,
     /// After uninstalling: what could not be removed.
+    pub removed: Removed,
+}
+
+/// The end of uninstalling.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Removed {
+    /// What could not be removed, for the user to read.
     pub left: Vec<String>,
+    /// The program was still running. Its file was moved to the Temp folder of Windows, which deletes it at the next
+    /// restart.
+    pub at_restart: bool,
 }
 
 impl Outcome {
     pub fn exit_code(&self) -> i32 {
         match &self.result {
-            Ok(()) if self.left.is_empty() => 0,
+            Ok(()) if self.removed.left.is_empty() => 0,
             Ok(()) => 1,
             Err(e) => e.exit_code(),
         }
@@ -132,15 +144,17 @@ impl Outcome {
 /// been started again already, the old one if the update failed.
 pub fn execute(system: &System, line: &CommandLine, service_program: &[u8]) -> Outcome {
     // Before anything else and until the end: from now on nobody can exchange the file this program was started from.
-    let _own_file = OpenOptions::new().read(true).share_mode(FILE_SHARE_READ.0).open(&system.program);
+    let own_file = OpenOptions::new().read(true).share_mode(FILE_SHARE_READ.0).open(&system.program);
     let mut progress = ProgressSender::connect(line.progress_pipe.as_deref());
     let cancel = AtomicBool::new(false);
-    let mut left = Vec::new();
+    let mut removed = Removed::default();
     let result = match line.mode {
         _ if !is_elevated() => Err(SetupError::NotElevated),
         Mode::Uninstall => uninstall(system, line.install_dir.as_deref(), line.purge_data).map(|report| {
-            left = report.left.clone();
-            leave(system, &report);
+            drop(own_file); // It would keep the program from being moved.
+            removed.at_restart = leave(system, &report);
+            removed.left = report.left;
+            progress.send(&Message::Removed(removed.clone()));
         }),
         Mode::Update => {
             wait_for_exit(line.wait_pid);
@@ -150,38 +164,49 @@ pub fn execute(system: &System, line: &CommandLine, service_program: &[u8]) -> O
             result.map(drop)
         }
         _ => {
-            let options = options_for_install(system, line);
+            let options = Options::from_command_line(system, line);
             install(system, &options, service_program, &mut |s| progress.step(s), &cancel).map(drop)
         }
     };
     if let Err(e) = &result {
         progress.failed(e);
     }
-    Outcome { mode: line.mode.clone(), result, left }
+    Outcome { mode: line.mode.clone(), result, removed }
 }
 
-fn leave(system: &System, report: &UninstallReport) {
-    if report.delete_self {
+/// Gets rid of the running program. Returns whether that takes until the next restart.
+fn leave(system: &System, report: &UninstallReport) -> bool {
+    // The window that asked for this runs from the same file for as long as the user reads the result. A running
+    // program can be moved away but not deleted.
+    if !report.delete_self {
+        return false;
+    }
+    let moved = crate::uninstall::move_away(&system.program, &report.folder);
+    if !moved {
         let _ = crate::schedule_self_delete(&system.program, &report.folder);
     }
+    moved
 }
 
-fn options_for_install(system: &System, line: &CommandLine) -> Options {
-    let mut options = Options {
-        install_service: !line.no_service,
-        start_with_windows: !line.no_startup,
-        expect_sha256: line.expect_sha256.clone(),
-        ..Options::default()
-    };
-    if let Some(folder) = line.install_dir.clone().or_else(|| system.installed().map(|i| i.folder)) {
-        options.install_dir = folder;
+impl Options {
+    /// What the command line asks for. Without a folder it is the one of the existing installation, or the usual one.
+    pub fn from_command_line(system: &System, line: &CommandLine) -> Self {
+        let mut options = Self {
+            install_service: !line.no_service,
+            start_with_windows: !line.no_startup,
+            expect_sha256: line.expect_sha256.clone(),
+            ..Self::default()
+        };
+        if let Some(folder) = line.install_dir.clone().or_else(|| system.installed().map(|i| i.folder)) {
+            options.install_dir = folder;
+        }
+        options
     }
-    options
 }
 
 /// An update keeps what was chosen when installing.
 fn options_for_update(system: &System, line: &CommandLine) -> Options {
-    let mut options = options_for_install(system, line);
+    let mut options = Options::from_command_line(system, line);
     if system.installed().is_some() {
         options.install_service = !matches!(system.services.state(), Ok(None));
         options.start_with_windows = system.machine.open(RUN_KEY).is_some_and(|k| k.value(RUN_VALUE).is_some());
@@ -211,6 +236,8 @@ pub fn start_unelevated(program: &Path) {
 enum Message {
     Step(Step),
     Failed(SetupError),
+    /// Uninstalling is done.
+    Removed(Removed),
 }
 
 fn pipe_path(id: &str) -> String {
@@ -307,8 +334,8 @@ impl Drop for ProgressReceiver {
     }
 }
 
-/// Runs `program` with administrator rights and waits for it. Blocks as long as that takes.
-fn run_helper(program: &Path, arguments: &str, on_step: &mut dyn FnMut(Step)) -> Result<(), SetupError> {
+/// Runs `program` with administrator rights and waits for it. Blocks as long as that takes. Returns what a removal reported.
+fn run_helper(program: &Path, arguments: &str, on_step: &mut dyn FnMut(Step)) -> Result<Removed, SetupError> {
     let failed = |message: String| SetupError::Failed { step: Step::Check, message, left_behind: Vec::new() };
     let receiver = ProgressReceiver::new().map_err(|e| failed(e.to_string()))?;
     let arguments = format!("{arguments} --helper --progress-pipe {}", receiver.id);
@@ -316,10 +343,11 @@ fn run_helper(program: &Path, arguments: &str, on_step: &mut dyn FnMut(Step)) ->
         LaunchError::Declined => SetupError::Declined,
         LaunchError::Failed(_) => failed(e.to_string()),
     })?;
-    let mut error = None;
+    let (mut error, mut removed) = (None, None);
     let mut handle = |message| match message {
         Message::Step(step) => on_step(step),
         Message::Failed(e) => error = Some(e),
+        Message::Removed(r) => removed = Some(r),
     };
     let code = loop {
         match receiver.messages.recv_timeout(Duration::from_millis(100)) {
@@ -341,8 +369,9 @@ fn run_helper(program: &Path, arguments: &str, on_step: &mut dyn FnMut(Step)) ->
         handle(message);
     }
     match (code, error) {
-        (0, _) => Ok(()),
         (_, Some(error)) => Err(error),
+        (0, None) => Ok(removed.unwrap_or_default()),
+        (_, None) if removed.is_some() => Ok(removed.unwrap_or_default()),
         (5, None) => Err(SetupError::NotElevated),
         (code, None) => Err(failed(format!("Setup ended with code {code}."))),
     }
@@ -351,24 +380,21 @@ fn run_helper(program: &Path, arguments: &str, on_step: &mut dyn FnMut(Step)) ->
 /// Installs with administrator rights, which shows the UAC prompt. Call it on a worker thread; it blocks until the
 /// installation is complete. `on_step` is called for each step that begins.
 pub fn run_elevated_setup(options: &Options, on_step: &mut dyn FnMut(Step)) -> Result<(), SetupError> {
-    run_helper(&own_program()?, &options.arguments(), on_step)
+    run_helper(&own_program()?, &options.arguments(), on_step).map(drop)
 }
 
-/// The same for uninstalling, from a command line without administrator rights. The helper shows the outcome itself
-/// unless `line.silent` is set.
-pub fn run_elevated_uninstall(line: &CommandLine) -> Result<(), SetupError> {
+/// The same for uninstalling. The helper shows nothing.
+pub fn run_elevated_uninstall(line: &CommandLine) -> Result<Removed, SetupError> {
     run_helper(&own_program()?, &uninstall_arguments(line), &mut |_| {})
 }
 
 fn uninstall_arguments(line: &CommandLine) -> String {
-    let mut arguments = String::from("--uninstall");
+    let mut arguments = String::from("--uninstall --silent");
     if let Some(folder) = &line.install_dir {
         arguments.push_str(&format!(" --install-dir {}", quote_argument(&folder.to_string_lossy())));
     }
-    for (set, argument) in [(line.purge_data, " --purge-data"), (line.silent, " --silent")] {
-        if set {
-            arguments.push_str(argument);
-        }
+    if line.purge_data {
+        arguments.push_str(" --purge-data");
     }
     arguments
 }
@@ -410,6 +436,9 @@ mod tests {
             check(&[mode], nothing, Action::Elevate);
             check(&[mode, "--helper"], nothing, Action::NotElevated);
             check(&[mode, "--helper"], elevated, Action::Execute);
+            check(&[mode], elevated, Action::Elevate);
+            check(&[mode, "--silent"], elevated, Action::Execute);
+            check(&[mode, "--silent"], nothing, Action::Elevate);
         }
         check(&["--install-service-only"], nothing, Action::NotElevated);
         check(&["--install-service-only"], elevated, Action::Execute);
@@ -446,9 +475,9 @@ mod tests {
             "--install --silent --install-dir \"C:\\Program Files\\My AD\" --no-service --no-startup"
         );
         let parsed = line(&["--install", "--install-dir", r"C:\Program Files\My AD", "--no-service", "--no-startup"]);
-        assert_eq!(options_for_install(&lab.system(), &parsed), options);
+        assert_eq!(Options::from_command_line(&lab.system(), &parsed), options);
         let uninstall = line(&["--uninstall", "--install-dir", r"C:\A b", "--purge-data", "--silent"]);
-        assert_eq!(uninstall_arguments(&uninstall), "--uninstall --install-dir \"C:\\A b\" --purge-data --silent");
+        assert_eq!(uninstall_arguments(&uninstall), "--uninstall --silent --install-dir \"C:\\A b\" --purge-data");
     }
 
     #[test]
@@ -474,9 +503,12 @@ mod tests {
         sender.step(Step::CopyFiles);
         let error = SetupError::InvalidFolder(PathProblem::Link);
         sender.failed(&error);
+        let removed = Removed { left: vec!["service: é".into()], at_restart: true };
+        sender.send(&Message::Removed(removed.clone()));
         drop(sender);
         assert!(matches!(receiver.messages.recv(), Ok(Message::Step(Step::CopyFiles))));
         assert!(matches!(receiver.messages.recv(), Ok(Message::Failed(e)) if e == error));
+        assert!(matches!(receiver.messages.recv(), Ok(Message::Removed(r)) if r == removed));
         assert!(receiver.messages.recv().is_err());
         drop(receiver);
 
