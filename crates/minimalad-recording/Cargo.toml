@@ -4,6 +4,7 @@ description = "Hardware accelerated screen recording to MP4."
 version.workspace = true
 edition.workspace = true
 publish = false
+build = "build.rs"
 
 [lints]
 workspace = true
@@ -13,4 +14,3 @@ windows.workspace = true
 parking_lot.workspace = true
 minimalad-core.workspace = true
 minimalad-win32.workspace = true
-minimalad-capture.workspace = true
