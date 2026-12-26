@@ -342,7 +342,6 @@ dependencies = [
 name = "minimalad-win32"
 version = "2.0.0"
 dependencies = [
- "minimalad-core",
  "windows",
 ]
 
