@@ -618,6 +618,67 @@ impl<'a> Painter<'a> {
     pub fn draw_icon(&mut self, icon: IconKind, rect: Rect, color: ColorRgba) {
         draw_icon(self, icon, rect, color);
     }
+
+    /// Draws an in-memory top-down 32bpp BGRA image scaled aspect-fit inside `dst`.
+    pub fn draw_bgra_image(&mut self, bgra: &[u8], img_w: u32, img_h: u32, dst: Rect) {
+        if img_w == 0
+            || img_h == 0
+            || dst.w <= 2.0
+            || dst.h <= 2.0
+            || bgra.len() < (img_w as usize * img_h as usize * 4)
+        {
+            return;
+        }
+        use windows::Win32::Graphics::Direct2D::Common::{
+            D2D_SIZE_U, D2D1_ALPHA_MODE_IGNORE, D2D1_PIXEL_FORMAT,
+        };
+        use windows::Win32::Graphics::Direct2D::{
+            D2D1_BITMAP_PROPERTIES1, D2D1_INTERPOLATION_MODE_LINEAR,
+        };
+        use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
+
+        let props = D2D1_BITMAP_PROPERTIES1 {
+            pixelFormat: D2D1_PIXEL_FORMAT {
+                format: DXGI_FORMAT_B8G8R8A8_UNORM,
+                alphaMode: D2D1_ALPHA_MODE_IGNORE,
+            },
+            dpiX: 96.0,
+            dpiY: 96.0,
+            ..Default::default()
+        };
+        let Ok(bmp) = (unsafe {
+            self.ctx.CreateBitmap(
+                D2D_SIZE_U {
+                    width: img_w,
+                    height: img_h,
+                },
+                Some(bgra.as_ptr() as *const std::ffi::c_void),
+                img_w * 4,
+                &props,
+            )
+        }) else {
+            return;
+        };
+
+        let sx = dst.w / img_w as f32;
+        let sy = dst.h / img_h as f32;
+        let scale = sx.min(sy);
+        let draw_w = img_w as f32 * scale;
+        let draw_h = img_h as f32 * scale;
+        let dx = dst.x + (dst.w - draw_w) * 0.5;
+        let dy = dst.y + (dst.h - draw_h) * 0.5;
+        let target_rc = to_d2d_rect(Rect::new(dx, dy, draw_w, draw_h));
+        unsafe {
+            self.ctx.DrawBitmap(
+                &bmp,
+                Some(&target_rc),
+                1.0,
+                D2D1_INTERPOLATION_MODE_LINEAR,
+                None,
+                None,
+            );
+        }
+    }
 }
 
 #[inline]

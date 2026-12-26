@@ -1,11 +1,11 @@
+use crossbeam_channel::{Receiver, Sender, unbounded};
 use minimalad_antivirus::{
     BuiltinClamFormatEngine, CompositeAntivirusEngine, DefenderOptimizationState,
     DefenderOptimizer, FileScanCache, QuarantineItem, QuarantineManager, ScanResult,
     ServiceTelemetrySnapshot, SignatureUpdater, WscComplianceInspector, WscComplianceReport,
 };
 use minimalad_capture::{
-    AnnotationItem, AnnotationTool, BgraFrame, UndoHistory, capture_virtual_desktop,
-    detect_simd_capability,
+    AnnotationItem, AnnotationTool, BgraFrame, UndoHistory, detect_simd_capability,
 };
 use minimalad_cleanup::{CleanupCategory, CleanupResult, run_category};
 use minimalad_core::config::{
@@ -36,6 +36,67 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
+
+pub const WM_BG_RESULT: u32 = WM_APP + 120;
+
+/// Messages delivered from background worker threads to the Win32 UI thread (zero UI blocking).
+pub enum BgEvent {
+    DiskProgress {
+        files: u64,
+        bytes: u64,
+    },
+    DiskComplete(DiskScanTree),
+    CleanupComplete {
+        results: Vec<CleanupResult>,
+        status: Option<String>,
+    },
+    StartupComplete(Vec<StartupItem>),
+    OcrLanguagesComplete(Vec<OcrLanguageInfo>),
+    OcrTextComplete {
+        text: String,
+        status: String,
+    },
+    QuickScanComplete {
+        results: Vec<ScanResult>,
+        status: String,
+    },
+    SignatureUpdateComplete {
+        status: String,
+    },
+    UpdateCheckComplete {
+        status: String,
+        release: Option<AppRelease>,
+        footer: Option<String>,
+    },
+    RefreshAllComplete {
+        volumes: Vec<DiskVolume>,
+        wsc: WscComplianceReport,
+        def_opt: DefenderOptimizationState,
+        status: String,
+    },
+    ServiceTelemetryComplete {
+        snap: ServiceTelemetrySnapshot,
+        latency_us: u64,
+    },
+}
+
+fn post_bg(tx: &Sender<BgEvent>, notify_hwnd: Option<isize>, ev: BgEvent) {
+    let _ = tx.send(ev);
+    if let Some(raw) = notify_hwnd
+        && raw != 0
+    {
+        unsafe {
+            let _ = PostMessageW(
+                Some(HWND(raw as *mut std::ffi::c_void)),
+                WM_BG_RESULT,
+                WPARAM(0),
+                LPARAM(0),
+            );
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum NavTab {
@@ -144,6 +205,7 @@ pub enum UiAction {
     RefreshAll,
     CheckUpdates,
     ScanDiskVolume(String),
+    CancelDiskScan,
     NavigateDiskFolder(u32),
     DiskFolderUp,
     ToggleCleanupCat(CleanupCategory),
@@ -179,10 +241,12 @@ pub enum UiAction {
     InstallerStartInstall,
     InstallerRunPortable,
     DevOverlayCollapse,
+    DevOverlayClose,
     DevOverlayExportCsv,
     DevOverlayExportJson,
     FlyoutTogglePin,
     FlyoutClose,
+    OpenMainDashboard,
 }
 
 #[derive(Debug, Clone)]
@@ -212,8 +276,18 @@ pub struct AppState {
     pub mouse_down: bool,
     pub scroll_y: f32,
     pub hit_targets: Vec<HitTarget>,
+    pub flyout_hit_targets: Vec<HitTarget>,
+    pub dev_hit_targets: Vec<HitTarget>,
     pub nav_indicator_y: Tween,
     pub status_footer: String,
+    pub cached_self_ram_mb: f64,
+    pub pending_capture_overlay: bool,
+    pub pending_open_dashboard: bool,
+
+    // Non-blocking background worker channel
+    pub bg_tx: Sender<BgEvent>,
+    pub bg_rx: Receiver<BgEvent>,
+    pub notify_hwnd: Option<isize>,
 
     // Telemetry & Performance
     pub startup_time_ms: f64,
@@ -247,15 +321,19 @@ pub struct AppState {
     pub disk_current_folder: u32,
     pub disk_file_types: Vec<DiskFileType>,
     pub disk_scanning: bool,
+    pub disk_scan_files: u64,
+    pub disk_scan_bytes: u64,
     pub disk_control: Arc<ScanControl>,
 
     // Cleanup
     pub cleanup_selected: HashSet<CleanupCategory>,
     pub cleanup_results: Vec<CleanupResult>,
+    pub cleanup_scanning: bool,
 
     // Startup
     pub startup_items: Vec<StartupItem>,
     pub startup_loaded: bool,
+    pub startup_scanning: bool,
     pub startup_enabled_only: bool,
     pub startup_hide_windows_tasks: bool,
 
@@ -318,7 +396,9 @@ impl AppState {
         let defender_opt = DefenderOptimizer::query_current_state();
         let volumes = list_volumes();
 
-        let mut state = Self {
+        let (bg_tx, bg_rx) = unbounded();
+        let self_ram_mb = self_snap.private_bytes as f64 / (1024.0 * 1024.0);
+        Self {
             paths,
             config_store,
             config,
@@ -334,8 +414,19 @@ impl AppState {
             mouse_down: false,
             scroll_y: 0.0,
             hit_targets: Vec::with_capacity(64),
+            flyout_hit_targets: Vec::with_capacity(16),
+            dev_hit_targets: Vec::with_capacity(8),
             nav_indicator_y: Tween::settled(0.0),
-            status_footer: language.get("FooterReady").to_string(),
+            status_footer: format!(
+                "{} • F1: Screenshot • Ctrl+F1: Record",
+                language.get("FooterReady")
+            ),
+            cached_self_ram_mb: self_ram_mb,
+            pending_capture_overlay: false,
+            pending_open_dashboard: false,
+            bg_tx,
+            bg_rx,
+            notify_hwnd: None,
             startup_time_ms: startup_instant.elapsed().as_secs_f64() * 1000.0,
             collector,
             perf,
@@ -366,11 +457,15 @@ impl AppState {
             disk_current_folder: 0,
             disk_file_types: Vec::new(),
             disk_scanning: false,
+            disk_scan_files: 0,
+            disk_scan_bytes: 0,
             disk_control: Arc::new(ScanControl::default()),
             cleanup_selected,
             cleanup_results: Vec::new(),
+            cleanup_scanning: false,
             startup_items: Vec::new(),
             startup_loaded: false,
+            startup_scanning: false,
             startup_enabled_only: true,
             startup_hide_windows_tasks: true,
             last_capture: None,
@@ -391,9 +486,149 @@ impl AppState {
             installer_progress: 0.0,
             installer_status: "Ready to install MinimalAD Rust Native (Zero .NET / Zero WebView2)"
                 .to_string(),
-        };
-        state.refresh_service_telemetry();
-        state
+        }
+    }
+
+    pub fn spawn_refresh_service_telemetry(&mut self) {
+        let tx = self.bg_tx.clone();
+        let nh = self.notify_hwnd;
+        let _ = std::thread::Builder::new()
+            .name("mad-ipc-refresh".into())
+            .spawn(move || {
+                let client = PipeIpcClient::new();
+                let req = IpcRequest {
+                    action: "GetTelemetry".to_string(),
+                    target_path: None,
+                    payload_json: None,
+                };
+                if let Ok((resp, lat)) = client.send(&req, 200)
+                    && resp.success
+                    && let Some(payload) = resp.payload_json
+                    && let Ok(snap) = serde_json::from_str::<ServiceTelemetrySnapshot>(&payload)
+                {
+                    post_bg(
+                        &tx,
+                        nh,
+                        BgEvent::ServiceTelemetryComplete {
+                            snap,
+                            latency_us: lat,
+                        },
+                    );
+                }
+            });
+    }
+
+    /// Drains all completed background worker events on the UI thread (non-blocking).
+    pub fn drain_bg_events(&mut self) -> bool {
+        let mut changed = false;
+        while let Ok(ev) = self.bg_rx.try_recv() {
+            changed = true;
+            match ev {
+                BgEvent::DiskProgress { files, bytes } => {
+                    self.disk_scan_files = files;
+                    self.disk_scan_bytes = bytes;
+                    self.status_footer = format!(
+                        "Scanning disk... {} files ({})",
+                        minimalad_core::format::format_int_commas(files),
+                        minimalad_core::format::format_bytes(bytes)
+                    );
+                }
+                BgEvent::DiskComplete(tree) => {
+                    self.disk_scanning = false;
+                    self.disk_current_folder = 0;
+                    self.disk_file_types = tree.file_types(0);
+                    self.status_footer = format!(
+                        "Scanned {} files in {:.0} ms",
+                        minimalad_core::format::format_int_commas(tree.nodes[0].files as u64),
+                        tree.elapsed_ms
+                    );
+                    self.disk_tree = Some(tree);
+                }
+                BgEvent::CleanupComplete { results, status } => {
+                    self.cleanup_scanning = false;
+                    self.cleanup_results = results;
+                    if let Some(s) = status {
+                        self.status_footer = s;
+                    }
+                }
+                BgEvent::StartupComplete(items) => {
+                    self.startup_scanning = false;
+                    self.startup_loaded = true;
+                    self.status_footer = format!("Loaded {} startup items", items.len());
+                    self.startup_items = items;
+                }
+                BgEvent::OcrLanguagesComplete(langs) => {
+                    self.ocr_languages = langs;
+                }
+                BgEvent::OcrTextComplete { text, status } => {
+                    self.ocr_result_text = text;
+                    self.status_footer = status;
+                }
+                BgEvent::QuickScanComplete { results, status } => {
+                    self.manual_scan_results = results;
+                    self.status_footer = status;
+                    self.spawn_refresh_service_telemetry();
+                }
+                BgEvent::SignatureUpdateComplete { status } => {
+                    self.status_footer = status;
+                    self.spawn_refresh_service_telemetry();
+                }
+                BgEvent::UpdateCheckComplete {
+                    status,
+                    release,
+                    footer,
+                } => {
+                    self.update_status = status;
+                    self.available_release = release;
+                    if let Some(f) = footer {
+                        self.status_footer = f;
+                    }
+                }
+                BgEvent::RefreshAllComplete {
+                    volumes,
+                    wsc,
+                    def_opt,
+                    status,
+                } => {
+                    self.volumes = volumes;
+                    self.wsc_report = wsc;
+                    self.defender_opt = def_opt;
+                    self.status_footer = status;
+                }
+                BgEvent::ServiceTelemetryComplete { snap, latency_us } => {
+                    self.telemetry = snap;
+                    self.last_ipc_latency_us = latency_us;
+                }
+            }
+        }
+        changed
+    }
+
+    pub fn spawn_ocr_for_frame(&mut self, frame: BgraFrame) {
+        self.last_capture = Some(frame.clone());
+        self.active_tab = NavTab::Screenshot;
+        self.status_footer = "Running offline Windows OCR...".to_string();
+        let lang = self.prefs.ocr_language.clone();
+        let tx = self.bg_tx.clone();
+        let nh = self.notify_hwnd;
+        let _ = std::thread::Builder::new()
+            .name("mad-ocr".into())
+            .spawn(move || {
+                let (text, status) = match minimalad_ocr::recognize_bgra(
+                    &frame.data,
+                    frame.width,
+                    frame.height,
+                    lang.as_deref(),
+                ) {
+                    Ok(txt) if txt.is_empty() => (
+                        "(No text detected)".to_string(),
+                        "Offline Windows OCR complete (no text detected)".to_string(),
+                    ),
+                    Ok(txt) => (txt, "Offline Windows OCR complete".to_string()),
+                    Err(e) => (String::new(), format!("OCR error: {e}")),
+                };
+                post_bg(&tx, nh, BgEvent::OcrTextComplete { text, status });
+            });
     }
 
     pub fn ensure_local_antivirus(&mut self) {
@@ -459,6 +694,10 @@ impl AppState {
             &self.config.performance_monitor,
         );
         self.perf = snap;
+        if main_visible || self.dev_overlay_open {
+            let sp = sample_self_process();
+            self.cached_self_ram_mb = sp.private_bytes as f64 / (1024.0 * 1024.0);
+        }
 
         // Only sample Developer Performance Overlay when enabled (0 overhead when closed!)
         if self.dev_overlay_open {
@@ -556,15 +795,27 @@ impl AppState {
                 let idx = NavTab::ALL.iter().position(|&t| t == tab).unwrap_or(0);
                 self.nav_indicator_y
                     .animate_to(idx as f32 * 42.0, 160, reduced);
-                if tab == NavTab::Startup && !self.startup_loaded {
-                    self.startup_items = read_startup_inventory();
-                    self.startup_loaded = true;
+                if tab == NavTab::Startup && !self.startup_loaded && !self.startup_scanning {
+                    self.spawn_startup_scan();
                 }
-                if tab == NavTab::Cleanup && self.cleanup_results.is_empty() {
-                    self.scan_cleanup_categories();
+                if tab == NavTab::Cleanup
+                    && self.cleanup_results.is_empty()
+                    && !self.cleanup_scanning
+                {
+                    self.spawn_cleanup_scan();
                 }
                 if tab == NavTab::Screenshot && self.ocr_languages.is_empty() {
-                    self.ocr_languages = available_ocr_languages();
+                    let tx = self.bg_tx.clone();
+                    let nh = self.notify_hwnd;
+                    let _ = std::thread::Builder::new()
+                        .name("mad-ocr-langs".into())
+                        .spawn(move || {
+                            post_bg(
+                                &tx,
+                                nh,
+                                BgEvent::OcrLanguagesComplete(available_ocr_languages()),
+                            );
+                        });
                 }
             }
             UiAction::SelectAvSub(sub) => self.av_subtab = sub,
@@ -636,27 +887,54 @@ impl AppState {
             UiAction::QuickScanDownloads => {
                 let dl = MinimalAdPaths::user_profile().join("Downloads");
                 self.ensure_local_antivirus();
-                if let Some(eng) = &self.local_engine {
-                    let sum = eng.scan_directory(&dl, &self.config);
-                    self.manual_scan_results = sum.sample_results;
-                    self.status_footer = format!(
-                        "Scanned {} files in {:.0} ms ({} threats, {} cache hits)",
-                        sum.total_evaluated,
-                        sum.elapsed_milliseconds,
-                        sum.threat_count,
-                        sum.cache_hit_count
-                    );
+                if let Some(eng) = self.local_engine.clone() {
+                    let cfg = self.config.clone();
+                    let tx = self.bg_tx.clone();
+                    let nh = self.notify_hwnd;
+                    self.status_footer = format!("Scanning {}...", dl.display());
+                    let _ = std::thread::Builder::new()
+                        .name("mad-quick-scan".into())
+                        .spawn(move || {
+                            let sum = eng.scan_directory(&dl, &cfg);
+                            let status = format!(
+                                "Scanned {} files in {:.0} ms ({} threats, {} cache hits)",
+                                sum.total_evaluated,
+                                sum.elapsed_milliseconds,
+                                sum.threat_count,
+                                sum.cache_hit_count
+                            );
+                            post_bg(
+                                &tx,
+                                nh,
+                                BgEvent::QuickScanComplete {
+                                    results: sum.sample_results,
+                                    status,
+                                },
+                            );
+                        });
                 }
-                self.refresh_service_telemetry();
             }
             UiAction::UpdateSignatures => {
                 self.ensure_local_antivirus();
-                if let Some(eng) = &self.local_engine {
-                    let upd = SignatureUpdater::new(Arc::clone(eng.builtin()));
-                    let res = upd.update(&self.config);
-                    self.status_footer = res.message;
+                if let Some(eng) = self.local_engine.clone() {
+                    let cfg = self.config.clone();
+                    let tx = self.bg_tx.clone();
+                    let nh = self.notify_hwnd;
+                    self.status_footer = "Updating signature database...".to_string();
+                    let _ = std::thread::Builder::new()
+                        .name("mad-sig-update".into())
+                        .spawn(move || {
+                            let upd = SignatureUpdater::new(Arc::clone(eng.builtin()));
+                            let res = upd.update(&cfg);
+                            post_bg(
+                                &tx,
+                                nh,
+                                BgEvent::SignatureUpdateComplete {
+                                    status: res.message,
+                                },
+                            );
+                        });
                 }
-                self.refresh_service_telemetry();
             }
             UiAction::ClearScanCache => {
                 self.ensure_local_antivirus();
@@ -665,33 +943,66 @@ impl AppState {
                     let _ = eng.cache().save();
                 }
                 self.status_footer = "Scan cache cleared.".to_string();
-                self.refresh_service_telemetry();
+                self.spawn_refresh_service_telemetry();
             }
             UiAction::RefreshAll => {
-                self.volumes = list_volumes();
-                self.wsc_report = WscComplianceInspector::inspect();
-                self.defender_opt = DefenderOptimizer::query_current_state();
-                self.refresh_service_telemetry();
-                self.status_footer = format!("Refreshed • SIMD: {:?}", detect_simd_capability());
+                let tx = self.bg_tx.clone();
+                let nh = self.notify_hwnd;
+                self.status_footer = "Refreshing system status...".to_string();
+                self.spawn_refresh_service_telemetry();
+                let _ = std::thread::Builder::new()
+                    .name("mad-refresh".into())
+                    .spawn(move || {
+                        let volumes = list_volumes();
+                        let wsc = WscComplianceInspector::inspect();
+                        let def_opt = DefenderOptimizer::query_current_state();
+                        let status = format!("Refreshed • SIMD: {:?}", detect_simd_capability());
+                        post_bg(
+                            &tx,
+                            nh,
+                            BgEvent::RefreshAllComplete {
+                                volumes,
+                                wsc,
+                                def_opt,
+                                status,
+                            },
+                        );
+                    });
             }
             UiAction::CheckUpdates => {
-                let cur = AppVersion::parse(minimalad_core::APP_VERSION)
-                    .unwrap_or(AppVersion(2, 0, 0, 0));
-                match minimalad_update::check_for_update(&cur) {
-                    Ok(Some(rel)) => {
-                        self.update_status = format!("Update to v{}", rel.version.format_short());
-                        self.available_release = Some(rel);
-                    }
-                    Ok(None) => {
-                        self.update_status = self.language.get("UpdateLatest").to_string();
-                    }
-                    Err(e) => {
-                        self.update_status = "Update check offline".to_string();
-                        self.status_footer = format!("Update check: {e}");
-                    }
-                }
+                let latest_lbl = self.language.get("UpdateLatest").to_string();
+                let tx = self.bg_tx.clone();
+                let nh = self.notify_hwnd;
+                self.update_status = "Checking...".to_string();
+                let _ = std::thread::Builder::new()
+                    .name("mad-update-check".into())
+                    .spawn(move || {
+                        let cur = AppVersion::parse(minimalad_core::APP_VERSION)
+                            .unwrap_or(AppVersion(2, 0, 0, 0));
+                        let ev = match minimalad_update::check_for_update(&cur) {
+                            Ok(Some(rel)) => BgEvent::UpdateCheckComplete {
+                                status: format!("Update to v{}", rel.version.format_short()),
+                                release: Some(rel),
+                                footer: None,
+                            },
+                            Ok(None) => BgEvent::UpdateCheckComplete {
+                                status: latest_lbl,
+                                release: None,
+                                footer: None,
+                            },
+                            Err(e) => BgEvent::UpdateCheckComplete {
+                                status: "Update check offline".to_string(),
+                                release: None,
+                                footer: Some(format!("Update check: {e}")),
+                            },
+                        };
+                        post_bg(&tx, nh, ev);
+                    });
             }
             UiAction::ScanDiskVolume(path) => {
+                if self.disk_scanning {
+                    self.disk_control.cancel();
+                }
                 let target = if path.is_empty() {
                     MinimalAdPaths::user_profile()
                         .to_string_lossy()
@@ -700,18 +1011,45 @@ impl AppState {
                     path
                 };
                 self.disk_control = Arc::new(ScanControl::default());
-                let tree = DiskUsageScanner::scan::<fn(minimalad_disk::DiskScanProgress)>(
-                    &target,
-                    Arc::clone(&self.disk_control),
-                    None,
-                );
-                self.disk_current_folder = 0;
-                self.disk_file_types = tree.file_types(0);
-                self.status_footer = format!(
-                    "Scanned {} files in {:.0} ms",
-                    tree.nodes[0].files, tree.elapsed_ms
-                );
-                self.disk_tree = Some(tree);
+                self.disk_scanning = true;
+                self.disk_scan_files = 0;
+                self.disk_scan_bytes = 0;
+                self.status_footer = format!("Scanning {target} in background...");
+                let ctrl = Arc::clone(&self.disk_control);
+                let tx = self.bg_tx.clone();
+                let nh = self.notify_hwnd;
+                let _ = std::thread::Builder::new()
+                    .name("mad-disk-scan".into())
+                    .spawn(move || {
+                        let last_emit = std::sync::Mutex::new(Instant::now());
+                        let tx_p = tx.clone();
+                        let tree = DiskUsageScanner::scan(
+                            &target,
+                            ctrl,
+                            Some(Arc::new(move |prog: minimalad_disk::DiskScanProgress| {
+                                if let Ok(mut guard) = last_emit.lock()
+                                    && guard.elapsed().as_millis() >= 180
+                                {
+                                    *guard = Instant::now();
+                                    post_bg(
+                                        &tx_p,
+                                        nh,
+                                        BgEvent::DiskProgress {
+                                            files: prog.files,
+                                            bytes: prog.allocated,
+                                        },
+                                    );
+                                }
+                            })),
+                        );
+                        post_bg(&tx, nh, BgEvent::DiskComplete(tree));
+                    });
+            }
+            UiAction::CancelDiskScan => {
+                if self.disk_scanning {
+                    self.disk_control.cancel();
+                    self.status_footer = "Cancelling disk scan...".to_string();
+                }
             }
             UiAction::NavigateDiskFolder(id) => {
                 if let Some(tree) = &self.disk_tree
@@ -736,27 +1074,53 @@ impl AppState {
                     self.cleanup_selected.insert(cat);
                 }
             }
-            UiAction::ScanCleanup => self.scan_cleanup_categories(),
-            UiAction::RunCleanup => {
-                let cancel = AtomicBool::new(false);
-                let mut total_freed = 0u64;
-                let mut total_files = 0u64;
-                for cat in CleanupCategory::ALL {
-                    if self.cleanup_selected.contains(&cat) && !cat.needs_admin() {
-                        let r = run_category(cat, true, &cancel);
-                        total_freed += r.bytes;
-                        total_files += r.files;
-                    }
+            UiAction::ScanCleanup => {
+                if !self.cleanup_scanning {
+                    self.spawn_cleanup_scan();
                 }
-                self.scan_cleanup_categories();
-                self.status_footer = format!(
-                    "Cleaned {total_files} files ({})",
-                    minimalad_core::format::format_bytes(total_freed)
-                );
+            }
+            UiAction::RunCleanup => {
+                if !self.cleanup_scanning {
+                    self.cleanup_scanning = true;
+                    let selected = self.cleanup_selected.clone();
+                    let tx = self.bg_tx.clone();
+                    let nh = self.notify_hwnd;
+                    self.status_footer = "Cleaning selected categories...".to_string();
+                    let _ = std::thread::Builder::new()
+                        .name("mad-cleanup-run".into())
+                        .spawn(move || {
+                            let cancel = AtomicBool::new(false);
+                            let mut total_freed = 0u64;
+                            let mut total_files = 0u64;
+                            for cat in CleanupCategory::ALL {
+                                if selected.contains(&cat) && !cat.needs_admin() {
+                                    let r = run_category(cat, true, &cancel);
+                                    total_freed += r.bytes;
+                                    total_files += r.files;
+                                }
+                            }
+                            let results: Vec<CleanupResult> = CleanupCategory::ALL
+                                .into_iter()
+                                .map(|c| run_category(c, false, &cancel))
+                                .collect();
+                            post_bg(
+                                &tx,
+                                nh,
+                                BgEvent::CleanupComplete {
+                                    results,
+                                    status: Some(format!(
+                                        "Cleaned {total_files} files ({})",
+                                        minimalad_core::format::format_bytes(total_freed)
+                                    )),
+                                },
+                            );
+                        });
+                }
             }
             UiAction::RefreshStartup => {
-                self.startup_items = read_startup_inventory();
-                self.startup_loaded = true;
+                if !self.startup_scanning {
+                    self.spawn_startup_scan();
+                }
             }
             UiAction::ToggleStartupFilterEnabled => {
                 self.startup_enabled_only = !self.startup_enabled_only;
@@ -787,34 +1151,12 @@ impl AppState {
                     }
                 }
             }
-            UiAction::TakeScreenshot => match capture_virtual_desktop() {
-                Ok(frame) => {
-                    self.status_footer =
-                        format!("Captured {}x{} screenshot", frame.width, frame.height);
-                    self.last_capture = Some(frame);
-                    self.active_tab = NavTab::Screenshot;
-                }
-                Err(e) => self.status_footer = format!("Screenshot failed: {e}"),
-            },
+            UiAction::TakeScreenshot => {
+                self.pending_capture_overlay = true;
+            }
             UiAction::RunOcrOnLastCapture => {
-                if let Some(frame) = &self.last_capture {
-                    let lang = self.prefs.ocr_language.as_deref();
-                    match minimalad_ocr::recognize_bgra(
-                        &frame.data,
-                        frame.width,
-                        frame.height,
-                        lang,
-                    ) {
-                        Ok(txt) => {
-                            self.ocr_result_text = if txt.is_empty() {
-                                "(No text detected)".to_string()
-                            } else {
-                                txt
-                            };
-                            self.status_footer = "Offline Windows OCR complete".to_string();
-                        }
-                        Err(e) => self.status_footer = format!("OCR error: {e}"),
-                    }
+                if let Some(frame) = self.last_capture.clone() {
+                    self.spawn_ocr_for_frame(frame);
                 }
             }
             UiAction::CopyLastCapture => {
@@ -997,6 +1339,14 @@ impl AppState {
             UiAction::DevOverlayCollapse => {
                 self.dev_overlay_collapsed = !self.dev_overlay_collapsed;
             }
+            UiAction::DevOverlayClose => {
+                self.dev_overlay_open = false;
+                self.prefs.dev_overlay_enabled = false;
+                self.save_user_prefs();
+            }
+            UiAction::OpenMainDashboard => {
+                self.pending_open_dashboard = true;
+            }
             UiAction::DevOverlayExportCsv => {
                 let p = MinimalAdPaths::user_profile()
                     .join("Desktop")
@@ -1021,11 +1371,61 @@ impl AppState {
         }
     }
 
-    fn scan_cleanup_categories(&mut self) {
+    fn spawn_cleanup_scan(&mut self) {
+        self.cleanup_scanning = true;
+        self.status_footer = "Scanning cleanup categories in background...".to_string();
+        let tx = self.bg_tx.clone();
+        let nh = self.notify_hwnd;
+        let _ = std::thread::Builder::new()
+            .name("mad-cleanup-scan".into())
+            .spawn(move || {
+                let cancel = AtomicBool::new(false);
+                let results: Vec<CleanupResult> = CleanupCategory::ALL
+                    .into_iter()
+                    .map(|c| run_category(c, false, &cancel))
+                    .collect();
+                post_bg(
+                    &tx,
+                    nh,
+                    BgEvent::CleanupComplete {
+                        results,
+                        status: Some("Cleanup scan complete".to_string()),
+                    },
+                );
+            });
+    }
+
+    fn spawn_startup_scan(&mut self) {
+        self.startup_scanning = true;
+        self.status_footer = "Scanning startup items & verifying signatures...".to_string();
+        let tx = self.bg_tx.clone();
+        let nh = self.notify_hwnd;
+        let _ = std::thread::Builder::new()
+            .name("mad-startup-scan".into())
+            .spawn(move || {
+                let items = read_startup_inventory();
+                post_bg(&tx, nh, BgEvent::StartupComplete(items));
+            });
+    }
+
+    /// Synchronous helper used solely by offline `--capture-ui-screenshots` QA.
+    pub fn load_qa_sync_data(&mut self) {
+        self.startup_items = read_startup_inventory();
+        self.startup_loaded = true;
         let cancel = AtomicBool::new(false);
         self.cleanup_results = CleanupCategory::ALL
             .into_iter()
             .map(|c| run_category(c, false, &cancel))
             .collect();
+        if let Ok(cwd) = std::env::current_dir() {
+            let tree = DiskUsageScanner::scan::<fn(minimalad_disk::DiskScanProgress)>(
+                &cwd.to_string_lossy(),
+                Arc::new(ScanControl::default()),
+                None,
+            );
+            self.disk_current_folder = 0;
+            self.disk_file_types = tree.file_types(0);
+            self.disk_tree = Some(tree);
+        }
     }
 }

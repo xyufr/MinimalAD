@@ -1,4 +1,5 @@
-use crate::state::{AppState, NavTab, UiAction};
+use crate::overlay::{CaptureOverlay, OverlayOutcome, WM_OVERLAY_DONE};
+use crate::state::{AppState, NavTab, UiAction, WM_BG_RESULT};
 use crate::views::{
     render_dev_overlay, render_installer_window, render_main_window, render_performance_flyout,
     render_taskbar_modes_preview,
@@ -22,13 +23,15 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{VK_DOWN, VK_ESCAPE, VK_RETURN,
 use windows::Win32::UI::WindowsAndMessaging::{
     CW_USEDEFAULT, CreateMenu, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu,
     DestroyWindow, DispatchMessageW, GWLP_USERDATA, GetClientRect, GetCursorPos, GetMessageW,
-    GetWindowLongPtrW, IDC_ARROW, KillTimer, LoadCursorW, MF_SEPARATOR, MF_STRING, MSG,
-    PostQuitMessage, RegisterClassExW, SW_HIDE, SW_RESTORE, SW_SHOW, SetForegroundWindow, SetTimer,
-    SetWindowLongPtrW, ShowWindow, TPM_BOTTOMALIGN, TPM_LEFTALIGN, TrackPopupMenu,
-    TranslateMessage, WM_CLOSE, WM_COMMAND, WM_DESTROY, WM_DPICHANGED, WM_HOTKEY, WM_KEYDOWN,
-    WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_PAINT, WM_POWERBROADCAST,
-    WM_RBUTTONUP, WM_SIZE, WM_TIMER, WNDCLASSEXW, WS_EX_APPWINDOW, WS_EX_TOPMOST,
-    WS_OVERLAPPEDWINDOW, WS_POPUP, WS_VISIBLE,
+    GetWindowLongPtrW, HTCAPTION, HTCLIENT, IDC_ARROW, KillTimer, LoadCursorW, MF_SEPARATOR,
+    MF_STRING, MSG, PostQuitMessage, RegisterClassExW, SPI_GETWORKAREA, SW_HIDE, SW_RESTORE,
+    SW_SHOW, SWP_NOSIZE, SWP_NOZORDER, SetForegroundWindow, SetTimer, SetWindowLongPtrW,
+    SetWindowPos, ShowWindow, SystemParametersInfoW, TPM_BOTTOMALIGN, TPM_LEFTALIGN,
+    TrackPopupMenu, TranslateMessage, WA_INACTIVE, WM_ACTIVATE, WM_CLOSE, WM_COMMAND, WM_DESTROY,
+    WM_DPICHANGED, WM_HOTKEY, WM_KEYDOWN, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP,
+    WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCHITTEST, WM_PAINT, WM_POWERBROADCAST, WM_RBUTTONUP, WM_SIZE,
+    WM_TIMER, WNDCLASSEXW, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_OVERLAPPEDWINDOW,
+    WS_POPUP, WS_VISIBLE,
 };
 use windows_core::PCWSTR;
 
@@ -58,6 +61,7 @@ struct WindowHost {
     flyout_surface: Option<RenderSurface>,
     dev_hwnd: Option<HWND>,
     dev_surface: Option<RenderSurface>,
+    overlay: Option<Box<CaptureOverlay>>,
     tray: Option<TrayIcon>,
     taskbar: Option<TaskbarMonitorHost>,
     installer_mode: bool,
@@ -69,6 +73,39 @@ struct WindowHost {
 }
 
 impl WindowHost {
+    fn open_screenshot_overlay(&mut self) {
+        self.state.pending_capture_overlay = false;
+        if self.overlay.is_some() {
+            return;
+        }
+        // Close unpinned flyout before snapping screen so it doesn't obscure user content
+        if self.state.flyout_open && !self.state.flyout_pinned {
+            self.state.flyout_open = false;
+            self.sync_secondary_windows();
+        }
+        match CaptureOverlay::open(self.hwnd) {
+            Ok(ov) => self.overlay = Some(ov),
+            Err(e) => {
+                self.state.status_footer = format!("Screenshot failed: {e}");
+                self.request_repaint();
+            }
+        }
+    }
+
+    fn process_pending_ui_requests(&mut self) {
+        if self.state.pending_capture_overlay {
+            self.open_screenshot_overlay();
+        }
+        if self.state.pending_open_dashboard {
+            self.state.pending_open_dashboard = false;
+            self.visible = true;
+            unsafe {
+                let _ = ShowWindow(self.hwnd, SW_RESTORE);
+                let _ = SetForegroundWindow(self.hwnd);
+            }
+            self.ensure_main_surface();
+        }
+    }
     fn ensure_main_surface(&mut self) {
         if self.surface.is_some() || !self.visible {
             return;
@@ -155,8 +192,11 @@ impl WindowHost {
     fn sync_secondary_windows(&mut self) {
         let self_ptr = self as *mut WindowHost as isize;
         if self.state.flyout_open {
+            let (fw, fh_px) = (464, 660);
+            let (fx, fy) = work_area_bottom_right(fw, fh_px, 12);
             if self.flyout_hwnd.is_none() {
-                let (fh, fs) = create_popup_window(FLYOUT_CLASS, 464, 660, flyout_wnd_proc);
+                let (fh, fs) =
+                    create_popup_window(FLYOUT_CLASS, fx, fy, fw, fh_px, flyout_wnd_proc);
                 if let Some(h) = fh {
                     unsafe {
                         SetWindowLongPtrW(h, GWLP_USERDATA, self_ptr);
@@ -168,11 +208,20 @@ impl WindowHost {
                 && let Some(fh) = self.flyout_hwnd
             {
                 let dpi = get_window_dpi(fh) as f32;
-                self.flyout_surface = RenderSurface::new(fh, 464, 660, dpi).ok();
+                let mut rc = RECT::default();
+                let _ = unsafe { GetClientRect(fh, &mut rc) };
+                let cw = (rc.right - rc.left).max(1) as u32;
+                let ch = (rc.bottom - rc.top).max(1) as u32;
+                self.flyout_surface = RenderSurface::new(fh, cw, ch, dpi).ok();
             }
             if let Some(fh) = self.flyout_hwnd {
+                let is_dark = self.state.prefs.theme.palette().is_dark;
+                apply_window_chrome(fh, is_dark, None, false, false);
                 unsafe {
+                    let _ = SetWindowPos(fh, None, fx, fy, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
                     let _ = ShowWindow(fh, SW_SHOW);
+                    let _ = SetForegroundWindow(fh);
+                    let _ = InvalidateRect(Some(fh), None, false);
                 }
             }
         } else {
@@ -186,8 +235,11 @@ impl WindowHost {
         }
 
         if self.state.dev_overlay_open {
+            let (dw, dh_px) = (320, 320);
+            let (dx, dy) = work_area_top_right(dw, 16);
             if self.dev_hwnd.is_none() {
-                let (dh, ds) = create_popup_window(DEV_HUD_CLASS, 320, 320, dev_hud_wnd_proc);
+                let (dh, ds) =
+                    create_popup_window(DEV_HUD_CLASS, dx, dy, dw, dh_px, dev_hud_wnd_proc);
                 if let Some(h) = dh {
                     unsafe {
                         SetWindowLongPtrW(h, GWLP_USERDATA, self_ptr);
@@ -199,11 +251,16 @@ impl WindowHost {
                 && let Some(dh) = self.dev_hwnd
             {
                 let dpi = get_window_dpi(dh) as f32;
-                self.dev_surface = RenderSurface::new(dh, 320, 320, dpi).ok();
+                let mut rc = RECT::default();
+                let _ = unsafe { GetClientRect(dh, &mut rc) };
+                let cw = (rc.right - rc.left).max(1) as u32;
+                let ch = (rc.bottom - rc.top).max(1) as u32;
+                self.dev_surface = RenderSurface::new(dh, cw, ch, dpi).ok();
             }
             if let Some(dh) = self.dev_hwnd {
                 unsafe {
                     let _ = ShowWindow(dh, SW_SHOW);
+                    let _ = InvalidateRect(Some(dh), None, false);
                 }
             }
         } else {
@@ -342,6 +399,9 @@ pub fn run_gui(state: AppState, opts: &LaunchOptions) -> Result<(), String> {
         Some(TaskbarMonitorHost::new(hwnd))
     };
 
+    let mut state = state;
+    state.notify_hwnd = Some(hwnd.0 as isize);
+
     let host = Box::new(WindowHost {
         state,
         hwnd,
@@ -350,6 +410,7 @@ pub fn run_gui(state: AppState, opts: &LaunchOptions) -> Result<(), String> {
         flyout_surface: None,
         dev_hwnd: None,
         dev_surface: None,
+        overlay: None,
         tray,
         taskbar,
         installer_mode: opts.install_ui,
@@ -362,21 +423,38 @@ pub fn run_gui(state: AppState, opts: &LaunchOptions) -> Result<(), String> {
     let host_ptr = Box::into_raw(host);
     unsafe {
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, host_ptr as isize);
-        if let Some(fh) = (*host_ptr).flyout_hwnd {
-            SetWindowLongPtrW(fh, GWLP_USERDATA, host_ptr as isize);
-        }
-        if let Some(dh) = (*host_ptr).dev_hwnd {
-            SetWindowLongPtrW(dh, GWLP_USERDATA, host_ptr as isize);
-        }
     }
 
     unsafe {
         (*host_ptr).apply_theme_chrome();
         if !opts.install_ui {
-            let _ = register_global_hotkey(hwnd, HOTKEY_SCREENSHOT, HotkeySpec::DEFAULT_SCREENSHOT);
-            let _ = register_global_hotkey(hwnd, HOTKEY_RECORDING, HotkeySpec::DEFAULT_RECORDING);
+            (*host_ptr).state.spawn_refresh_service_telemetry();
+            let ss_spec = HotkeySpec::parse(&(*host_ptr).state.prefs.screenshot_hotkey)
+                .unwrap_or(HotkeySpec::DEFAULT_SCREENSHOT);
+            let mut ss_label = ss_spec.format_display();
+            if !register_global_hotkey(hwnd, HOTKEY_SCREENSHOT, ss_spec) {
+                // Fallback if F1 is already claimed by another app (e.g., an older MinimalAD instance)
+                let alt_f1 = HotkeySpec {
+                    modifiers: 0x0001, // MOD_ALT
+                    vk: ss_spec.vk,
+                };
+                if register_global_hotkey(hwnd, HOTKEY_SCREENSHOT, alt_f1) {
+                    ss_label = format!("{} (F1 busy)", alt_f1.format_display());
+                } else {
+                    ss_label = "F1 unavailable (claimed by another app)".to_string();
+                }
+            }
+            let rec_spec = HotkeySpec::parse(&(*host_ptr).state.prefs.recording_hotkey)
+                .unwrap_or(HotkeySpec::DEFAULT_RECORDING);
+            let _ = register_global_hotkey(hwnd, HOTKEY_RECORDING, rec_spec);
             let _ =
                 register_global_hotkey(hwnd, HOTKEY_DEV_OVERLAY, HotkeySpec::DEFAULT_DEV_OVERLAY);
+            (*host_ptr).state.status_footer = format!(
+                "{} • Screenshot: {} • Record: {}",
+                (*host_ptr).state.language.get("FooterReady"),
+                ss_label,
+                rec_spec.format_display()
+            );
             let interval = (*host_ptr)
                 .state
                 .config
@@ -405,8 +483,52 @@ pub fn run_gui(state: AppState, opts: &LaunchOptions) -> Result<(), String> {
     Ok(())
 }
 
+fn work_area_bottom_right(w: i32, h: i32, margin: i32) -> (i32, i32) {
+    let mut wa = RECT::default();
+    let ok = unsafe {
+        SystemParametersInfoW(
+            SPI_GETWORKAREA,
+            0,
+            Some(&mut wa as *mut RECT as *mut std::ffi::c_void),
+            Default::default(),
+        )
+        .is_ok()
+    };
+    if ok {
+        (
+            (wa.right - w - margin).max(wa.left + margin),
+            (wa.bottom - h - margin).max(wa.top + margin),
+        )
+    } else {
+        (80, 80)
+    }
+}
+
+fn work_area_top_right(w: i32, margin: i32) -> (i32, i32) {
+    let mut wa = RECT::default();
+    let ok = unsafe {
+        SystemParametersInfoW(
+            SPI_GETWORKAREA,
+            0,
+            Some(&mut wa as *mut RECT as *mut std::ffi::c_void),
+            Default::default(),
+        )
+        .is_ok()
+    };
+    if ok {
+        (
+            (wa.right - w - margin).max(wa.left + margin),
+            wa.top + margin,
+        )
+    } else {
+        (80, 80)
+    }
+}
+
 fn create_popup_window(
     class_name: &str,
+    x: i32,
+    y: i32,
     w: i32,
     h: i32,
     proc: unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM) -> LRESULT,
@@ -426,12 +548,12 @@ fn create_popup_window(
     }
     let Ok(hwnd) = (unsafe {
         CreateWindowExW(
-            WS_EX_TOPMOST,
+            WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
             PCWSTR(cls_w.as_ptr()),
             PCWSTR::null(),
             WS_POPUP,
-            80,
-            80,
+            x,
+            y,
             w,
             h,
             None,
@@ -538,8 +660,51 @@ unsafe extern "system" fn main_wnd_proc(
                 host.state.handle_action(act);
                 host.apply_theme_chrome();
                 host.sync_secondary_windows();
+                host.process_pending_ui_requests();
             }
             host.request_repaint();
+            LRESULT(0)
+        }
+        WM_MOUSEWHEEL => {
+            let delta = ((wparam.0 >> 16) as i16) as f32;
+            host.state.scroll_y = (host.state.scroll_y - delta * 0.4).clamp(0.0, 2400.0);
+            host.request_repaint();
+            LRESULT(0)
+        }
+        WM_BG_RESULT => {
+            if host.state.drain_bg_events() {
+                host.request_repaint();
+            }
+            LRESULT(0)
+        }
+        WM_OVERLAY_DONE => {
+            if let Some(mut ov) = host.overlay.take()
+                && let Some(outcome) = ov.outcome.take()
+            {
+                match outcome {
+                    OverlayOutcome::Cancelled => {
+                        host.state.status_footer = "Screenshot cancelled".to_string();
+                    }
+                    OverlayOutcome::Copied { frame, status } => {
+                        host.state.last_capture = Some(frame);
+                        host.state.status_footer = status;
+                    }
+                    OverlayOutcome::Saved { frame, status } => {
+                        host.state.last_capture = Some(frame);
+                        host.state.status_footer = status;
+                    }
+                    OverlayOutcome::RunOcr { frame } => {
+                        host.state.spawn_ocr_for_frame(frame);
+                        host.visible = true;
+                        unsafe {
+                            let _ = ShowWindow(hwnd, SW_RESTORE);
+                            let _ = SetForegroundWindow(hwnd);
+                        }
+                        host.ensure_main_surface();
+                    }
+                }
+                host.request_repaint();
+            }
             LRESULT(0)
         }
         WM_KEYDOWN => {
@@ -612,11 +777,7 @@ unsafe extern "system" fn main_wnd_proc(
         WM_HOTKEY => {
             match wparam.0 as i32 {
                 HOTKEY_SCREENSHOT => {
-                    host.state.handle_action(UiAction::TakeScreenshot);
-                    host.visible = true;
-                    unsafe {
-                        let _ = ShowWindow(hwnd, SW_RESTORE);
-                    }
+                    host.open_screenshot_overlay();
                 }
                 HOTKEY_RECORDING => host.state.handle_action(UiAction::ToggleRecording),
                 HOTKEY_DEV_OVERLAY => {
@@ -668,7 +829,9 @@ unsafe extern "system" fn main_wnd_proc(
                     host.sync_secondary_windows();
                     host.request_repaint();
                 }
-                CMD_SCREENSHOT => host.state.handle_action(UiAction::TakeScreenshot),
+                CMD_SCREENSHOT => {
+                    host.open_screenshot_overlay();
+                }
                 CMD_RECORD => host.state.handle_action(UiAction::ToggleRecording),
                 CMD_DEV_OVERLAY => {
                     host.state.handle_action(UiAction::ToggleDevOverlay);
@@ -737,23 +900,61 @@ unsafe extern "system" fn flyout_wnd_proc(
     lparam: LPARAM,
 ) -> LRESULT {
     let ptr = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } as *mut WindowHost;
-    if !ptr.is_null() && msg == WM_PAINT {
-        let host = unsafe { &mut *ptr };
-        let mut ps = PAINTSTRUCT::default();
-        unsafe {
-            BeginPaint(hwnd, &mut ps);
-        }
-        if let Some(surf) = host.flyout_surface.as_mut() {
-            let (w, h) = surf.size_dip();
-            let st = &mut host.state;
-            let _ = surf.render(|p| render_performance_flyout(p, st, w, h));
-        }
-        unsafe {
-            let _ = EndPaint(hwnd, &ps);
-        }
-        return LRESULT(0);
+    if ptr.is_null() {
+        return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
     }
-    unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
+    let host = unsafe { &mut *ptr };
+    match msg {
+        WM_PAINT => {
+            let mut ps = PAINTSTRUCT::default();
+            unsafe {
+                BeginPaint(hwnd, &mut ps);
+            }
+            if let Some(surf) = host.flyout_surface.as_mut() {
+                let (w, h) = surf.size_dip();
+                let st = &mut host.state;
+                let _ = surf.render(|p| render_performance_flyout(p, st, w, h));
+            }
+            unsafe {
+                let _ = EndPaint(hwnd, &ps);
+            }
+            LRESULT(0)
+        }
+        WM_LBUTTONUP => {
+            let scale = get_window_dpi(hwnd) as f32 / 96.0;
+            let x = (lparam.0 as i16) as f32 / scale;
+            let y = ((lparam.0 >> 16) as i16) as f32 / scale;
+            let hit = host
+                .state
+                .flyout_hit_targets
+                .iter()
+                .rev()
+                .find(|t| t.rect.contains(x, y))
+                .map(|t| t.action.clone());
+            if let Some(act) = hit {
+                host.state.handle_action(act);
+                host.sync_secondary_windows();
+                host.process_pending_ui_requests();
+                host.request_repaint();
+            }
+            LRESULT(0)
+        }
+        WM_KEYDOWN => {
+            if wparam.0 as u16 == VK_ESCAPE.0 {
+                host.state.flyout_open = false;
+                host.sync_secondary_windows();
+            }
+            LRESULT(0)
+        }
+        WM_ACTIVATE => {
+            if (wparam.0 & 0xFFFF) as u32 == WA_INACTIVE && !host.state.flyout_pinned {
+                host.state.flyout_open = false;
+                host.sync_secondary_windows();
+            }
+            LRESULT(0)
+        }
+        _ => unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
+    }
 }
 
 unsafe extern "system" fn dev_hud_wnd_proc(
@@ -763,23 +964,72 @@ unsafe extern "system" fn dev_hud_wnd_proc(
     lparam: LPARAM,
 ) -> LRESULT {
     let ptr = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } as *mut WindowHost;
-    if !ptr.is_null() && msg == WM_PAINT {
-        let host = unsafe { &mut *ptr };
-        let mut ps = PAINTSTRUCT::default();
-        unsafe {
-            BeginPaint(hwnd, &mut ps);
-        }
-        if let Some(surf) = host.dev_surface.as_mut() {
-            let (w, h) = surf.size_dip();
-            let st = &host.state;
-            let _ = surf.render(|p| render_dev_overlay(p, st, w, h));
-        }
-        unsafe {
-            let _ = EndPaint(hwnd, &ps);
-        }
-        return LRESULT(0);
+    if ptr.is_null() {
+        return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
     }
-    unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
+    let host = unsafe { &mut *ptr };
+    match msg {
+        WM_PAINT => {
+            let mut ps = PAINTSTRUCT::default();
+            unsafe {
+                BeginPaint(hwnd, &mut ps);
+            }
+            if let Some(surf) = host.dev_surface.as_mut() {
+                let (w, h) = surf.size_dip();
+                let st = &mut host.state;
+                let _ = surf.render(|p| render_dev_overlay(p, st, w, h));
+            }
+            unsafe {
+                let _ = EndPaint(hwnd, &ps);
+            }
+            LRESULT(0)
+        }
+        WM_NCHITTEST => {
+            // Allow dragging the HUD from anywhere except the close button in the top-right
+            let scale = get_window_dpi(hwnd) as f32 / 96.0;
+            let mut pt = POINT {
+                x: (lparam.0 as i16) as i32,
+                y: ((lparam.0 >> 16) as i16) as i32,
+            };
+            unsafe {
+                let _ = windows::Win32::Graphics::Gdi::ScreenToClient(hwnd, &mut pt);
+            }
+            let x = pt.x as f32 / scale;
+            let y = pt.y as f32 / scale;
+            let on_btn = host
+                .state
+                .dev_hit_targets
+                .iter()
+                .any(|t| t.rect.contains(x, y));
+            LRESULT(if on_btn { HTCLIENT } else { HTCAPTION } as isize)
+        }
+        WM_LBUTTONUP => {
+            let scale = get_window_dpi(hwnd) as f32 / 96.0;
+            let x = (lparam.0 as i16) as f32 / scale;
+            let y = ((lparam.0 >> 16) as i16) as f32 / scale;
+            let hit = host
+                .state
+                .dev_hit_targets
+                .iter()
+                .rev()
+                .find(|t| t.rect.contains(x, y))
+                .map(|t| t.action.clone());
+            if let Some(act) = hit {
+                host.state.handle_action(act);
+                host.sync_secondary_windows();
+                host.request_repaint();
+            }
+            LRESULT(0)
+        }
+        WM_KEYDOWN => {
+            if wparam.0 as u16 == VK_ESCAPE.0 {
+                host.state.dev_overlay_open = false;
+                host.sync_secondary_windows();
+            }
+            LRESULT(0)
+        }
+        _ => unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
+    }
 }
 
 /// Automated real Direct2D + DirectWrite visual QA exporter: renders every major view,
@@ -796,12 +1046,8 @@ pub fn capture_all_ui_screenshots(state: &mut AppState, out_dir: &Path) -> Resul
         state.sample_performance_tick(true, 1200, 1800, 60.0);
         std::thread::sleep(std::time::Duration::from_millis(25));
     }
-    // Load real startup, cleanup, and a real local directory scan for Treemap screenshot
-    state.handle_action(UiAction::SelectNav(NavTab::Startup));
-    state.handle_action(UiAction::SelectNav(NavTab::Cleanup));
-    if let Ok(cwd) = std::env::current_dir() {
-        state.handle_action(UiAction::ScanDiskVolume(cwd.to_string_lossy().into_owned()));
-    }
+    // Load real startup, cleanup, and a real local directory scan synchronously for offline QA
+    state.load_qa_sync_data();
     state.handle_action(UiAction::SelectNav(NavTab::Overview));
 
     let save_png = |name: &str, w: u32, h: u32, bgra: Vec<u8>| -> Result<(), String> {

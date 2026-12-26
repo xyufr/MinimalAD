@@ -70,10 +70,7 @@ pub fn render_main_window(p: &mut Painter<'_>, state: &mut AppState, width: f32,
         pal.text_secondary,
         TextAlign::Left,
     );
-    let right_meta = format!(
-        "Rust Native • {:.1} MB RAM",
-        minimalad_win32::process::sample_self_process().private_bytes as f64 / (1024.0 * 1024.0)
-    );
+    let right_meta = format!("Rust Native • {:.1} MB RAM", state.cached_self_ram_mb);
     p.draw_text(
         &right_meta,
         Rect::new(footer.right() - 210.0, footer.y, 194.0, footer.h),
@@ -1532,6 +1529,43 @@ fn render_disk_usage(p: &mut Painter<'_>, state: &mut AppState, pal: &ThemePalet
         TextAlign::Left,
     );
 
+    if state.disk_scanning {
+        let msg = format!(
+            "Scanning in background... {} files ({})",
+            format_int_commas(state.disk_scan_files),
+            format_bytes(state.disk_scan_bytes)
+        );
+        p.draw_text(
+            &msg,
+            Rect::new(
+                left_card.x + 24.0,
+                left_card.y + left_card.h * 0.36,
+                left_card.w - 48.0,
+                28.0,
+            ),
+            14.0,
+            FontWeight::SemiBold,
+            pal.text_primary,
+            TextAlign::Center,
+        );
+        draw_button(
+            p,
+            state,
+            pal,
+            Rect::new(
+                left_card.x + (left_card.w - 130.0) * 0.5,
+                left_card.y + left_card.h * 0.36 + 44.0,
+                130.0,
+                34.0,
+            ),
+            "Cancel Scan",
+            None,
+            false,
+            UiAction::CancelDiskScan,
+        );
+        return;
+    }
+
     if state.disk_tree.is_none() {
         p.draw_text(
             "Click any drive above or 'Scan User Folder' to analyze disk usage with interactive Treemap visualization.",
@@ -2181,16 +2215,27 @@ fn render_screenshot(p: &mut Painter<'_>, state: &mut AppState, pal: &ThemePalet
         pal.text_primary,
         TextAlign::Left,
     );
-    p.draw_text_ex(
-        "Supports Rectangle, Ellipse, Arrow, Polyline, Pencil, Highlighter, SIMD Mosaic/Blur/Blackout, Text, Eraser, Undo/Redo, Color Picker, Pinned Image, Scrolling Capture (50M-px PDF safety), PNG/JPEG/BMP/A4 PDF.",
-        Rect::new(preview.x + 16.0, preview.y + 48.0, preview.w - 32.0, 96.0),
-        12.5,
-        FontWeight::Regular,
-        pal.text_secondary,
-        TextAlign::Left,
-        true,
-        false,
-    );
+    if let Some(frame) = &state.last_capture {
+        let img_dst = Rect::new(
+            preview.x + 14.0,
+            preview.y + 44.0,
+            preview.w - 28.0,
+            (preview.h - 58.0).max(80.0),
+        );
+        p.fill_rounded_rect(img_dst, 6.0, pal.bg_sidebar);
+        p.draw_bgra_image(&frame.data, frame.width, frame.height, img_dst.inset(4.0));
+    } else {
+        p.draw_text_ex(
+            "Supports Rectangle, Ellipse, Arrow, Polyline, Pencil, Highlighter, SIMD Mosaic/Blur/Blackout, Text, Eraser, Undo/Redo, Color Picker, Pinned Image, Scrolling Capture (50M-px PDF safety), PNG/JPEG/BMP/A4 PDF.",
+            Rect::new(preview.x + 16.0, preview.y + 48.0, preview.w - 32.0, 96.0),
+            12.5,
+            FontWeight::Regular,
+            pal.text_secondary,
+            TextAlign::Left,
+            true,
+            false,
+        );
+    }
 
     let ocr_card = Rect::new(preview.right() + SPACE_3, body_y, right_w, body_h);
     p.draw_card(
@@ -2572,6 +2617,7 @@ pub fn render_performance_flyout(
     width: f32,
     height: f32,
 ) {
+    state.flyout_hit_targets.clear();
     let pal = state.prefs.theme.palette();
     p.clear(pal.fly_bg);
     p.stroke_rounded_rect(
@@ -2581,11 +2627,11 @@ pub fn render_performance_flyout(
         pal.fly_border,
     );
 
-    // Header with time range pills + pin icon
+    // Header with time range pills + pin + close button
     p.draw_text(
         "System Performance Monitor",
-        Rect::new(16.0, 12.0, 215.0, 22.0),
-        15.0,
+        Rect::new(16.0, 12.0, 195.0, 22.0),
+        14.5,
         FontWeight::Bold,
         pal.fly_text,
         TextAlign::Left,
@@ -2595,20 +2641,29 @@ pub fn render_performance_flyout(
             "{} ms • Native Win32/NT/DXGI",
             state.config.performance_monitor.refresh_interval_ms
         ),
-        Rect::new(16.0, 34.0, 215.0, 16.0),
+        Rect::new(16.0, 34.0, 195.0, 16.0),
         11.0,
         FontWeight::Regular,
         pal.fly_sub_text,
         TextAlign::Left,
     );
-    let fly_ranges = [
-        (HistoryRange::Seconds60, "60s"),
-        (HistoryRange::Minutes5, "5m"),
-        (HistoryRange::Minutes30, "30m"),
-        (HistoryRange::Hours24, "24h"),
-    ];
-    let mut frx = width - 44.0;
-    let pin_rc = Rect::new(width - 38.0, 14.0, 24.0, 24.0);
+    let close_rc = Rect::new(width - 36.0, 14.0, 24.0, 24.0);
+    p.fill_rounded_rect(close_rc, 6.0, pal.fly_pill_bg);
+    p.draw_text(
+        "×",
+        close_rc,
+        14.0,
+        FontWeight::Bold,
+        pal.fly_sub_text,
+        TextAlign::Center,
+    );
+    state.flyout_hit_targets.push(HitTarget {
+        rect: close_rc,
+        action: UiAction::FlyoutClose,
+        label: "Close Flyout".to_string(),
+    });
+
+    let pin_rc = Rect::new(width - 64.0, 14.0, 24.0, 24.0);
     p.fill_rounded_rect(
         pin_rc,
         6.0,
@@ -2627,6 +2682,19 @@ pub fn render_performance_flyout(
             pal.fly_sub_text
         },
     );
+    state.flyout_hit_targets.push(HitTarget {
+        rect: pin_rc,
+        action: UiAction::FlyoutTogglePin,
+        label: "Pin Flyout".to_string(),
+    });
+
+    let fly_ranges = [
+        (HistoryRange::Seconds60, "60s"),
+        (HistoryRange::Minutes5, "5m"),
+        (HistoryRange::Minutes30, "30m"),
+        (HistoryRange::Hours24, "24h"),
+    ];
+    let mut frx = pin_rc.x - 4.0;
     for &(r, lbl) in fly_ranges.iter().rev() {
         frx -= 36.0;
         let rc = Rect::new(frx, 14.0, 34.0, 24.0);
@@ -2652,6 +2720,11 @@ pub fn render_performance_flyout(
             },
             TextAlign::Center,
         );
+        state.flyout_hit_targets.push(HitTarget {
+            rect: rc,
+            action: UiAction::SelectHistoryRange(r),
+            label: lbl.to_string(),
+        });
         frx -= 3.0;
     }
 
@@ -2944,7 +3017,8 @@ pub fn render_performance_flyout(
 }
 
 /// Renders the optional Developer Performance Overlay HUD (Section 9).
-pub fn render_dev_overlay(p: &mut Painter<'_>, state: &AppState, width: f32, height: f32) {
+pub fn render_dev_overlay(p: &mut Painter<'_>, state: &mut AppState, width: f32, height: f32) {
+    state.dev_hit_targets.clear();
     let m = &state.dev_metrics;
     let mb = 1024.0 * 1024.0;
     p.clear(ColorRgba::rgba(14, 18, 26, 240));
@@ -2957,12 +3031,27 @@ pub fn render_dev_overlay(p: &mut Painter<'_>, state: &AppState, width: f32, hei
 
     p.draw_text(
         "MinimalAD Developer Perf HUD",
-        Rect::new(12.0, 10.0, width - 24.0, 20.0),
+        Rect::new(12.0, 10.0, width - 44.0, 20.0),
         12.5,
         FontWeight::Bold,
         ColorRgba::rgb(0x74, 0xE5, 0xD2),
         TextAlign::Left,
     );
+    let close_rc = Rect::new(width - 30.0, 8.0, 22.0, 22.0);
+    p.fill_rounded_rect(close_rc, 5.0, ColorRgba::rgba(255, 255, 255, 24));
+    p.draw_text(
+        "×",
+        close_rc,
+        13.0,
+        FontWeight::Bold,
+        ColorRgba::rgb(0xE8, 0xED, 0xF5),
+        TextAlign::Center,
+    );
+    state.dev_hit_targets.push(HitTarget {
+        rect: close_rc,
+        action: UiAction::DevOverlayClose,
+        label: "Close Dev HUD".to_string(),
+    });
     let rows = [
         ("Process CPU", format!("{:.2}%", m.process_cpu_percent)),
         (

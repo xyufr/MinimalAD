@@ -114,10 +114,10 @@ impl TaskbarMonitorHost {
     ) {
         if !cfg.enabled || cfg.placement_mode == TaskbarPlacementMode::TrayOnly {
             self.effective_placement = TaskbarPlacementMode::TrayOnly;
-            if let Some(p) = &self.primary {
+            if let Some(p) = self.primary.as_mut() {
                 p.hide();
             }
-            for s in &self.secondaries {
+            for s in &mut self.secondaries {
                 s.hide();
             }
             return;
@@ -177,6 +177,11 @@ struct TaskbarStripWindow {
     height: i32,
     embedded_into: Option<HWND>,
     embed_rejected: bool,
+    last_geom: (i32, i32, i32, i32, bool),
+    shown: bool,
+    cached_font: windows::Win32::Graphics::Gdi::HFONT,
+    cached_bold_font: windows::Win32::Graphics::Gdi::HFONT,
+    cached_font_key: (i32, String),
 }
 
 impl TaskbarStripWindow {
@@ -222,18 +227,88 @@ impl TaskbarStripWindow {
             height: 0,
             embedded_into: None,
             embed_rejected: false,
+            last_geom: (0, 0, 0, 0, false),
+            shown: false,
+            cached_font: windows::Win32::Graphics::Gdi::HFONT::default(),
+            cached_bold_font: windows::Win32::Graphics::Gdi::HFONT::default(),
+            cached_font_key: (0, String::new()),
         })
     }
 
     fn reset_embed_state(&mut self) {
         self.embedded_into = None;
         self.embed_rejected = false;
+        self.shown = false;
+        self.last_geom = (0, 0, 0, 0, false);
     }
 
-    fn hide(&self) {
-        unsafe {
-            let _ = ShowWindow(self.hwnd, SW_HIDE);
+    fn hide(&mut self) {
+        if self.shown {
+            self.shown = false;
+            unsafe {
+                let _ = ShowWindow(self.hwnd, SW_HIDE);
+            }
         }
+    }
+
+    fn ensure_fonts(
+        &mut self,
+        font_h: i32,
+        family: &str,
+    ) -> (
+        windows::Win32::Graphics::Gdi::HFONT,
+        windows::Win32::Graphics::Gdi::HFONT,
+    ) {
+        if self.cached_font_key.0 == font_h
+            && self.cached_font_key.1 == family
+            && !self.cached_font.is_invalid()
+            && !self.cached_bold_font.is_invalid()
+        {
+            return (self.cached_font, self.cached_bold_font);
+        }
+        unsafe {
+            if !self.cached_font.is_invalid() {
+                let _ = DeleteObject(self.cached_font.into());
+            }
+            if !self.cached_bold_font.is_invalid() {
+                let _ = DeleteObject(self.cached_bold_font.into());
+            }
+            let fam_w = to_wide(family);
+            self.cached_font = CreateFontW(
+                font_h,
+                0,
+                0,
+                0,
+                FW_SEMIBOLD.0 as i32,
+                0,
+                0,
+                0,
+                windows::Win32::Graphics::Gdi::FONT_CHARSET(0),
+                windows::Win32::Graphics::Gdi::FONT_OUTPUT_PRECISION(0),
+                windows::Win32::Graphics::Gdi::FONT_CLIP_PRECISION(0),
+                windows::Win32::Graphics::Gdi::FONT_QUALITY(5),
+                0,
+                PCWSTR(fam_w.as_ptr()),
+            );
+            self.cached_bold_font = CreateFontW(
+                font_h,
+                0,
+                0,
+                0,
+                FW_BOLD.0 as i32,
+                0,
+                0,
+                0,
+                windows::Win32::Graphics::Gdi::FONT_CHARSET(0),
+                windows::Win32::Graphics::Gdi::FONT_OUTPUT_PRECISION(0),
+                windows::Win32::Graphics::Gdi::FONT_CLIP_PRECISION(0),
+                windows::Win32::Graphics::Gdi::FONT_QUALITY(5),
+                0,
+                PCWSTR(fam_w.as_ptr()),
+            );
+        }
+        self.cached_font_key = (font_h, family.to_string());
+        (self.cached_font, self.cached_bold_font)
     }
 
     fn ensure_dib(&mut self, w: i32, h: i32) -> bool {
@@ -372,26 +447,34 @@ impl TaskbarStripWindow {
             AlphaFormat: AC_SRC_ALPHA as u8,
         };
 
+        let geom = (pos_x, pos_y, w, actual_h, is_embedded);
+        let geom_changed = !self.shown || self.last_geom != geom;
         unsafe {
-            let _ = ShowWindow(self.hwnd, SW_SHOWNOACTIVATE);
-            let _ = SetWindowPos(
-                self.hwnd,
-                if is_embedded {
-                    None
-                } else {
-                    Some(HWND_TOPMOST)
-                },
-                pos_x,
-                pos_y,
-                w,
-                actual_h,
-                SWP_NOACTIVATE
-                    | if is_embedded {
-                        SWP_NOZORDER
+            if !self.shown {
+                let _ = ShowWindow(self.hwnd, SW_SHOWNOACTIVATE);
+                self.shown = true;
+            }
+            if geom_changed {
+                let _ = SetWindowPos(
+                    self.hwnd,
+                    if is_embedded {
+                        None
                     } else {
-                        Default::default()
+                        Some(HWND_TOPMOST)
                     },
-            );
+                    pos_x,
+                    pos_y,
+                    w,
+                    actual_h,
+                    SWP_NOACTIVATE
+                        | if is_embedded {
+                            SWP_NOZORDER
+                        } else {
+                            Default::default()
+                        },
+                );
+                self.last_geom = geom;
+            }
             let ulw_ok = UpdateLayeredWindow(
                 self.hwnd,
                 None,
@@ -442,7 +525,7 @@ impl TaskbarStripWindow {
 
     #[allow(clippy::too_many_arguments)]
     fn draw_strip(
-        &self,
+        &mut self,
         snap: &PerfSnapshot,
         sparkline: &[PerfHistoryPoint],
         cfg: &PerformanceMonitorConfig,
@@ -494,45 +577,9 @@ impl TaskbarStripWindow {
         let gap = (cfg.item_spacing as f32 * scale) as i32;
         let pad_x = (10.0 * scale) as i32;
 
-        // Create crisp Segoe UI font for GDI text pass
+        // Reuse cached Segoe UI GDI fonts (zero per-second font creation churn)
         let font_h = -((cfg.font_size as f32 * scale * 1.25).round() as i32);
-        let fam_w = to_wide(&cfg.font_family);
-        let font = unsafe {
-            CreateFontW(
-                font_h,
-                0,
-                0,
-                0,
-                FW_SEMIBOLD.0 as i32,
-                0,
-                0,
-                0,
-                windows::Win32::Graphics::Gdi::FONT_CHARSET(0),
-                windows::Win32::Graphics::Gdi::FONT_OUTPUT_PRECISION(0),
-                windows::Win32::Graphics::Gdi::FONT_CLIP_PRECISION(0),
-                windows::Win32::Graphics::Gdi::FONT_QUALITY(5), // CLEARTYPE_QUALITY
-                0,
-                PCWSTR(fam_w.as_ptr()),
-            )
-        };
-        let bold_font = unsafe {
-            CreateFontW(
-                font_h,
-                0,
-                0,
-                0,
-                FW_BOLD.0 as i32,
-                0,
-                0,
-                0,
-                windows::Win32::Graphics::Gdi::FONT_CHARSET(0),
-                windows::Win32::Graphics::Gdi::FONT_OUTPUT_PRECISION(0),
-                windows::Win32::Graphics::Gdi::FONT_CLIP_PRECISION(0),
-                windows::Win32::Graphics::Gdi::FONT_QUALITY(5),
-                0,
-                PCWSTR(fam_w.as_ptr()),
-            )
-        };
+        let (font, bold_font) = self.ensure_fonts(font_h, &cfg.font_family);
 
         for (idx, &kind) in metrics.iter().enumerate() {
             let sx = pad_x + idx as i32 * (slot_w + gap);
@@ -649,11 +696,6 @@ impl TaskbarStripWindow {
                 *px = rgb | 0xFF00_0000;
             }
         }
-
-        unsafe {
-            let _ = DeleteObject(font.into());
-            let _ = DeleteObject(bold_font.into());
-        }
     }
 
     fn draw_gdi_text(
@@ -680,6 +722,12 @@ impl Drop for TaskbarStripWindow {
         unsafe {
             if !self.hwnd.0.is_null() {
                 let _ = DestroyWindow(self.hwnd);
+            }
+            if !self.cached_font.is_invalid() {
+                let _ = DeleteObject(self.cached_font.into());
+            }
+            if !self.cached_bold_font.is_invalid() {
+                let _ = DeleteObject(self.cached_bold_font.into());
             }
             if !self.dib.is_invalid() {
                 let _ = DeleteObject(self.dib.into());
