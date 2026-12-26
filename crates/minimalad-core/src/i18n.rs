@@ -92,6 +92,15 @@ pub fn set_language(language: Language) {
     CURRENT.store(language as u8, Ordering::Relaxed);
 }
 
+/// Between the parts of a list that is one sentence.
+pub fn list_separator() -> &'static str {
+    match current() {
+        Language::English => "; ",
+        Language::French => "\u{202F}; ",
+        Language::Chinese => "；",
+    }
+}
+
 fn table(language: Language) -> Table {
     let index = language as usize;
     if let Some(table) = TABLES.read().unwrap_or_else(|e| e.into_inner())[index] {

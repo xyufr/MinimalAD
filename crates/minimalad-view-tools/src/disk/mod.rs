@@ -31,7 +31,7 @@ use work::{Deleted, Places, Scanned, Shared, lock};
 const MAX_CHILDREN: usize = 1000;
 const MAX_LARGE_FILES: usize = 250;
 const MAX_CONFIRM_LINES: usize = 8;
-/// How long a scan is kept while the page is hidden, for example during a screen recording. It can take over 50 MB.
+/// How long a scan is kept while the window is hidden, for example during a screen recording. It can take over 50 MB.
 const KEEP_HIDDEN: Duration = Duration::from_secs(5 * 60);
 const SEARCH_DELAY: Duration = Duration::from_millis(300);
 
@@ -62,11 +62,21 @@ impl Page for DiskUsagePage {
         self.disk.borrow_mut().ui(ui, area);
     }
 
+    fn wake(&mut self) {
+        self.disk.borrow_mut().collect();
+    }
+
     fn visible(&mut self, visible: bool) {
+        self.disk.borrow_mut().want_places |= visible;
+    }
+
+    fn window_closed(&mut self) {
+        self.release();
+    }
+
+    fn window_visible(&mut self, visible: bool) {
         self.release = None;
-        let mut disk = self.disk.borrow_mut();
-        disk.want_places |= visible;
-        if !visible && disk.holds_much() {
+        if !visible && self.disk.borrow().holds_much() {
             let weak = Rc::downgrade(&self.disk);
             self.release = Some(Timer::after(KEEP_HIDDEN, move || {
                 if let Some(disk) = weak.upgrade() {
@@ -299,12 +309,35 @@ impl Disk {
         if std::mem::take(&mut self.want_places) && !self.is_busy() {
             self.places_task.start(ui.waker(), Places::read);
         }
-        if let Some(places) = self.places_task.poll() {
-            self.set_places(places);
-        }
+        self.collect();
         let picked = self.picked.borrow_mut().take();
         if let Some(path) = picked {
             self.start_scan(ui, path, None);
+        }
+        if let Some(at) = self.search_at {
+            let now = ui.now();
+            if now >= at {
+                self.search_at = None;
+                self.start_search(ui);
+            } else {
+                ui.repaint_after(at - now);
+            }
+        }
+        if std::mem::take(&mut self.want_lists)
+            && let Some(tree) = self.tree.clone()
+        {
+            let (scope, extension, search) = (self.scope, self.extension.clone(), self.search.trim().to_owned());
+            self.lists.start(ui.waker(), move || {
+                let tree = tree.read();
+                (tree.largest_files(scope, extension.as_deref(), &search, MAX_LARGE_FILES), tree.file_types(scope))
+            });
+        }
+    }
+
+    /// Takes over finished work, also while another page is in view.
+    fn collect(&mut self) {
+        if let Some(places) = self.places_task.poll() {
+            self.set_places(places);
         }
         if let Some((result, places)) = self.scan.as_mut().and_then(|s| s.task.poll()) {
             self.scan = None;
@@ -319,27 +352,9 @@ impl Disk {
         if let Some(Some(problem)) = self.reveal.poll() {
             self.host.say(t(problem));
         }
-        if let Some(at) = self.search_at {
-            let now = ui.now();
-            if now >= at {
-                self.search_at = None;
-                self.start_search(ui);
-            } else {
-                ui.repaint_after(at - now);
-            }
-        }
         if let Some(mask) = self.mask_task.poll() {
             self.mask = Some(mask);
             self.rebuild();
-        }
-        if std::mem::take(&mut self.want_lists)
-            && let Some(tree) = self.tree.clone()
-        {
-            let (scope, extension, search) = (self.scope, self.extension.clone(), self.search.trim().to_owned());
-            self.lists.start(ui.waker(), move || {
-                let tree = tree.read();
-                (tree.largest_files(scope, extension.as_deref(), &search, MAX_LARGE_FILES), tree.file_types(scope))
-            });
         }
         if let Some((large, types)) = self.lists.poll() {
             (self.large, self.types) = (large, types);

@@ -74,14 +74,20 @@ pub fn tools(app: &Rc<App>) -> ToolsHost {
 
 /// The user stays on the page, and the result appears in the status line.
 fn scan_file(app: &Rc<App>, file: PathBuf, malware_found: Rc<dyn Fn()>) {
-    thread_local!(static WAITING: std::cell::RefCell<Vec<Rc<dyn Fn()>>> = const { std::cell::RefCell::new(Vec::new()) });
+    type Waiting = Vec<(u64, Rc<dyn Fn()>)>;
+    thread_local! {
+        static WAITING: std::cell::RefCell<Waiting> = const { std::cell::RefCell::new(Vec::new()) };
+        static NUMBER: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    }
     app.set_status(tf!("ScanningFileFmt", file.display().to_string()));
-    // Callbacks stay on this thread. One is dropped with every result.
-    WAITING.with_borrow_mut(|w| w.push(malware_found));
+    // Callbacks stay on this thread. Each scan finds its own by number.
+    let number = NUMBER.replace(NUMBER.get() + 1);
+    WAITING.with_borrow_mut(|w| w.push((number, malware_found)));
     app.spawn(
         move |client| client.scan_file(&file, &AtomicBool::new(false)),
-        |app, result| {
-            let waiting = WAITING.with_borrow_mut(std::mem::take);
+        move |app, result| {
+            let own = |w: &mut Waiting| w.iter().position(|(n, _)| *n == number).map(|i| w.swap_remove(i).1);
+            let malware_found = WAITING.with_borrow_mut(own);
             let result = match result {
                 Ok(result) => result,
                 Err(error) => return app.set_status(error.to_string()),
@@ -97,7 +103,7 @@ fn scan_file(app: &Rc<App>, file: PathBuf, malware_found: Rc<dyn Fn()>) {
             app.set_status(text.as_str());
             if result.verdict == ScanVerdict::MalwareDetected {
                 app.warn(text);
-                for call in waiting {
+                if let Some(call) = malware_found {
                     call();
                 }
             }

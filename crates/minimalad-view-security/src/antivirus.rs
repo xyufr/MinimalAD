@@ -165,6 +165,7 @@ impl Antivirus {
             cancel: cancel.clone(),
         };
         let started = std::thread::Builder::new().name("scan".into()).spawn(move || {
+            let _running = minimalad_toolkit::executor::Running::new();
             let outcome = if is_file {
                 client.scan_file(&path, &cancel).map(Outcome::File)
             } else {

@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use minimalad_core::format::{Arg, fill};
-use minimalad_core::i18n::{current, t};
+use minimalad_core::i18n::{current, list_separator, t};
 use minimalad_core::tf;
 use minimalad_win32::process::is_elevated;
 
@@ -74,7 +74,7 @@ pub fn describe_kept(result: &CleanupResult) -> String {
         ("CleanupKeptLinksFmt", result.links),
     ];
     let kept = counts.into_iter().filter(|(_, count)| *count > 0).map(|(key, count)| tf!(key, count));
-    result.status.text().map(str::to_owned).into_iter().chain(kept).collect::<Vec<_>>().join("; ")
+    result.status.text().map(str::to_owned).into_iter().chain(kept).collect::<Vec<_>>().join(list_separator())
 }
 
 pub fn describe_cleaned(result: &CleanupResult) -> String {

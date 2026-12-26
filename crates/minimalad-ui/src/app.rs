@@ -14,6 +14,7 @@ use minimalad_core::{paths, tf};
 use minimalad_ipc::MinimalAdClient;
 use minimalad_performance::Monitor;
 use minimalad_performance::autostart::Autostart;
+use minimalad_toolkit::executor::Running;
 use minimalad_toolkit::{Prompt, PromptKind, Theme, UiHandle, Window, defer, theme};
 use minimalad_view_monitor::Telemetry;
 use minimalad_view_setup::Updates;
@@ -109,6 +110,10 @@ impl App {
         *self.window.borrow_mut() = Some(window);
     }
 
+    pub fn is_minimized(&self) -> bool {
+        self.window.borrow().as_ref().is_some_and(Window::is_minimized)
+    }
+
     /// The overview is on screen and shows live values.
     pub fn set_live(&self, live: bool) {
         self.is_live.set(live);
@@ -152,7 +157,9 @@ impl App {
     ) {
         let (client, ui) = (self.client.clone(), self.ui.clone());
         let started = std::thread::Builder::new().name("request".into()).spawn(move || {
+            let running = Running::new();
             let result = work(&client);
+            drop(running);
             ui.post(move || {
                 if let Some(app) = APP.with_borrow(Clone::clone) {
                     done(&app, result);

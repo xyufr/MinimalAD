@@ -44,6 +44,8 @@ pub struct CleanupPage {
     /// The categories whose folders are shown.
     open: HashSet<CleanupCategory>,
     done: Option<Vec<CleanupResult>>,
+    /// The user asked to look again.
+    wants_scan: bool,
     work: Option<Work>,
     question: Option<(Prompt, Vec<CleanupCategory>)>,
 }
@@ -61,6 +63,7 @@ impl CleanupPage {
             selected: CleanupCategory::ALL.into_iter().filter(|c| c.selected_by_default()).collect(),
             open: HashSet::new(),
             done: None,
+            wants_scan: false,
             work: None,
             question: None,
         }
@@ -277,12 +280,23 @@ impl CleanupPage {
 }
 
 impl Page for CleanupPage {
-    fn ui(&mut self, ui: &mut Ui<'_>, area: Rect) {
+    /// Takes over finished work, also while another page is in view.
+    fn wake(&mut self) {
         let finished = self.work.as_mut().and_then(|w| Some((w.action, w.task.poll()?)));
         if let Some((action, outcome)) = finished {
             self.work = None;
             self.finish(action, outcome);
-        } else if self.work.is_none() && self.found.is_empty() {
+        }
+    }
+
+    fn refresh(&mut self) {
+        self.wants_scan = true;
+    }
+
+    fn ui(&mut self, ui: &mut Ui<'_>, area: Rect) {
+        self.wake();
+        if self.work.is_none() && (self.wants_scan || self.found.is_empty()) {
+            self.wants_scan = false;
             self.start(ui, Action::Scan, false, CleanupCategory::ALL.into());
         }
 

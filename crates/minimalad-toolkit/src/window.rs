@@ -50,6 +50,18 @@ pub trait Page: 'static {
     /// The page came into view or left it, also with its window. Release what is only needed on screen.
     fn visible(&mut self, _visible: bool) {}
 
+    /// The user asks for the newest state while the page is in view.
+    fn refresh(&mut self) {
+        self.visible(false);
+        self.visible(true);
+    }
+
+    /// The window was hidden or shown again, whichever page is in view. Not called when it is minimized.
+    fn window_visible(&mut self, _visible: bool) {}
+
+    /// The user closed the window, and the program goes on in the background.
+    fn window_closed(&mut self) {}
+
     /// Whether work is running that closing the program would lose, such as a deletion.
     fn is_busy(&self) -> bool {
         false
@@ -473,6 +485,11 @@ impl Window {
 
     pub fn is_visible(&self) -> bool {
         self.host().is_some_and(|h| h.visible.get())
+    }
+
+    pub fn is_minimized(&self) -> bool {
+        // SAFETY: reads the state of the window.
+        self.host().is_some_and(|h| unsafe { IsIconic(h.hwnd) }.as_bool())
     }
 
     /// Shows the window and, unless it asked not to, brings it to the front.

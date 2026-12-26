@@ -163,7 +163,7 @@ impl Updates {
         let (icon, text, kind, active) = {
             let state = self.0.state.borrow();
             match &state.phase {
-                Phase::Idle => (icons::REFRESH, t("UpdateCheck").to_owned(), ButtonKind::Subtle, true),
+                Phase::Idle => (icons::DOWNLOAD, t("UpdateCheck").to_owned(), ButtonKind::Subtle, true),
                 Phase::Checking => ("", t("UpdateChecking").to_owned(), ButtonKind::Subtle, false),
                 Phase::Latest => (icons::COMPLETED, t("UpdateLatest").to_owned(), ButtonKind::Subtle, true),
                 Phase::Downloading { percent, .. } => {
@@ -269,7 +269,11 @@ impl Inner {
                 all.iter().for_each(|inner| inner.receive());
             });
         };
-        std::thread::Builder::new().name("update".into()).spawn(move || work(&send)).is_ok()
+        let work = move || {
+            let _running = minimalad_toolkit::executor::Running::new();
+            work(&send);
+        };
+        std::thread::Builder::new().name("update".into()).spawn(work).is_ok()
     }
 
     fn receive(&self) {

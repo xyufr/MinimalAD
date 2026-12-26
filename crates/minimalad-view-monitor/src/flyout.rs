@@ -363,6 +363,10 @@ impl View for Flyout {
             let mut y = Stack { x: area.x, y: place.y, w: area.w };
             match &snapshot {
                 Some(s) => self.cards(ui, &mut y, s, &config),
+                None if !config.enabled => {
+                    ui.empty_state(rect(area.x, place.y, area.w, 200.0), icons::PULSE, t("MonPreviewOff"));
+                    y.y += 200.0;
+                }
                 None => {
                     ui.loading(rect(area.x, place.y, area.w, 200.0), t("MonLoading"));
                     y.y += 200.0;

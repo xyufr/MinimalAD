@@ -151,15 +151,22 @@ impl<T> Default for Task<T> {
 
 static RUNNING: AtomicUsize = AtomicUsize::new(0);
 
-/// How many [`Task`]s work right now, for the developer overlay.
+/// How many [`Task`]s and other threads with a [`Running`] work right now, for the developer overlay.
 pub fn running_tasks() -> usize {
     RUNNING.load(Ordering::Relaxed)
 }
 
-struct Running;
+/// Counts a thread that is not a [`Task`] until it is dropped.
+pub struct Running;
+
+impl Default for Running {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl Running {
-    fn new() -> Self {
+    pub fn new() -> Self {
         RUNNING.fetch_add(1, Ordering::Relaxed);
         Self
     }

@@ -240,9 +240,7 @@ impl Shell {
         self.app.refresh_telemetry();
         self.app.load_config();
         self.app.refresh_defender();
-        // A page that lists something reads it again when it comes into view.
-        self.page().visible(false);
-        self.page().visible(true);
+        self.page().refresh();
     }
 
     fn footer(&self, ui: &mut Ui<'_>, area: Rect) {
@@ -312,6 +310,9 @@ impl View for Shell {
         if (self.close_exits)() {
             return true;
         }
+        for page in self.pages.iter_mut().flatten() {
+            page.window_closed();
+        }
         window.hide();
         false
     }
@@ -319,6 +320,11 @@ impl View for Shell {
     fn visible(&mut self, visible: bool) {
         self.is_visible = visible;
         self.page().visible(visible);
+        if visible || !self.app.is_minimized() {
+            for page in self.pages.iter_mut().flatten() {
+                page.window_visible(visible);
+            }
+        }
         if visible {
             self.next_refresh = Instant::now();
         }

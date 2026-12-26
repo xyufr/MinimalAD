@@ -213,7 +213,8 @@ fn open(
                 _ => {}
             }
         }));
-        let mut is_first = true;
+        // Without a window, the start ends below.
+        let mut is_first = !line.minimized;
         shell.on_frame = Some(Box::new(move |frame| {
             if let Some(app) = app.upgrade()
                 && let Some(counters) = &*app.counters.borrow()
@@ -241,6 +242,8 @@ fn open(
     }
     if !line.minimized {
         app.show_window();
+    } else if let Some(counters) = &*app.counters.borrow() {
+        counters.startup(started.elapsed());
     }
     if line.show_performance {
         parts.keep_performance_open();

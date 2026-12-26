@@ -184,12 +184,16 @@ impl State {
     /// The configuration changed elsewhere, for example in the menu of the strip. Edits that are not saved stay.
     pub(crate) fn config_changed(&mut self, config: &PerformanceMonitorConfig) {
         let edited = self.is_changed();
+        let mut config = config.clone();
+        if self.visible {
+            config.auto_start_with_windows = self.autostart;
+        }
         self.saved = config.clone();
         if edited {
             // Not on this page, so they cannot conflict with an edit.
             (self.draft.floating_x, self.draft.floating_y) = (config.floating_x, config.floating_y);
         } else {
-            self.draft = config.clone();
+            self.draft = config;
             self.fill();
         }
     }
@@ -221,7 +225,12 @@ impl Page for MonitorPage {
         let mut s = self.state.borrow_mut();
         s.visible = visible;
         if visible {
+            // The setting is one of the user, while the file belongs to the PC. So the registry says how it is.
             s.autostart = (inner.host.autostart)();
+            if s.draft.auto_start_with_windows == s.saved.auto_start_with_windows {
+                s.draft.auto_start_with_windows = s.autostart;
+            }
+            s.saved.auto_start_with_windows = s.autostart;
             s.revision = None;
             s.poll(&inner);
         } else {

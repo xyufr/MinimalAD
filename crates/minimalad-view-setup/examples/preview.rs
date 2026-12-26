@@ -41,7 +41,6 @@ impl View for Main {
         bar.cut_right(used + 8.0);
         ui.label(rect(16.0, 0.0, 200.0, 48.0), "MinimalAD", widgets::TITLE, c.text);
         self.updates.title_button(ui, &mut bar, false);
-        self.updates.title_button(ui, &mut { bar }, true);
         ui.card(area.inset(24.0), 16.0);
         self.updates.dialog(ui);
     }

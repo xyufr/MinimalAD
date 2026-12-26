@@ -213,3 +213,40 @@ fn drawing_every_page_in_every_language_and_size_works() {
         }
     }
 }
+
+#[test]
+fn refreshing_reads_the_lists_again() {
+    use minimalad_toolkit::window::Page;
+    let refresh = |d: &Driver| {
+        match &mut d.main.borrow_mut().tool {
+            Tool::Disk(page) => page.refresh(),
+            Tool::Cleanup(page) => page.refresh(),
+            Tool::Startup(page) => page.refresh(),
+        }
+        d.window.refresh();
+    };
+
+    let fake = Arc::new(FakeCleanup::default());
+    let d = cleanup(&fake);
+    refresh(&d);
+    d.wait_for("second scan", || fake.calls.lock().unwrap().len() == 2);
+    assert_eq!(fake.calls.lock().unwrap()[1].0, Action::Scan);
+
+    let fake = Arc::new(FakeStartup::default());
+    let d = startup(&fake);
+    refresh(&d);
+    d.wait_for("second list", || fake.reads.load(Ordering::Relaxed) == 2);
+}
+
+#[test]
+fn a_scan_that_ends_behind_another_page_does_not_stay_busy() {
+    use minimalad_toolkit::window::Page;
+    let folder = Folder::sample();
+    let d = disk(&folder);
+    let Tool::Disk(page) = &mut d.main.borrow_mut().tool else { unreachable!() };
+    page.visible(false);
+    page.scan(folder.0.clone());
+    page.window_closed();
+    page.wake();
+    assert!(!page.is_busy());
+}

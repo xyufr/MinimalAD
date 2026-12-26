@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use minimalad_core::i18n::t;
+use minimalad_core::i18n::{list_separator, t};
 use minimalad_core::text::find_ignore_case;
 use minimalad_core::tf;
 use minimalad_startup::*;
@@ -149,6 +149,11 @@ impl StartupPage {
         if self.is_stale.swap(false, Ordering::Relaxed) || self.report.is_none() && !self.reading.is_running() {
             self.load(ui);
         }
+        self.collect();
+    }
+
+    /// Takes over finished work, also while another page is in view.
+    fn collect(&mut self) {
         if let Some(report) = self.reading.poll() {
             // The same item can have another place in the new list.
             let selected = self.selected().map(|i| (i.name.clone(), i.location.clone()));
@@ -211,7 +216,10 @@ impl StartupPage {
                 let is_task = item.switch.as_ref().is_some_and(|s| s.kind == StartupSwitchKind::Task);
                 if item.state != StartupState::Disabled && is_task {
                     let text = tf!("StartupTaskConfirmFmt", item.name);
-                    let (title, text) = text.split_once("? ").map_or((text.as_str(), ""), |(a, b)| (a, b));
+                    let (title, text) = text
+                        .split_once("? ")
+                        .or_else(|| text.split_once('？'))
+                        .map_or((text.as_str(), ""), |(a, b)| (a, b));
                     let title = if text.is_empty() { title.to_owned() } else { format!("{title}?") };
                     self.question =
                         Some(Prompt::confirm(&title, text, t("StartupDisable"), t("RecordCancel")).destructive());
@@ -462,7 +470,7 @@ impl StartupPage {
 }
 
 fn notes(item: &StartupItem) -> String {
-    item.notes.text_keys().map(t).collect::<Vec<_>>().join("; ")
+    item.notes.text_keys().map(t).collect::<Vec<_>>().join(list_separator())
 }
 
 fn cell(item: &StartupItem, column: usize) -> String {
@@ -481,6 +489,14 @@ fn cell(item: &StartupItem, column: usize) -> String {
 }
 
 impl Page for StartupPage {
+    fn wake(&mut self) {
+        self.collect();
+    }
+
+    fn refresh(&mut self) {
+        self.is_stale.store(true, Ordering::Relaxed);
+    }
+
     fn ui(&mut self, ui: &mut Ui<'_>, area: Rect) {
         self.poll(ui);
         if let Some(chosen) = ui.menu_result("startup-menu") {
