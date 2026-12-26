@@ -33,7 +33,7 @@ struct Side {
 struct Row {
     scenario: String,
     metric: String,
-    /// "p50" for start times, because single slow starts happen, otherwise "average".
+    /// "p50" for start times and cycles, because single slow ones happen, otherwise "average".
     statistic: &'static str,
     a: f64,
     b: f64,
@@ -89,7 +89,7 @@ fn compare(a: &Report, b: &Report) -> Comparison {
         };
         for (metric, va) in &sa.metrics {
             let Some(vb) = sb.metrics.get(metric) else { continue };
-            let startup = sa.kind == "startup";
+            let startup = sa.kind != "process";
             let pick = |s: &Stats| if startup { s.p50 } else { s.average };
             rows.push(Row {
                 scenario: name.clone(),

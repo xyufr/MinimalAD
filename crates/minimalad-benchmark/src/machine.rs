@@ -108,6 +108,12 @@ fn gpus() -> Vec<Gpu> {
     found
 }
 
+/// Without DPI awareness Windows would report scaled sizes.
+pub fn use_physical_pixels() {
+    // SAFETY: plain call. It fails when the awareness was set before, which is fine.
+    let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+}
+
 fn screens() -> Vec<Screen> {
     unsafe extern "system" fn visit(monitor: HMONITOR, _: HDC, _: *mut RECT, list: LPARAM) -> BOOL {
         // SAFETY: `list` is the vector below, which outlives the enumeration; the structures carry their sizes.
@@ -135,9 +141,9 @@ fn screens() -> Vec<Screen> {
         true.into()
     }
     let mut list: Vec<Screen> = Vec::new();
-    // SAFETY: the callback only runs during the call. Without DPI awareness Windows would report scaled sizes.
+    use_physical_pixels();
+    // SAFETY: the callback only runs during the call.
     unsafe {
-        let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let _ = EnumDisplayMonitors(None, None, Some(visit), LPARAM(&raw mut list as isize));
     }
     list

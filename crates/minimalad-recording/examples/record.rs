@@ -2,6 +2,7 @@
 //! The file is deleted afterwards; its pictures are counted but never shown.
 //!
 //! `record [seconds] [full|1080p|WIDTHxHEIGHT] [60] [software] [muted] [lens] [beyond] [pause] [cancel] [tone] [settle] [cycles=N]`
+//! `record check=<file>` only checks a video.
 //!
 //! `tone` plays a very quiet tone and looks for it in the file. `settle` waits until the drivers have freed their memory.
 
@@ -186,6 +187,11 @@ fn find_tone(path: &std::path::Path) -> Result<Option<f64>> {
 
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(path) = arguments.iter().find_map(|a| a.strip_prefix("check=")) {
+        let _com = minimalad_win32::shell::ComApartment::new(minimalad_win32::shell::COINIT_MULTITHREADED);
+        check(std::path::Path::new(path)).expect("read the video");
+        return;
+    }
     let has = |name: &str| arguments.iter().any(|a| a == name);
     let seconds = arguments.iter().find_map(|a| a.parse::<f64>().ok().filter(|n| *n != 60.0)).unwrap_or(5.0);
     let cycles = arguments.iter().find_map(|a| a.strip_prefix("cycles=")?.parse::<u32>().ok()).unwrap_or(1);

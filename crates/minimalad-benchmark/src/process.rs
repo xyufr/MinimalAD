@@ -47,7 +47,7 @@ pub fn run(options: &Options) -> Result<(), Failure> {
             let path = program(options)?;
             let arguments = arguments(options);
             println!("Starting {} {arguments}", path.display());
-            (Target::Own(Launched::start(&path, &arguments)?), Program::read(&path), arguments)
+            (Target::Own(Launched::start(&path, &arguments, options.data.as_deref())?), Program::read(&path), arguments)
         }
     };
     std::thread::sleep(Duration::from_secs(options.warmup.into()));

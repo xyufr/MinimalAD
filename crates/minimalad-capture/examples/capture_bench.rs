@@ -63,6 +63,8 @@ fn main() {
     time("GDI, buffers reused", 15, || grabber.grab_into(area, &mut buffer).is_ok());
     drop((grabber, buffer));
     time("capture() with the HDR check", 15, || grab::capture(area).is_ok());
+    let full_hd = minimalad_capture::PixelRect::new(area.x, area.y, 1920.min(area.width), 1080.min(area.height));
+    time("capture(), 1920 x 1080", 15, || grab::capture(full_hd).is_ok());
     let after = own_memory().private_bytes;
     println!("  private memory kept after GDI: {:.1} MB", (after as f64 - start as f64) / 1e6);
     match duplication::capture(area) {

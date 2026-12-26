@@ -33,16 +33,34 @@ pub struct Launched {
     _data: DataFolder,
 }
 
-/// A temporary data folder. The C# version does not know the variable and ignores it.
+/// A temporary data folder. The released C# version does not know the variable and ignores it.
 struct DataFolder(PathBuf);
 
 impl DataFolder {
-    fn new() -> std::io::Result<Self> {
+    fn new(seed: Option<&Path>) -> std::io::Result<Self> {
         let time = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
         let path = std::env::temp_dir().join(format!("minimalad-benchmark-{}-{time:x}", std::process::id()));
         std::fs::create_dir_all(path.join("data"))?;
-        Ok(Self(path))
+        let folder = Self(path);
+        if let Some(seed) = seed {
+            copy(seed, &folder.0.join("data"))?;
+        }
+        Ok(folder)
     }
+}
+
+fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy(&entry.path(), &target)?;
+        } else {
+            std::fs::copy(entry.path(), target)?;
+        }
+    }
+    Ok(())
 }
 
 impl Drop for DataFolder {
@@ -72,8 +90,8 @@ pub fn program(options: &Options) -> Result<PathBuf, Failure> {
 }
 
 impl Launched {
-    pub fn start(program: &Path, arguments: &str) -> Result<Self, Failure> {
-        let data = DataFolder::new()?;
+    pub fn start(program: &Path, arguments: &str, seed: Option<&Path>) -> Result<Self, Failure> {
+        let data = DataFolder::new(seed)?;
         // SAFETY: on Windows changing the environment is safe at any time. The new process inherits it.
         unsafe { std::env::set_var(DATA_DIR_VARIABLE, data.0.join("data")) };
         let application = wide(program);
