@@ -3,8 +3,8 @@
 use std::path::{Path, PathBuf};
 
 use minimalad_core::text::eq_ignore_case;
-use minimalad_win32::registry::{Hive, Key, View};
 use minimalad_win32::shell::known_folder;
+use minimalad_win32::user_settings::UserSettings;
 use windows::Win32::UI::Shell::FOLDERID_Desktop;
 
 use crate::choices::ToolChoices;
@@ -50,70 +50,57 @@ impl HotkeyKind {
 /// Reading falls back to the default and writing gives up silently, as in the C# version: a locked registry must
 /// not get in the way of a screenshot.
 #[derive(Clone, Debug)]
-pub struct Settings {
-    path: String,
-}
+pub struct Settings(UserSettings);
 
 impl Settings {
-    pub const USER_PATH: &str = r"Software\MinimalAD";
-
     /// The settings of the current user.
     pub fn user() -> Self {
-        Self::at(Self::USER_PATH)
+        Self::at(UserSettings::current())
     }
 
-    /// Settings in another key below `HKEY_CURRENT_USER`, for tests.
-    pub fn at(path: impl Into<String>) -> Self {
-        Self { path: path.into() }
-    }
-
-    fn read<T>(&self, get: impl FnOnce(&Key) -> Option<T>) -> Option<T> {
-        get(&Key::open(Hive::CurrentUser, &self.path)?)
-    }
-
-    fn write(&self, set: impl FnOnce(&Key) -> windows::core::Result<()>) {
-        if let Ok(key) = Key::create(Hive::CurrentUser, &self.path, View::Default) {
-            let _ = set(&key);
-        }
+    /// Settings in another place, for tests.
+    pub fn at(store: UserSettings) -> Self {
+        Self(store)
     }
 
     pub fn tool_choices(&self) -> ToolChoices {
-        self.read(|k| k.text("ScreenshotTools")).map(|t| ToolChoices::parse(&t)).unwrap_or_default()
+        self.0.text("ScreenshotTools").map(|t| ToolChoices::parse(&t)).unwrap_or_default()
     }
 
     pub fn save_tool_choices(&self, choices: &ToolChoices) {
-        self.write(|k| k.set_text("ScreenshotTools", &choices.to_text()));
+        let _ = self.0.set_text("ScreenshotTools", &choices.to_text());
     }
 
     /// Whether a screenshot with the shortcut starts with the active window selected. On unless turned off.
     pub fn selects_window(&self) -> bool {
-        self.read(|k| k.dword("ScreenshotSelectWindow")) != Some(0)
+        self.0.flag("ScreenshotSelectWindow", true)
     }
 
     pub fn save_selects_window(&self, on: bool) {
-        self.write(|k| k.set_dword("ScreenshotSelectWindow", on.into()));
+        let _ = self.0.set_number("ScreenshotSelectWindow", on.into());
     }
 
     pub fn hotkey(&self, kind: HotkeyKind) -> Hotkey {
-        self.read(|k| k.text(kind.value_name())).and_then(|t| Hotkey::parse(&t)).unwrap_or(kind.default_value())
+        self.0.text(kind.value_name()).and_then(|t| Hotkey::parse(&t)).unwrap_or(kind.default_value())
     }
 
     pub fn save_hotkey(&self, kind: HotkeyKind, hotkey: Hotkey) {
-        self.write(|k| k.set_text(kind.value_name(), &hotkey.to_text()));
+        let _ = self.0.set_text(kind.value_name(), &hotkey.to_text());
     }
 
     /// Tag of the text recognition language the user chose.
     pub fn ocr_language(&self) -> Option<String> {
-        self.read(|k| k.text("OcrLanguage"))
+        self.0.text("OcrLanguage")
     }
 
     pub fn save_ocr_language(&self, tag: &str) {
-        self.write(|k| k.set_text("OcrLanguage", tag));
+        let _ = self.0.set_text("OcrLanguage", tag);
     }
 
     /// The chosen folder, even if it does not exist at the moment. The desktop unless the user chose another one.
     pub fn chosen_folder(&self, kind: FolderKind) -> PathBuf {
-        self.read(|k| k.value(kind.value_name())?.expanded())
+        self.0
+            .expanded_text(kind.value_name())
             .filter(|folder| !folder.is_empty())
             .map(PathBuf::from)
             .unwrap_or_else(desktop)
@@ -125,14 +112,13 @@ impl Settings {
     }
 
     pub fn save_folder(&self, kind: FolderKind, folder: &Path) {
-        self.write(|k| {
-            if eq_ignore_case(&folder.to_string_lossy(), &desktop().to_string_lossy()) {
-                // Not stored, so that it follows when the user moves the desktop.
-                k.delete_value(kind.value_name())
-            } else {
-                k.set_text(kind.value_name(), &folder.to_string_lossy())
-            }
-        });
+        let folder = folder.to_string_lossy();
+        let _ = if eq_ignore_case(&folder, &desktop().to_string_lossy()) {
+            // Not stored, so that it follows when the user moves the desktop.
+            self.0.remove(kind.value_name())
+        } else {
+            self.0.set_text(kind.value_name(), &folder)
+        };
     }
 }
 
@@ -161,29 +147,30 @@ pub fn is_writable(folder: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use minimalad_win32::registry::delete_tree;
+    use minimalad_win32::registry::{Hive, Key, View, delete_tree};
 
-    struct TestKey(Settings);
+    struct TestKey(Settings, String);
 
     impl TestKey {
         fn new(name: &str) -> Self {
-            Self(Settings::at(format!(r"Software\MinimalAD-Test-{}-{name}", std::process::id())))
+            let path = format!(r"Software\MinimalAD-Test-{}-{name}", std::process::id());
+            Self(Settings::at(UserSettings::Registry(path.clone())), path)
         }
 
         fn raw(&self) -> Key {
-            Key::create(Hive::CurrentUser, &self.0.path, View::Default).unwrap()
+            Key::create(Hive::CurrentUser, &self.1, View::Default).unwrap()
         }
     }
 
     impl Drop for TestKey {
         fn drop(&mut self) {
-            let _ = delete_tree(Hive::CurrentUser, &self.0.path);
+            let _ = delete_tree(Hive::CurrentUser, &self.1);
         }
     }
 
     #[test]
     fn missing_key_gives_defaults() {
-        let settings = Settings::at(r"Software\MinimalAD-Test-that-does-not-exist");
+        let settings = Settings::at(UserSettings::Registry(r"Software\MinimalAD-Test-that-does-not-exist".into()));
         assert!(settings.selects_window());
         assert_eq!(settings.tool_choices(), ToolChoices::default());
         assert_eq!(settings.hotkey(HotkeyKind::Screenshot), Hotkey::SCREENSHOT_DEFAULT);

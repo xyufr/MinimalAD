@@ -1,1 +1,22 @@
-{}
+{
+  "CapPageSubtitle": "Capturer, annoter et partager ce qui est à l’écran",
+  "CapArea": "Zone",
+  "CapAreaHint": "Faites glisser sur une partie de l’écran ou cliquez sur une fenêtre",
+  "CapFullScreen": "Plein écran",
+  "CapFullScreenHint": "Sélectionne tout l’écran où se trouve le pointeur",
+  "CapWindow": "Fenêtre active",
+  "CapWindowHint": "Sélectionne la dernière fenêtre utilisée",
+  "CapScrollingHint": "Fait défiler une page et l’assemble en une seule image",
+  "CapDragHint": "Faites glisser pour choisir une zone ou cliquez sur une fenêtre",
+  "CapScrollHint": "Sélectionnez la zone qui défile",
+  "CapPinnedTitle": "Capture épinglée",
+  "CapOriginalSize": "Taille d’origine",
+  "CapOpacity": "Opacité",
+  "CapPercentFmt": "{0} %",
+  "CapShortcutPress": "Appuyez sur un raccourci...",
+  "CapShortcutNone": "Aucun",
+  "CapShortcutClear": "Supprimer le raccourci",
+  "CapShortcutUsed": "Utilisé par un autre programme",
+  "CapFolderMissingFmt": "Dossier introuvable, le Bureau est utilisé : {0}",
+  "CapPickFolder": "Choisir un dossier"
+}

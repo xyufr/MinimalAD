@@ -1,1 +1,22 @@
-{}
+{
+  "CapPageSubtitle": "截取、标注并分享屏幕上的内容",
+  "CapArea": "区域",
+  "CapAreaHint": "拖动选择屏幕的任意部分，或单击某个窗口",
+  "CapFullScreen": "全屏",
+  "CapFullScreenHint": "选中鼠标指针所在的整个显示器",
+  "CapWindow": "活动窗口",
+  "CapWindowHint": "选中您上次使用的窗口",
+  "CapScrollingHint": "自动滚动页面，并拼接成一张长图",
+  "CapDragHint": "拖动选择区域，或单击窗口",
+  "CapScrollHint": "请选择可滚动的区域",
+  "CapPinnedTitle": "贴图",
+  "CapOriginalSize": "原始大小",
+  "CapOpacity": "不透明度",
+  "CapPercentFmt": "{0}%",
+  "CapShortcutPress": "请按下快捷键...",
+  "CapShortcutNone": "无",
+  "CapShortcutClear": "清除快捷键",
+  "CapShortcutUsed": "已被其他程序占用",
+  "CapFolderMissingFmt": "找不到文件夹，将使用桌面：{0}",
+  "CapPickFolder": "选择文件夹"
+}

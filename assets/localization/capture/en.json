@@ -1,1 +1,22 @@
-{}
+{
+  "CapPageSubtitle": "Capture, annotate and share what is on the screen",
+  "CapArea": "Area",
+  "CapAreaHint": "Drag over any part of the screen, or click a window",
+  "CapFullScreen": "Full screen",
+  "CapFullScreenHint": "Selects the whole monitor with the mouse pointer",
+  "CapWindow": "Active window",
+  "CapWindowHint": "Selects the window you used last",
+  "CapScrollingHint": "Scrolls a page and joins it into one tall picture",
+  "CapDragHint": "Drag to select an area, or click a window",
+  "CapScrollHint": "Select the area that scrolls",
+  "CapPinnedTitle": "Pinned screenshot",
+  "CapOriginalSize": "Original size",
+  "CapOpacity": "Opacity",
+  "CapPercentFmt": "{0} %",
+  "CapShortcutPress": "Press a shortcut...",
+  "CapShortcutNone": "None",
+  "CapShortcutClear": "Remove the shortcut",
+  "CapShortcutUsed": "Used by another program",
+  "CapFolderMissingFmt": "Folder not found, the desktop is used: {0}",
+  "CapPickFolder": "Choose a folder"
+}
