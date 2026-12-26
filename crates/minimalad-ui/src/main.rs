@@ -19,7 +19,8 @@ use std::time::Instant;
 
 use minimalad_core::config::ConfigStore;
 use minimalad_core::i18n::{self, Language, t};
-use minimalad_installer::{Action, CommandLine, Facts, System};
+use minimalad_installer::{Action, CommandLine, Facts, Mode, System};
+use minimalad_toolkit::renderer::gpu::Gpu;
 use minimalad_toolkit::window::{self, Kind, Window, WindowOptions};
 use minimalad_toolkit::{Size, theme};
 use minimalad_view_monitor::CountingAllocator;
@@ -50,7 +51,13 @@ fn main() {
     let portable_error = minimalad_installer::is_portable(&line, &program)
         .then(|| minimalad_installer::activate_portable(&program).err())
         .flatten();
-    std::process::exit(run(&line, portable_error, started));
+    // The windows in the background draw without the graphics device, which would cost about 50 MB.
+    if line.mode == Mode::Run && !line.minimized {
+        Gpu::prepare();
+    }
+    let code = run(&line, portable_error, started);
+    Gpu::end_preparation();
+    std::process::exit(code);
 }
 
 fn run(line: &CommandLine, portable_error: Option<std::io::Error>, started: Instant) -> i32 {

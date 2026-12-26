@@ -132,6 +132,18 @@ impl Layered {
         }
     }
 
+    /// Shows the picture in an ordinary window, without transparency.
+    pub fn copy_to(&self, hwnd: HWND) -> Result<()> {
+        let (w, h) = self.section.size;
+        // SAFETY: the window's DC is released here, and the picture stays selected in its own.
+        unsafe {
+            let dc = GetDC(Some(hwnd));
+            let copied = BitBlt(dc, 0, 0, w, h, Some(self.section.dc), 0, 0, SRCCOPY);
+            ReleaseDC(Some(hwnd), dc);
+            copied
+        }
+    }
+
     /// Shows the picture in a window with `WS_EX_LAYERED`, moving it to `position` when given.
     pub fn show(&self, hwnd: HWND, position: Option<(i32, i32)>, opacity: u8) -> Result<()> {
         let blend = BLENDFUNCTION {

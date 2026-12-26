@@ -316,3 +316,47 @@ fn knows_the_monitors() {
     let (all, work, dpi) = monitor_at((0, 0));
     assert!(all.right > all.left && work.bottom <= all.bottom && dpi >= 96.0, "{all:?} {work:?} {dpi}");
 }
+
+struct Filled(Color);
+
+impl View for Filled {
+    fn ui(&mut self, ui: &mut Ui<'_>) {
+        ui.scene.fill(rect(0.0, 0.0, 100.0, 100.0), self.0);
+    }
+}
+
+/// Windows drops the pixels of an ordinary window while it is hidden, and accepts none before it is visible.
+#[test]
+fn an_ordinary_window_without_graphics_device_keeps_its_picture() {
+    use windows::Win32::Graphics::Gdi::{GetDC, GetPixel, ReleaseDC};
+    initialize();
+    let view = Rc::new(RefCell::new(Filled(Color::rgb(0xFF0000))));
+    let options = WindowOptions {
+        kind: window::Kind::Popup,
+        size: Size { w: 100.0, h: 100.0 },
+        // Windows gives such a window no pixels outside the screen, so it appears for a moment.
+        place: window::Place::At(0, 0),
+        software: true,
+        opaque: true,
+        no_activate: true,
+        show: false,
+        ..Default::default()
+    };
+    let window = Window::open(options, view.clone()).unwrap();
+    let pixel = || {
+        // SAFETY: the DC of a window of this thread, released here.
+        unsafe {
+            let dc = GetDC(Some(window.hwnd()));
+            let color = GetPixel(dc, 20, 20);
+            ReleaseDC(Some(window.hwnd()), dc);
+            color.0
+        }
+    };
+    window.show();
+    assert_eq!(pixel(), 0x0000FF, "GDI has red in the lowest byte");
+    window.hide();
+    view.borrow_mut().0 = Color::rgb(0x0000FF);
+    window.show();
+    assert_eq!(pixel(), 0xFF0000);
+    window.close();
+}

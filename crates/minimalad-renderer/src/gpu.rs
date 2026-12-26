@@ -3,6 +3,8 @@
 use std::cell::RefCell;
 use std::mem::ManuallyDrop;
 use std::rc::{Rc, Weak};
+use std::sync::{Mutex, PoisonError};
+use std::thread::JoinHandle;
 
 use windows::Win32::Foundation::HMODULE;
 use windows::Win32::Graphics::Direct2D::*;
@@ -76,11 +78,25 @@ impl Gpu {
         Ok(gpu)
     }
 
+    /// Starts to create the device on another thread. Drivers take several hundred milliseconds to load, which is
+    /// most of the time until the first window appears. Call [`Gpu::end_preparation`] before the process ends.
+    pub fn prepare() {
+        let mut prepared = PREPARED.lock().unwrap_or_else(PoisonError::into_inner);
+        if prepared.is_none() {
+            let thread = std::thread::Builder::new().name("graphics-start".into());
+            *prepared = thread.spawn(|| create_best().map(Prepared)).ok();
+        }
+    }
+
+    /// Waits for a device that nobody asked for. A process must not end while a driver is loading.
+    pub fn end_preparation() {
+        drop(take_prepared());
+    }
+
     fn create() -> Result<Self> {
-        let software_only = std::env::var(RENDERER_VARIABLE).is_ok_and(|v| v.eq_ignore_ascii_case("warp"));
-        let (d3d, hardware) = match (!software_only).then(|| create_device(D3D_DRIVER_TYPE_HARDWARE)) {
-            Some(Ok(device)) => (device, true),
-            _ => (create_device(D3D_DRIVER_TYPE_WARP)?, false),
+        let Prepared((d3d, hardware)) = match take_prepared() {
+            Some(device) => device,
+            None => Prepared(create_best()?),
         };
         let dxgi: IDXGIDevice1 = d3d.cast()?;
         // SAFETY: plain COM calls on live objects.
@@ -114,6 +130,28 @@ impl Drop for Gpu {
     fn drop(&mut self) {
         self.trim();
     }
+}
+
+/// A device on its way to the thread that will use it.
+struct Prepared((ID3D11Device, bool));
+
+// SAFETY: Direct3D 11 devices are free-threaded, unless they are created with a flag that is not used here.
+unsafe impl Send for Prepared {}
+
+static PREPARED: Mutex<Option<JoinHandle<Result<Prepared>>>> = Mutex::new(None);
+
+fn take_prepared() -> Option<Prepared> {
+    let thread = PREPARED.lock().unwrap_or_else(PoisonError::into_inner).take();
+    thread?.join().ok()?.ok()
+}
+
+/// The device, and whether it is hardware.
+fn create_best() -> Result<(ID3D11Device, bool)> {
+    let software_only = std::env::var(RENDERER_VARIABLE).is_ok_and(|v| v.eq_ignore_ascii_case("warp"));
+    if !software_only && let Ok(device) = create_device(D3D_DRIVER_TYPE_HARDWARE) {
+        return Ok((device, true));
+    }
+    Ok((create_device(D3D_DRIVER_TYPE_WARP)?, false))
 }
 
 fn create_device(kind: D3D_DRIVER_TYPE) -> Result<ID3D11Device> {

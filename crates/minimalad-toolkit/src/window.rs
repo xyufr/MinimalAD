@@ -120,6 +120,8 @@ pub struct WindowOptions {
     pub topmost: bool,
     /// Drawn by the CPU into a layered window with per-pixel transparency. For small windows: no graphics memory.
     pub software: bool,
+    /// With `software`: an ordinary window without transparency. Windows gives it round corners and a shadow.
+    pub opaque: bool,
     /// The Mica backdrop, where Windows and the user's settings allow it.
     pub backdrop: bool,
     pub no_activate: bool,
@@ -130,6 +132,12 @@ pub struct WindowOptions {
     pub owner: Option<HWND>,
     pub show: bool,
     pub icon: Option<HICON>,
+}
+
+impl WindowOptions {
+    fn is_layered(&self) -> bool {
+        self.software && !self.opaque
+    }
 }
 
 impl Default for WindowOptions {
@@ -143,6 +151,7 @@ impl Default for WindowOptions {
             resizable: true,
             topmost: false,
             software: false,
+            opaque: false,
             backdrop: false,
             no_activate: false,
             click_through: false,
@@ -318,9 +327,9 @@ impl Window {
         if options.no_activate {
             extended |= WS_EX_NOACTIVATE;
         }
-        if options.software {
+        if options.is_layered() {
             extended |= WS_EX_LAYERED;
-        } else {
+        } else if !options.software {
             extended |= WS_EX_NOREDIRECTIONBITMAP;
         }
         if options.click_through {
@@ -472,6 +481,11 @@ impl Window {
         host.set_visible(true);
         // The first picture is ready before the window appears, so nothing flashes.
         host.paint();
+        let ordinary = host.options.software && host.options.opaque;
+        if ordinary {
+            // Windows only accepts pixels for a visible window, so it stays unseen until they are there.
+            host.set_cloaked(true);
+        }
         // SAFETY: the window exists.
         unsafe {
             if host.options.no_activate {
@@ -480,6 +494,11 @@ impl Window {
                 let command = if IsIconic(host.hwnd).as_bool() { SW_RESTORE } else { SW_SHOW };
                 let _ = ShowWindow(host.hwnd, command);
                 let _ = SetForegroundWindow(host.hwnd);
+            }
+            if ordinary {
+                let _ = InvalidateRect(Some(host.hwnd), None, false);
+                let _ = UpdateWindow(host.hwnd);
+                host.set_cloaked(false);
             }
         }
     }
@@ -616,7 +635,7 @@ impl Window {
         let host = self.host()?;
         let (w, h) = host.pixels.get();
         let mut layered = Layered::new((w as i32, h as i32), text_engine()).ok()?;
-        let clear = if host.options.software { Color::TRANSPARENT } else { theme::palette().background };
+        let clear = if host.options.is_layered() { Color::TRANSPARENT } else { theme::palette().background };
         layered.draw(&host.scenes.borrow().0, host.dpi.get(), clear).ok()?;
         Some((layered.pixels().to_vec(), w as i32, h as i32))
     }
@@ -683,7 +702,7 @@ impl Host {
         }
         // SAFETY: the window exists.
         unsafe {
-            if !self.options.software {
+            if !self.options.is_layered() {
                 let _ = InvalidateRect(Some(self.hwnd), None, false);
             } else if !self.frame_asked.replace(true) {
                 let _ = PostMessageW(Some(self.hwnd), WM_FRAME, WPARAM(0), LPARAM(0));
@@ -723,6 +742,12 @@ impl Host {
         self.all_dirty.set(true);
     }
 
+    fn set_cloaked(&self, cloaked: bool) {
+        let value = BOOL::from(cloaked);
+        // SAFETY: the value has the type and size this attribute asks for.
+        let _ = unsafe { DwmSetWindowAttribute(self.hwnd, DWMWA_CLOAK, (&raw const value).cast(), 4) };
+    }
+
     /// Dark frame, rounded corners and backdrop according to the theme.
     fn apply_look(&self) {
         let dark = BOOL::from(theme::palette().dark);
@@ -739,7 +764,7 @@ impl Host {
                 DwmSetWindowAttribute(self.hwnd, attribute, value, 4).is_ok()
             };
             set(DWMWA_USE_IMMERSIVE_DARK_MODE, (&raw const dark).cast());
-            if self.options.software {
+            if self.options.is_layered() {
                 return;
             }
             set(DWMWA_WINDOW_CORNER_PREFERENCE, (&raw const corners).cast());
@@ -892,9 +917,14 @@ impl Host {
                 if layered.size() != size {
                     **layered = Layered::new(size, text_engine())?;
                 }
-                layered.draw(scene, dpi, Color::TRANSPARENT)?;
+                let is_layered = self.options.is_layered();
+                layered.draw(scene, dpi, if is_layered { Color::TRANSPARENT } else { theme::palette().background })?;
                 let render = begun.elapsed();
-                layered.show(self.hwnd, None, self.opacity.get())?;
+                if is_layered {
+                    layered.show(self.hwnd, None, self.opacity.get())?;
+                } else {
+                    layered.copy_to(self.hwnd)?;
+                }
                 Ok(Frame { render, total: begun.elapsed(), share: 1.0 })
             }
             None => Ok(Frame::default()),
@@ -1088,6 +1118,12 @@ impl Host {
                     let mut paint = PAINTSTRUCT::default();
                     BeginPaint(self.hwnd, &mut paint);
                     let _ = EndPaint(self.hwnd, &paint);
+                }
+                // Windows lost what was there, for example while the window was hidden. A swap chain keeps its picture.
+                if !self.options.is_layered()
+                    && let Some(Target::Software(picture)) = &*self.target.borrow()
+                {
+                    let _ = picture.copy_to(self.hwnd);
                 }
                 self.paint();
                 return zero;

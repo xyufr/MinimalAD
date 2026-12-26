@@ -246,6 +246,9 @@ pub(crate) fn show(inner: &Rc<Inner>, anchor: Option<RECT>) {
         place: Place::At(place.0, place.1),
         topmost: true,
         show: false,
+        // The graphics device would cost about 40 MB for a window that changes once a second.
+        software: true,
+        opaque: true,
         ..Default::default()
     };
     let Ok(window) = Window::open(options, inner.flyout.clone()) else { return };
