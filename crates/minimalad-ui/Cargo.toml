@@ -19,7 +19,13 @@ serde_json.workspace = true
 parking_lot.workspace = true
 minimalad-core.workspace = true
 minimalad-win32.workspace = true
-minimalad-renderer.workspace = true
+minimalad-toolkit.workspace = true
+minimalad-view-monitor.workspace = true
+minimalad-view-tools.workspace = true
+minimalad-view-security.workspace = true
+minimalad-view-capture.workspace = true
+minimalad-view-recording.workspace = true
+minimalad-view-setup.workspace = true
 minimalad-performance.workspace = true
 minimalad-antivirus.workspace = true
 minimalad-ipc.workspace = true
@@ -31,3 +37,6 @@ minimalad-recording.workspace = true
 minimalad-ocr.workspace = true
 minimalad-update.workspace = true
 minimalad-installer.workspace = true
+
+[build-dependencies]
+winresource = "0.1"

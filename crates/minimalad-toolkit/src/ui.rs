@@ -603,6 +603,13 @@ impl<'a> Ui<'a> {
         }
     }
 
+    /// Replaces the name of the widget that was just added, for one that shows less than its name.
+    pub fn name_last(&mut self, name: &str) {
+        if let Some(node) = self.context.nodes.iter_mut().rev().find(|n| n.role != Role::Text) {
+            node.name = name.into();
+        }
+    }
+
     /// The ring around the focused widget, only while the keyboard is used.
     pub fn focus_ring(&mut self, response: &Response, radius: f32) {
         if response.focused && self.context.focus_visible && self.context.window_active {

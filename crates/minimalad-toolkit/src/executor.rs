@@ -2,7 +2,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
@@ -149,6 +149,28 @@ impl<T> Default for Task<T> {
     }
 }
 
+static RUNNING: AtomicUsize = AtomicUsize::new(0);
+
+/// How many [`Task`]s work right now, for the developer overlay.
+pub fn running_tasks() -> usize {
+    RUNNING.load(Ordering::Relaxed)
+}
+
+struct Running;
+
+impl Running {
+    fn new() -> Self {
+        RUNNING.fetch_add(1, Ordering::Relaxed);
+        Self
+    }
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        RUNNING.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
 impl<T: Send + 'static> Task<T> {
     /// Starts `work` on its own thread. The result of an earlier start is dropped.
     pub fn start(&mut self, waker: &Waker, work: impl FnOnce() -> T + Send + 'static) {
@@ -156,7 +178,9 @@ impl<T: Send + 'static> Task<T> {
         self.result = result.clone();
         let waker = waker.clone();
         let started = std::thread::Builder::new().name("task".into()).spawn(move || {
+            let running = Running::new();
             let value = work();
+            drop(running);
             *result.lock().unwrap_or_else(|e| e.into_inner()) = Some(value);
             waker.wake();
         });

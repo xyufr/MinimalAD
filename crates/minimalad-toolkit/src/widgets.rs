@@ -238,13 +238,20 @@ impl Ui<'_> {
 
     /// An on/off switch at the right edge of `area`, with its text on the left.
     pub fn switch(&mut self, id: impl Into<Id>, area: Rect, on: &mut bool, text: &str) -> bool {
+        let changed = self.toggle(id, area, on, text);
+        let color = self.colors.text;
+        self.label(rect(area.x, area.y, area.w - 52.0, area.h), text, BODY, color);
+        changed
+    }
+
+    /// The switch alone, at the right edge of `area`. All of `area` reacts to clicks.
+    pub fn toggle(&mut self, id: impl Into<Id>, area: Rect, on: &mut bool, name: &str) -> bool {
         let id = id.into();
-        let response = self.interact(id, area, NodeInfo::new(Role::CheckBox, text).checked(*on));
+        let response = self.interact(id, area, NodeInfo::new(Role::CheckBox, name).checked(*on));
         if response.clicked {
             *on = !*on;
         }
-        let mut rest = area;
-        let track = rest.cut_right(40.0).centered(40.0, 20.0).snapped(self.scale);
+        let track = { area }.cut_right(40.0).centered(40.0, 20.0).snapped(self.scale);
         let t = self.animate(id.with("on"), if *on { 1.0 } else { 0.0 }, 150);
         let fade = if self.disabled { 0.5 } else { 1.0 };
         let fill = self.colors.input.mix(self.colors.accent, t).fade(fade);
@@ -254,9 +261,6 @@ impl Ui<'_> {
         let center = pt(track.x + 10.0 + 20.0 * t, track.y + 10.0);
         let color = self.colors.text_secondary.mix(self.colors.on_accent, t).fade(fade);
         self.scene.ellipse(rect(center.x, center.y, 0.0, 0.0).outset(knob / 2.0), color, None);
-        let color = self.colors.text;
-        rest.cut_right(12.0);
-        self.label(rest, text, BODY, color);
         self.focus_ring(&response, 6.0);
         response.clicked
     }
