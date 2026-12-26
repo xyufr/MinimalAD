@@ -1,5 +1,5 @@
 //! Shows the windows of this crate without installing anything.
-//! `preview <page> [Light|Sunny|Dark] [en|fr|zh] [seconds]`; the pages are listed in `main`.
+//! `setup_windows <page> [Light|Sunny|Dark] [en|fr|zh] [seconds]`; the pages are listed in `main`.
 
 #[path = "../tests/fakes/mod.rs"]
 mod fakes;
