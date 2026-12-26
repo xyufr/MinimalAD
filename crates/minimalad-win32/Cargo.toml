@@ -1,0 +1,13 @@
+[package]
+name = "minimalad-win32"
+description = "Thin safe wrappers over the Win32 APIs MinimalAD uses."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+windows.workspace = true
+minimalad-core.workspace = true

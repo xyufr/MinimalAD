@@ -1,0 +1,33 @@
+[package]
+name = "minimalad-ui"
+description = "The MinimalAD desktop application."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "MinimalAD"
+path = "src/main.rs"
+
+[dependencies]
+windows.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+parking_lot.workspace = true
+minimalad-core.workspace = true
+minimalad-win32.workspace = true
+minimalad-renderer.workspace = true
+minimalad-performance.workspace = true
+minimalad-antivirus.workspace = true
+minimalad-ipc.workspace = true
+minimalad-disk.workspace = true
+minimalad-cleanup.workspace = true
+minimalad-startup.workspace = true
+minimalad-capture.workspace = true
+minimalad-recording.workspace = true
+minimalad-ocr.workspace = true
+minimalad-update.workspace = true
+minimalad-installer.workspace = true

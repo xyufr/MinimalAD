@@ -1,0 +1,6 @@
+[build]
+target-dir = "target/native"
+
+[target.x86_64-pc-windows-msvc]
+# No Visual C++ runtime to install: the CRT is part of the executable.
+rustflags = ["-C", "target-feature=+crt-static"]

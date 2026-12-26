@@ -1,0 +1,19 @@
+[package]
+name = "minimalad-service"
+description = "The MinimalAD Windows service."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+windows.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+parking_lot.workspace = true
+minimalad-core.workspace = true
+minimalad-win32.workspace = true
+minimalad-antivirus.workspace = true
+minimalad-ipc.workspace = true

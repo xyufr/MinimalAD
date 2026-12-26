@@ -1,0 +1,16 @@
+[package]
+name = "minimalad-recording"
+description = "Hardware accelerated screen recording to MP4."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+windows.workspace = true
+parking_lot.workspace = true
+minimalad-core.workspace = true
+minimalad-win32.workspace = true
+minimalad-capture.workspace = true

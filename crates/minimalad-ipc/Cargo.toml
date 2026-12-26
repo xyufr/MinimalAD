@@ -1,0 +1,17 @@
+[package]
+name = "minimalad-ipc"
+description = "Named pipe protocol, server and client."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+windows.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+minimalad-core.workspace = true
+minimalad-win32.workspace = true
+minimalad-antivirus.workspace = true

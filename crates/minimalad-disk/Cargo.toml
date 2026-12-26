@@ -1,0 +1,16 @@
+[package]
+name = "minimalad-disk"
+description = "Disk usage scanner, node arena, treemap layout and deletion rules."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+windows.workspace = true
+rayon.workspace = true
+parking_lot.workspace = true
+minimalad-core.workspace = true
+minimalad-win32.workspace = true
