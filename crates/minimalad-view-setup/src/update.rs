@@ -189,10 +189,10 @@ impl Updates {
         let place = place.centered(place.w, 30.0);
         bar.cut_right(8.0);
         let clicked = ui.enabled(active, |ui| match (compact, spins) {
-            (true, false) => ui.icon_button("update", place, icon, &text, kind).clicked,
-            (true, true) => ui.icon_button("update", place, " ", &text, kind).clicked,
+            (true, false) => ui.icon_button("title-update", place, icon, &text, kind).clicked,
+            (true, true) => ui.icon_button("title-update", place, " ", &text, kind).clicked,
             // The spinner is drawn over the empty place of the icon.
-            (false, _) => ui.button("update", place, Some(if spins { " " } else { icon }), &text, kind).clicked,
+            (false, _) => ui.button("title-update", place, Some(if spins { " " } else { icon }), &text, kind).clicked,
         });
         if spins {
             let x = if compact { place.x + 8.0 } else { place.x + 11.0 };

@@ -36,6 +36,9 @@ impl View for Form {
         }
         let response = ui.text_box("text", rect(10.0, 50.0, 200.0, 30.0), "Text", &mut self.text);
         self.submitted += u32::from(response.submitted);
+        for _ in 0..2 {
+            ui.label(rect(220.0, 50.0, 100.0, 20.0), "Drawn twice", TextStyle::default(), ui.colors.text);
+        }
         ui.check_box("check", rect(10.0, 90.0, 200.0, 30.0), &mut self.checked, "Check");
         let items = ["One", "Two", "Three"];
         if let Some(i) = ui.combo("combo", rect(220.0, 10.0, 100.0, 30.0), "Choice", &items, self.choice) {
@@ -301,6 +304,8 @@ fn accessibility_clients_see_and_press_the_widgets() {
     let names = client.join().unwrap().unwrap();
     d.pump();
     assert!(names.iter().any(|n| n == "Check") && names.iter().any(|n| n == "Row 0"), "{names:?}");
+    // The same id twice would send assistive programs round in circles.
+    assert_eq!(names.iter().filter(|n| *n == "Drawn twice").count(), 1, "{names:?}");
     assert_eq!(d.form.borrow().clicks, 1);
     assert_eq!(d.form.borrow().text, "automated");
 }

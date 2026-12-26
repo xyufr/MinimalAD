@@ -1,7 +1,7 @@
 //! One frame of a window: input, focus, animation, layout helpers and scrolling.
 
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -198,6 +198,8 @@ pub struct Context {
     /// Where the mouse was since the last pass, while the left button is down.
     pub(crate) mouse_trail: Vec<Point>,
     pub(crate) nodes: Vec<Node>,
+    /// Ids of this frame. Kept for its memory only.
+    known: HashSet<u64>,
     pub(crate) last_nodes: Rc<Vec<Node>>,
     /// Areas that want a new frame for every mouse move, such as charts.
     pub(crate) tracked: Vec<Rect>,
@@ -245,6 +247,7 @@ impl Context {
             press_origin: Point::default(),
             mouse_trail: Vec::new(),
             nodes: Vec::new(),
+            known: HashSet::new(),
             last_nodes: Rc::default(),
             tracked: Vec::new(),
             drag_areas: Vec::new(),
@@ -318,6 +321,14 @@ impl Context {
         self.modal = self.modal_seen;
         self.reveal_focus = false;
         self.event = Event::None;
+        // Assistive programs walk from node to node by id. With the same id twice they would walk in circles for ever.
+        self.known.clear();
+        let known = &mut self.known;
+        self.nodes.retain(|n| {
+            let is_new = known.insert(n.id.0);
+            debug_assert!(is_new || n.role == Role::Text, "two widgets have the id of {:?}", n.name);
+            is_new
+        });
         self.last_nodes = Rc::new(std::mem::take(&mut self.nodes));
         if self.focus.is_some_and(|f| !self.last_nodes.iter().any(|n| n.id == f)) {
             self.focus = None;
