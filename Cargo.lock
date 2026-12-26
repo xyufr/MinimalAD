@@ -185,6 +185,7 @@ dependencies = [
 name = "minimalad-benchmark"
 version = "2.0.0"
 dependencies = [
+ "minimalad-antivirus",
  "minimalad-core",
  "minimalad-win32",
  "serde",

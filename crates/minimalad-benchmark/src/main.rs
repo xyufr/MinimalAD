@@ -2,6 +2,7 @@
 //!
 //! The JSON format is described in `benchmarks/README.md`.
 
+mod check;
 mod compare;
 mod cycle;
 mod gpu;
@@ -25,8 +26,7 @@ struct Command {
     run: fn(&options::Options) -> Result<(), Failure>,
 }
 
-/// To add a command such as `eicar-test` or `audit`, write a function and add it here.
-const COMMANDS: [Command; 7] = [
+const COMMANDS: [Command; 9] = [
     Command {
         name: "process",
         help: "--exe <path> [--args \"...\"] [--seconds 30] [--warmup 5] [--interval-ms 1000]\n\
@@ -60,6 +60,16 @@ const COMMANDS: [Command; 7] = [
         name: "machine",
         help: "[--json <file>]     Hardware, Windows version, screens and power plan.",
         run: machine::run,
+    },
+    Command {
+        name: "audit",
+        help: "[--json <file>]     State of Windows Security Center and Microsoft Defender. Only reads.",
+        run: check::audit,
+    },
+    Command {
+        name: "eicar-test",
+        help: "Scans the EICAR test file in memory. Nothing is written to the disk.",
+        run: check::eicar,
     },
     Command { name: "test-window", help: "", run: window::run },
 ];

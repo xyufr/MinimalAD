@@ -11,6 +11,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::time::Duration;
 
+use minimalad_update::UpdateLock;
 use minimalad_win32::process::{LaunchError, is_elevated, quote_argument, run_elevated};
 use minimalad_win32::shell::known_folder;
 use minimalad_win32::{OwnedHandle, wide};
@@ -138,6 +139,9 @@ impl Outcome {
     }
 }
 
+/// Held while files, registry and service are changed, also across users.
+const SETUP_LOCK: &str = r"Global\MinimalAD.Setup";
+
 /// Does the work of `--install`, `--uninstall` and `--update` in the process with administrator rights.
 ///
 /// Shows nothing. Unless `line.silent` is set, the caller should show the outcome. After an update the program has
@@ -148,8 +152,16 @@ pub fn execute(system: &System, line: &CommandLine, service_program: &[u8]) -> O
     let mut progress = ProgressSender::connect(line.progress_pipe.as_deref());
     let cancel = AtomicBool::new(false);
     let mut removed = Removed::default();
+    // Two at once would undo each other's steps. Windows releases it when this process ends.
+    let lock = UpdateLock::acquire(SETUP_LOCK).map_err(|_| SetupError::Failed {
+        step: Step::Check,
+        message: "MinimalAD is being installed, updated or removed already.".into(),
+        left_behind: Vec::new(),
+    });
     let result = match line.mode {
         _ if !is_elevated() => Err(SetupError::NotElevated),
+        // After an update that cannot start, the old program is started again below.
+        Mode::Install | Mode::Uninstall if lock.is_err() => lock.map(drop),
         Mode::Uninstall => uninstall(system, line.install_dir.as_deref(), line.purge_data).map(|report| {
             drop(own_file); // It would keep the program from being moved.
             removed.at_restart = leave(system, &report);
@@ -159,7 +171,8 @@ pub fn execute(system: &System, line: &CommandLine, service_program: &[u8]) -> O
         Mode::Update => {
             wait_for_exit(line.wait_pid);
             let options = options_for_update(system, line);
-            let result = install(system, &options, service_program, &mut |s| progress.step(s), &cancel);
+            let result =
+                lock.and_then(|_lock| install(system, &options, service_program, &mut |s| progress.step(s), &cancel));
             start_unelevated(&options.install_dir.join(PROGRAM_NAME));
             result.map(drop)
         }

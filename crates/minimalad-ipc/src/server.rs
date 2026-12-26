@@ -11,7 +11,8 @@
 //! | `GetDefenderOptimizationState` | every signed-in user; exclusions only for administrator accounts |
 //! | `ScanFile`, `ScanDirectory` | every signed-in user, for files that user can read |
 //! | `UpdateSignatures`, `ClearScanCache` | every signed-in user; they only use what an administrator configured |
-//! | `SaveConfig`, `ToggleRealTime`, `ImportSignatureFile`, `RestoreQuarantine`, `DeleteQuarantine` | administrator accounts |
+//! | `SaveConfig` | administrator accounts; everyone for the language and the performance monitor, which protect nothing |
+//! | `ToggleRealTime`, `ImportSignatureFile`, `RestoreQuarantine`, `DeleteQuarantine` | administrator accounts |
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -272,11 +273,21 @@ fn identify(pipe: HANDLE) -> std::io::Result<Caller> {
     caller
 }
 
+/// Whether only the look of the program changes: its language and the performance monitor.
+fn is_personal_change(old: &MinimalAdConfig, new: &MinimalAdConfig) -> bool {
+    let personal = MinimalAdConfig {
+        language: new.language.clone(),
+        performance_monitor: new.performance_monitor.clone(),
+        ..old.clone()
+    };
+    personal == *new
+}
+
 fn dispatch(shared: &Shared, pipe: &Pipe, request: &IpcRequest, caller: &Caller, cancel: &AtomicBool) -> IpcResponse {
     let runtime = &*shared.runtime;
     let manages = matches!(
         request.action.as_str(),
-        "SaveConfig" | "ToggleRealTime" | "ImportSignatureFile" | "RestoreQuarantine" | "DeleteQuarantine"
+        "ToggleRealTime" | "ImportSignatureFile" | "RestoreQuarantine" | "DeleteQuarantine"
     );
     if manages && !caller.may_manage() {
         return IpcResponse::error(DENIED);
@@ -301,6 +312,9 @@ fn dispatch(shared: &Shared, pipe: &Pipe, request: &IpcRequest, caller: &Caller,
                 let text = text.ok_or_else(|| IpcResponse::error("Missing config payload"))?;
                 let config = MinimalAdConfig::from_json(text).map_err(|_| IpcResponse::error("Invalid config JSON"))?;
                 let _one = lock(&shared.settings);
+                if !caller.may_manage() && !is_personal_change(&runtime.config.load(), &config) {
+                    return Err(IpcResponse::error(DENIED));
+                }
                 runtime.save_config(&config).map_err(failed)?;
                 apply_protection(runtime);
                 IpcResponse::ok(&config)
@@ -378,5 +392,29 @@ impl<'a> ScanSlot<'a> {
 impl Drop for ScanSlot<'_> {
     fn drop(&mut self) {
         self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn everyone_may_change_how_the_program_looks() {
+        let old = MinimalAdConfig::default();
+        let mut new = MinimalAdConfig { language: "fr-FR".into(), ..old.clone() };
+        new.performance_monitor.font_size += 1.0;
+        assert!(is_personal_change(&old, &new));
+        assert!(is_personal_change(&old, &old));
+        for change in [
+            |c: &mut MinimalAdConfig| c.real_time_protection_enabled = false,
+            |c: &mut MinimalAdConfig| c.trusted_dev_directories.push(r"C:\Users".into()),
+            |c: &mut MinimalAdConfig| c.signature_feed_urls.push("https://example.com".into()),
+            |c: &mut MinimalAdConfig| _ = c.other.insert("Unknown".into(), 1.into()),
+        ] {
+            let mut new = new.clone();
+            change(&mut new);
+            assert!(!is_personal_change(&old, &new));
+        }
     }
 }
