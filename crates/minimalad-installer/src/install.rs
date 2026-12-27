@@ -260,6 +260,12 @@ pub fn install(
     match result {
         Ok(migration) => {
             progress(Step::CleanUp);
+            // The program and the service are in different hives. Without this, the installation is still complete.
+            for key in [RUN_KEY, r"SYSTEM\CurrentControlSet\Services"] {
+                if let Some(key) = system.machine.open(key) {
+                    let _ = key.flush();
+                }
+            }
             let delayed = run.clean_up();
             drop(source);
             Ok(Report { folder: plan.folder, migration, delayed })

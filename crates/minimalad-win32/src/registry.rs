@@ -126,6 +126,13 @@ impl Key {
         self.0
     }
 
+    /// Writes the hive of this key to the disk now. Otherwise Windows does it later, and a PC that is switched off
+    /// before loses the changes.
+    pub fn flush(&self) -> Result<()> {
+        // SAFETY: an open key.
+        check(unsafe { RegFlushKey(self.0) })
+    }
+
     pub fn value(&self, name: &str) -> Option<Value> {
         let name = wide(name);
         let mut data = vec![0u8; 256];

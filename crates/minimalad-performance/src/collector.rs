@@ -11,6 +11,7 @@ use crate::models::{Snapshot, round_to};
 use crate::network::Network;
 use crate::processes::{ProcessTable, Scope};
 use crate::storage::DriveTemperature;
+use crate::trace::{Trace, sensors_allowed};
 
 /// What to measure beside CPU, RAM, Defender and MinimalAD.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -71,6 +72,23 @@ pub struct Collector {
     drive: DriveTemperature,
     temperatures_read: Option<Instant>,
     details_open: bool,
+    traces: Traces,
+}
+
+struct Traces {
+    cpu: Trace,
+    disk: Trace,
+    network: Trace,
+    gpu: Trace,
+    gpu_temperature: Trace,
+    drive_temperature: Trace,
+    zones: Trace,
+    defender: Trace,
+}
+
+/// Closed sources are also looked at, to unload them, but that asks nobody.
+fn ask<T>(trace: &mut Trace, needed: bool, question: impl FnOnce() -> T) -> T {
+    if needed { trace.ask(question) } else { question() }
 }
 
 impl Default for Collector {
@@ -95,6 +113,16 @@ impl Collector {
             drive: DriveTemperature::default(),
             temperatures_read: None,
             details_open: false,
+            traces: Traces {
+                cpu: Trace::new("processor frequency"),
+                disk: Trace::new("disk speed"),
+                network: Trace::new("network speed"),
+                gpu: Trace::new("graphics load"),
+                gpu_temperature: Trace::new("graphics temperature"),
+                drive_temperature: Trace::new("drive temperature"),
+                zones: Trace::new("mainboard temperature (ACPI)"),
+                defender: Trace::new("Defender mode"),
+            },
         };
         collector.prime();
         collector
@@ -117,7 +145,8 @@ impl Collector {
     }
 
     /// Updates `out`. Allocates nothing unless `needs` asks for more than the default metrics.
-    pub fn sample(&mut self, needs: Needs, out: &mut Snapshot) {
+    pub fn sample(&mut self, mut needs: Needs, out: &mut Snapshot) {
+        needs.gpu &= sensors_allowed();
         out.time = Ticks::now();
         out.cpu_percent = round_to(self.cpu.sample(), 1);
         if let Some((used, total)) = memory() {
@@ -139,20 +168,29 @@ impl Collector {
         }
         self.details_open = needs.details;
 
-        out.cpu_mhz =
-            self.cpu_details.get(needs.details, || Some(CpuDetails::new())).and_then(CpuDetails::mhz).map(f64::round);
-        (out.disk_read_bytes_per_second, out.disk_write_bytes_per_second) =
-            self.disk.get(needs.disk, DiskSpeed::new).map_or((None, None), DiskSpeed::sample);
-        (out.net_down_bytes_per_second, out.net_up_bytes_per_second) =
-            self.network.get(needs.network, Network::new).and_then(Network::sample).unzip();
+        let traces = &mut self.traces;
+        let (cpu, disk, network) = (&mut self.cpu_details, &mut self.disk, &mut self.network);
+        let mhz = || cpu.get(needs.details, || Some(CpuDetails::new())).and_then(CpuDetails::mhz).map(f64::round);
+        out.cpu_mhz = ask(&mut traces.cpu, needs.details, mhz);
+        (out.disk_read_bytes_per_second, out.disk_write_bytes_per_second) = ask(&mut traces.disk, needs.disk, || {
+            disk.get(needs.disk, DiskSpeed::new).map_or((None, None), DiskSpeed::sample)
+        });
+        (out.net_down_bytes_per_second, out.net_up_bytes_per_second) = ask(&mut traces.network, needs.network, || {
+            network.get(needs.network, Network::new).and_then(Network::sample).unzip()
+        });
         self.sample_gpu(needs.gpu, out);
         self.sample_temperatures(needs, out);
         self.sample_processes(needs, out);
-        (out.defender_mode, out.defender_real_time) = self.defender.read(needs.details);
+        let defender = &mut self.defender;
+        (out.defender_mode, out.defender_real_time) =
+            ask(&mut self.traces.defender, needs.details, || defender.read(needs.details));
     }
 
     fn sample_gpu(&mut self, needed: bool, out: &mut Snapshot) {
-        let gpu = self.gpu.get(needed, || Some(Gpu::new())).map(Gpu::sample).unwrap_or_default();
+        let gpu = &mut self.gpu;
+        let gpu = ask(&mut self.traces.gpu, needed, || {
+            gpu.get(needed, || Some(Gpu::new())).map(Gpu::sample).unwrap_or_default()
+        });
         out.gpu_percent = gpu.percent.map(|p| round_to(p, 1));
         out.gpu_memory_used_mb = gpu.used_mb.map(f64::round);
         out.gpu_memory_total_mb = gpu.total_mb.map(f64::round);
@@ -179,14 +217,19 @@ impl Collector {
             return;
         }
         self.temperatures_read = Some(Instant::now());
+        if !sensors_allowed() {
+            return;
+        }
+        let traces = &mut self.traces;
         if needs.gpu {
-            out.gpu_temperature = self.gpu.value.as_mut().and_then(Gpu::temperature);
+            let gpu = &mut self.gpu;
+            out.gpu_temperature = traces.gpu_temperature.ask(|| gpu.value.as_mut().and_then(Gpu::temperature));
         }
         if needs.disk {
-            out.system_drive_temperature = self.drive.read();
+            out.system_drive_temperature = traces.drive_temperature.ask(|| self.drive.read());
         }
         if needs.details {
-            out.cpu_temperature = self.zones.read();
+            out.cpu_temperature = traces.zones.ask(|| self.zones.read());
         }
     }
 

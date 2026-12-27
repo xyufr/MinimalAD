@@ -234,6 +234,7 @@ fn open(
                 && let Some(counters) = &*app.counters.borrow()
             {
                 if std::mem::take(&mut is_first) {
+                    log::write("first picture shown".into());
                     counters.startup(started.elapsed());
                 }
                 counters.frame(frame);

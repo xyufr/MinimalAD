@@ -413,7 +413,13 @@ impl App {
     // --- Defender -----------------------------------------------------------------------------------------------
 
     pub fn refresh_defender(&self) {
-        self.spawn(MinimalAdClient::defender_state, |app, state| app.show_defender(state));
+        let ask = |client: &MinimalAdClient| {
+            crate::log::write_now("query: Defender settings");
+            let state = client.defender_state();
+            crate::log::write_now("answer: Defender settings");
+            state
+        };
+        self.spawn(ask, |app, state| app.show_defender(state));
     }
 
     fn show_defender(&self, state: DefenderOptimizationState) {

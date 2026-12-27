@@ -23,6 +23,9 @@ const SIZE_LIMIT: u64 = 256 * 1024;
 const PATIENCE: Duration = Duration::from_secs(2);
 /// Most trouble happens at the start. Later, looking less often costs nothing.
 const START: Duration = Duration::from_secs(60);
+/// During this time a regular sign of life shows when exactly everything stopped.
+const SIGNS: Duration = Duration::from_secs(180);
+const SIGN_INTERVAL: Duration = Duration::from_secs(5);
 const DISPLAY_ADAPTERS: &str = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
 
 struct Log {
@@ -59,6 +62,7 @@ pub fn start(minimized: bool) {
     });
     write(format!("MinimalAD {} starts{}", minimalad_core::VERSION, if minimized { " minimized" } else { "" }));
     minimalad_toolkit::renderer::gpu::set_reporter(|text| write(text.to_owned()));
+    minimalad_performance::set_reporter(write_now);
     let usual = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         // The process ends right after this, so it cannot wait for the thread.
@@ -72,6 +76,13 @@ pub fn start(minimized: bool) {
 pub fn write(text: String) {
     if let Some(log) = LOG.get() {
         let _ = log.lines.lock().unwrap_or_else(PoisonError::into_inner).send(text);
+    }
+}
+
+/// Returns when the line is on the disk. For what could stop the whole PC; not for the UI thread.
+pub fn write_now(text: &str) {
+    if let Some(log) = LOG.get() {
+        append(log, text);
     }
 }
 
@@ -112,7 +123,12 @@ fn append(log: &Log, text: &str) {
 fn run(log: &Log, lines: &Receiver<String>) {
     append(log, &this_pc());
     let mut stuck: Option<Instant> = None;
+    let mut sign = Instant::now();
     loop {
+        if log.begun.elapsed() < SIGNS && sign.elapsed() >= SIGN_INTERVAL {
+            sign = Instant::now();
+            append(log, "alive");
+        }
         let often = log.begun.elapsed() < START || stuck.is_some();
         match lines.recv_timeout(Duration::from_secs(if often { 1 } else { 15 })) {
             Ok(text) => append(log, &text),
