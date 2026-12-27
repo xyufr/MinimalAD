@@ -17,6 +17,7 @@ mod processes;
 pub mod self_metrics;
 mod spikes;
 mod storage;
+mod temperatures;
 mod trace;
 
 pub use collector::{Collector, Needs};
@@ -25,4 +26,5 @@ pub use models::*;
 pub use monitor::{Monitor, PauseReason, SamplingCost};
 pub use processes::is_dev_tool;
 pub use spikes::{AlertSettings, SpikeTracker};
+pub use temperatures::set_note_folder;
 pub use trace::{SENSORS_VARIABLE, set_reporter};

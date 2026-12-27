@@ -13,7 +13,8 @@ use crate::native::Library;
 use crate::pdh::{Counter, Query};
 
 const MB: f64 = 1024.0 * 1024.0;
-const NVIDIA: u32 = 0x10DE;
+pub const NVIDIA: u32 = 0x10DE;
+pub const INTEL: u32 = 0x8086;
 
 /// All real adapters. Drop them before the library.
 pub fn adapters() -> Option<(Vec<IDXGIAdapter1>, Library)> {
@@ -38,21 +39,21 @@ pub fn adapters() -> Option<(Vec<IDXGIAdapter1>, Library)> {
 }
 
 /// The adapter with the most memory of its own.
-struct Primary {
-    name: Arc<str>,
-    memory: u64,
-    luid: u64,
-    vendor: u32,
+pub struct Card {
+    pub name: Arc<str>,
+    pub memory: u64,
+    pub luid: u64,
+    pub vendor: u32,
 }
 
-fn primary() -> Option<Primary> {
+pub fn primary() -> Option<Card> {
     let (adapters, _library) = adapters()?;
-    let mut best: Option<Primary> = None;
+    let mut best: Option<Card> = None;
     for adapter in adapters {
         // SAFETY: a valid adapter.
         let Ok(d) = (unsafe { adapter.GetDesc1() }) else { continue };
         if best.as_ref().is_none_or(|b| d.DedicatedVideoMemory as u64 > b.memory) {
-            best = Some(Primary {
+            best = Some(Card {
                 name: minimalad_win32::from_wide(&d.Description).trim().into(),
                 memory: d.DedicatedVideoMemory as u64,
                 luid: u64::from(d.AdapterLuid.HighPart as u32) << 32 | u64::from(d.AdapterLuid.LowPart),
@@ -73,7 +74,7 @@ pub struct GpuUse {
 
 pub struct Gpu {
     counters: Option<(Query, Counter, Option<Counter>)>,
-    primary: Option<Primary>,
+    primary: Option<Card>,
     /// Loaded when Windows itself does not know a figure. `None` inside: there is no NVML.
     nvml: Option<Option<Nvml>>,
     /// Load per engine, summed over the processes that use it. Reused.
@@ -155,9 +156,8 @@ impl Gpu {
         GpuUse { name: self.primary.as_ref().map(|p| p.name.clone()), percent, used_mb: used, total_mb: total }
     }
 
-    pub fn temperature(&mut self) -> Option<f64> {
-        let luid = self.primary.as_ref()?.luid;
-        let measured = kernel_temperature(luid);
+    /// `measured` is what [`kernel_temperature`] found. The library of NVIDIA helps out when that is nothing.
+    pub fn temperature(&mut self, measured: Option<f64>) -> Option<f64> {
         self.cold = if measured.is_none() { self.cold + 1 } else { 0 };
         self.last_temperature = match self.cold {
             0 => measured,
@@ -199,7 +199,7 @@ struct OpenAdapterFromLuid {
 }
 
 /// Where Task Manager gets the temperature from. Works with the drivers of every vendor since WDDM 2.4.
-fn kernel_temperature(luid: u64) -> Option<f64> {
+pub fn kernel_temperature(luid: u64) -> Option<f64> {
     const ADAPTER_PERF_DATA: u32 = 62;
     let library = Library::system("gdi32.dll")?;
     // SAFETY: the signatures and structures of d3dkmthk.h. An opened adapter is closed again.

@@ -4,13 +4,13 @@ use std::time::{Duration, Instant};
 
 use minimalad_core::time::Ticks;
 
-use crate::counters::{CoreCpu, CpuDetails, DiskSpeed, ThermalZones, TotalCpu, memory};
+use crate::counters::{CoreCpu, CpuDetails, DiskSpeed, TotalCpu, memory};
 use crate::defender::DefenderStatus;
 use crate::gpu::Gpu;
 use crate::models::{Snapshot, round_to};
 use crate::network::Network;
 use crate::processes::{ProcessTable, Scope};
-use crate::storage::DriveTemperature;
+use crate::temperatures::{Temperatures, Wanted};
 use crate::trace::{Trace, sensors_allowed};
 
 /// What to measure beside CPU, RAM, Defender and MinimalAD.
@@ -26,7 +26,6 @@ pub struct Needs {
     pub top_processes: bool,
 }
 
-const TEMPERATURE_INTERVAL: Duration = Duration::from_secs(10);
 /// Libraries stay loaded this long after their last use, so that closing and reopening a panel is cheap.
 const KEEP_LOADED: Duration = Duration::from_secs(20);
 /// While Defender is calm, the process table is only read about every two seconds.
@@ -68,9 +67,7 @@ pub struct Collector {
     disk: OnDemand<DiskSpeed>,
     gpu: OnDemand<Gpu>,
     network: OnDemand<Network>,
-    zones: ThermalZones,
-    drive: DriveTemperature,
-    temperatures_read: Option<Instant>,
+    temperatures: Temperatures,
     details_open: bool,
     traces: Traces,
 }
@@ -80,9 +77,6 @@ struct Traces {
     disk: Trace,
     network: Trace,
     gpu: Trace,
-    gpu_temperature: Trace,
-    drive_temperature: Trace,
-    zones: Trace,
     defender: Trace,
 }
 
@@ -109,18 +103,13 @@ impl Collector {
             disk: OnDemand::EMPTY,
             gpu: OnDemand::EMPTY,
             network: OnDemand::EMPTY,
-            zones: ThermalZones::default(),
-            drive: DriveTemperature::default(),
-            temperatures_read: None,
+            temperatures: Temperatures::new(),
             details_open: false,
             traces: Traces {
                 cpu: Trace::new("processor frequency"),
                 disk: Trace::new("disk speed"),
                 network: Trace::new("network speed"),
                 gpu: Trace::new("graphics load"),
-                gpu_temperature: Trace::new("graphics temperature"),
-                drive_temperature: Trace::new("drive temperature"),
-                zones: Trace::new("mainboard temperature (ACPI)"),
                 defender: Trace::new("Defender mode"),
             },
         };
@@ -140,7 +129,7 @@ impl Collector {
         self.disk = OnDemand::EMPTY;
         self.gpu = OnDemand::EMPTY;
         self.network = OnDemand::EMPTY;
-        self.temperatures_read = None;
+        self.temperatures.restart();
         crate::native::trim_heap();
     }
 
@@ -210,26 +199,22 @@ impl Collector {
             out.cpu_temperature = None;
         }
         if !(needs.gpu || needs.disk || needs.details) {
-            self.temperatures_read = None;
+            self.temperatures.restart();
             return;
         }
-        if self.temperatures_read.is_some_and(|at| at.elapsed() < TEMPERATURE_INTERVAL) {
-            return;
-        }
-        self.temperatures_read = Some(Instant::now());
         if !sensors_allowed() {
             return;
         }
-        let traces = &mut self.traces;
+        let wanted = Wanted { gpu: needs.gpu, drive: needs.disk, cpu: needs.details };
+        let Some(readings) = self.temperatures.update(wanted) else { return };
         if needs.gpu {
-            let gpu = &mut self.gpu;
-            out.gpu_temperature = traces.gpu_temperature.ask(|| gpu.value.as_mut().and_then(Gpu::temperature));
+            out.gpu_temperature = self.gpu.value.as_mut().and_then(|gpu| gpu.temperature(readings.gpu));
         }
         if needs.disk {
-            out.system_drive_temperature = traces.drive_temperature.ask(|| self.drive.read());
+            out.system_drive_temperature = readings.drive;
         }
         if needs.details {
-            out.cpu_temperature = traces.zones.ask(|| self.zones.read());
+            out.cpu_temperature = readings.cpu;
         }
     }
 

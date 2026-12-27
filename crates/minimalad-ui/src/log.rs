@@ -42,7 +42,9 @@ static LOG: OnceLock<Log> = OnceLock::new();
 
 /// Starts the log. Without this, all other functions do nothing.
 pub fn start(minimized: bool) {
-    let file = paths::logs_dir(&paths::data_root()).join("ui.log");
+    let folder = paths::logs_dir(&paths::data_root());
+    let file = folder.join("ui.log");
+    minimalad_performance::set_note_folder(folder);
     let (sender, lines) = channel();
     let log = Log {
         lines: Mutex::new(sender),

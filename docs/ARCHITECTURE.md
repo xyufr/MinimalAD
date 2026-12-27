@@ -89,5 +89,6 @@ to the program and leaves the registry alone.
 | `MINIMALAD_RENDERER=stuck` | Acts like a graphics driver that never finishes loading |
 | `MINIMALAD_RENDERER=intel` | Uses the graphics card whose name contains this text |
 | `MINIMALAD_SENSORS=off` | Asks neither the graphics card nor any temperature sensor |
+| `MINIMALAD_SENSORS=stuck` | Acts like a driver that never answers when asked for a temperature |
 | `MINIMALAD_DPI` | Draws as if the monitor had this DPI |
 | `MINIMALAD_SERVICE_EXE` | For the build: the service program to embed |
