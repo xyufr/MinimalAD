@@ -196,7 +196,7 @@
     <sys:String x:Key="PerfModeCompact">Affichage : compact</sys:String>
     <sys:String x:Key="PerfModeStandard">Affichage : standard (barres)</sys:String>
     <sys:String x:Key="PerfModeGraph">Affichage : graphique (courbe)</sys:String>
-    <sys:String x:Key="PerfPlaceEmbedded">Position : dans la barre des tâches Windows 11</sys:String>
+    <sys:String x:Key="PerfPlaceEmbedded">Position : sur la barre des tâches</sys:String>
     <sys:String x:Key="PerfPlaceFloating">Position : fenêtre flottante ancrée</sys:String>
     <sys:String x:Key="PerfPlaceTrayOnly">Position : zone de notification uniquement</sys:String>
     <sys:String x:Key="PerfMenuResetPos">Réinitialiser la position flottante</sys:String>

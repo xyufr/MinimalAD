@@ -196,7 +196,7 @@
     <sys:String x:Key="PerfModeCompact">显示模式: Compact（紧凑数字）</sys:String>
     <sys:String x:Key="PerfModeStandard">显示模式: Standard（数字与进度条）</sys:String>
     <sys:String x:Key="PerfModeGraph">显示模式: Graph（数字与实时曲线）</sys:String>
-    <sys:String x:Key="PerfPlaceEmbedded">显示位置: Windows 11 任务栏嵌入</sys:String>
+    <sys:String x:Key="PerfPlaceEmbedded">显示位置: 任务栏上</sys:String>
     <sys:String x:Key="PerfPlaceFloating">显示位置: 任务栏浮动窗口</sys:String>
     <sys:String x:Key="PerfPlaceTrayOnly">显示位置: 仅系统托盘提示</sys:String>
     <sys:String x:Key="PerfMenuResetPos">重置浮动窗口位置</sys:String>

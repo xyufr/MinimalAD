@@ -25,6 +25,10 @@ public enum TaskbarDisplayMode
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum TaskbarPlacementMode
 {
+    /// <summary>
+    /// On the taskbar next to the clock. The name is the one in config.json: older versions put the strip into the
+    /// taskbar window. Now it is a window of its own above it.
+    /// </summary>
     TaskbarEmbedded = 0,
     FloatingDocked = 1,
     TrayOnly = 2

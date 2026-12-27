@@ -147,7 +147,7 @@ dotnet test tests\MinimalAD.Tests\MinimalAD.Tests.csproj -c Release
 
 ## Taskbar Performance Monitor
 
-- **Native taskbar integration with zero injection**: a native Win32 layered window (`UpdateLayeredWindow` + DIB Section) is embedded to the left of the tray area in `Shell_TrayWnd`, without modifying the Explorer process or injecting DLLs. If the system does not allow this, it automatically falls back to a floating window docked to the taskbar (`FloatingDocked`) or to tray mode (`TrayOnly`).
+- **Native taskbar integration with zero injection**: a native Win32 layered window (`UpdateLayeredWindow` + DIB Section) lies above the taskbar, to the left of the tray area, without modifying the Explorer process or injecting DLLs. It is a window of its own, so the taskbar keeps working even when MinimalAD is busy. It can also float with its own background (`FloatingDocked`) or show only a tray tooltip (`TrayOnly`).
 - **Seven types of real system metrics (only CPU / RAM / DEF shown by default)**:
   - `CPU`: total usage (`GetSystemTimes`), live boost frequency (`CallNtPowerInformation` + PDH), temperature (low-frequency ACPI sensor, `N/A` when unavailable), and per-core usage in the detail panel (`NtQuerySystemInformation`).
   - `RAM`: usage and used/total capacity (`GlobalMemoryStatusEx`).

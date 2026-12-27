@@ -54,10 +54,9 @@ public sealed class TaskbarMonitorHost : IDisposable
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
 
-        ApplyConfigurationOnUiThread(_config);
+        // Nothing may lie on the taskbar before the start is done and this thread handles messages.
+        _uiDispatcher.BeginInvoke(() => ApplyConfigurationOnUiThread(_config));
     }
-
-    public bool IsPrimaryEmbedded => _primaryWidget?.IsCurrentlyEmbedded ?? false;
 
     public void OpenDetailFlyout()
     {
@@ -110,12 +109,7 @@ public sealed class TaskbarMonitorHost : IDisposable
 
         EnsurePrimaryWidget();
         _primaryWidget!.UpdateConfig(_config);
-        if (!_primaryWidget.Visible)
-        {
-            _primaryWidget.Show();
-        }
-        _primaryWidget.EnsureAttachedAndPositioned();
-        _primaryWidget.RenderFrame();
+        _primaryWidget.ShowStrip();
 
         SyncSecondaryTaskbarWidgets();
     }
@@ -170,9 +164,7 @@ public sealed class TaskbarMonitorHost : IDisposable
                 var widget = new TaskbarMonitorWindow(_monitorService, _themeDetector, isPrimary: false, secondaryTaskbarHwnd: hwnd);
                 WireWidgetEvents(widget);
                 widget.UpdateConfig(_config);
-                widget.Show();
-                widget.EnsureAttachedAndPositioned();
-                widget.RenderFrame();
+                widget.ShowStrip();
                 _secondaryWidgets.Add(widget);
             }
             else
@@ -254,7 +246,7 @@ public sealed class TaskbarMonitorHost : IDisposable
         {
             if (_disposed) return;
 
-            if (_primaryWidget is not null && !_primaryWidget.IsDisposed && _primaryWidget.Visible)
+            if (_primaryWidget is not null && !_primaryWidget.IsDisposed)
             {
                 _primaryWidget.UpdateSnapshot(snap);
             }
@@ -262,7 +254,7 @@ public sealed class TaskbarMonitorHost : IDisposable
             for (int i = 0; i < _secondaryWidgets.Count; i++)
             {
                 var sw = _secondaryWidgets[i];
-                if (!sw.IsDisposed && sw.Visible)
+                if (!sw.IsDisposed)
                 {
                     sw.UpdateSnapshot(snap);
                 }
@@ -332,7 +324,7 @@ public sealed class TaskbarMonitorHost : IDisposable
     {
         if (_primaryWidget is not null && !_primaryWidget.IsDisposed)
         {
-            _primaryWidget.Hide();
+            _primaryWidget.HideStrip();
         }
         DisposeSecondaryWidgets();
     }

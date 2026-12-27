@@ -144,7 +144,7 @@ dotnet test tests\MinimalAD.Tests\MinimalAD.Tests.csproj -c Release
 
 ## Taskbar Performance Monitor（Windows 11 任务栏实时性能监控）
 
-- **原生零注入任务栏集成**：使用原生 Win32 分层窗口 (`UpdateLayeredWindow` + DIB Section) 嵌入 `Shell_TrayWnd` 托盘左侧区域，不修改 Explorer 进程、不使用 DLL 注入；如系统环境受限，自动无缝回退至任务栏停靠浮动窗口 (`FloatingDocked`) 或系统托盘模式 (`TrayOnly`)。
+- **原生零注入任务栏集成**：使用原生 Win32 分层窗口 (`UpdateLayeredWindow` + DIB Section) 显示在任务栏上方、托盘左侧，不修改 Explorer 进程、不使用 DLL 注入。它是独立窗口，MinimalAD 忙碌时任务栏仍可正常使用；也可选择带背景的浮动窗口 (`FloatingDocked`) 或仅托盘提示 (`TrayOnly`)。
 - **7 类真实系统指标（默认仅显示 CPU / RAM / DEF）**：
   - `CPU`：总使用率（`GetSystemTimes`）、实时睿频频率（`CallNtPowerInformation` + PDH）、温度（低频 ACPI 传感器，不可获取时显示 `N/A`）及详细面板各核心使用率（`NtQuerySystemInformation`）。
   - `RAM`：使用率、已用/总容量（`GlobalMemoryStatusEx`）。

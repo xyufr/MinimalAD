@@ -196,7 +196,7 @@
     <sys:String x:Key="PerfModeCompact">Display Mode: Compact</sys:String>
     <sys:String x:Key="PerfModeStandard">Display Mode: Standard (Bars)</sys:String>
     <sys:String x:Key="PerfModeGraph">Display Mode: Graph (Sparkline)</sys:String>
-    <sys:String x:Key="PerfPlaceEmbedded">Placement: Windows 11 Taskbar Embedded</sys:String>
+    <sys:String x:Key="PerfPlaceEmbedded">Placement: On the Taskbar</sys:String>
     <sys:String x:Key="PerfPlaceFloating">Placement: Floating Docked Window</sys:String>
     <sys:String x:Key="PerfPlaceTrayOnly">Placement: System Tray Only</sys:String>
     <sys:String x:Key="PerfMenuResetPos">Reset Floating Position</sys:String>
