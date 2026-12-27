@@ -27,6 +27,7 @@ use windows::Win32::System::Power::{POWERBROADCAST_SETTING, RegisterPowerSetting
 use windows::Win32::System::RemoteDesktop::{
     NOTIFY_FOR_THIS_SESSION, WTSRegisterSessionNotification, WTSUnRegisterSessionNotification,
 };
+use windows::Win32::UI::Accessibility::HWINEVENTHOOK;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{GUID, Result, w};
 
@@ -64,7 +65,6 @@ struct Strip {
     /// The taskbar it belongs to; none when Explorer is not running.
     bar: Option<HWND>,
     primary: bool,
-    embedded: bool,
     window: Window,
     view: Rc<RefCell<StripView>>,
     /// In units. Depends on the settings only.
@@ -81,8 +81,11 @@ pub(crate) struct Inner {
     pub taskbar_is_light: Cell<bool>,
     widgets_on_the_right: Cell<bool>,
     probe: RefCell<taskbar::ObstacleProbe>,
-    /// Explorer did not take the strip, so it floats over the taskbar.
-    refused: Cell<bool>,
+    /// Set once this thread handles messages. Before that, nothing may lie on the taskbar.
+    live: Cell<bool>,
+    follower: RefCell<Option<taskbar::Follower>>,
+    /// The strips will be looked after when the current event is done.
+    following: Cell<bool>,
     strips: RefCell<Vec<Strip>>,
     pub flyout: flyout::SharedFlyout,
     pub page: RefCell<settings::SharedState>,
@@ -93,6 +96,35 @@ pub(crate) struct Inner {
     /// Hidden. Gets the messages Windows sends to top-level windows, and owns the menus.
     hub: RefCell<Option<Window>>,
     this: Weak<Inner>,
+}
+
+thread_local!(static FOLLOWED: RefCell<Weak<Inner>> = const { RefCell::new(Weak::new()) });
+
+unsafe extern "system" fn windows_changed(
+    _: HWINEVENTHOOK,
+    event: u32,
+    hwnd: HWND,
+    object: i32,
+    _: i32,
+    _: u32,
+    _: u32,
+) {
+    let Some(inner) = FOLLOWED.with_borrow(Weak::upgrade) else { return };
+    let is_bar = || inner.strips.try_borrow().is_ok_and(|all| all.iter().any(|s| s.bar == Some(hwnd)));
+    if event == EVENT_SYSTEM_FOREGROUND || (object == OBJID_WINDOW.0 && is_bar()) {
+        inner.follow();
+    }
+}
+
+/// Whether the strip looks like a part of the taskbar, without a surface of its own.
+fn is_seamless(config: &PerformanceMonitorConfig) -> bool {
+    config.placement_mode == TaskbarPlacementMode::TaskbarEmbedded
+}
+
+/// Where the user dragged the floating strip.
+fn dragged_to(config: &PerformanceMonitorConfig) -> Option<(i32, i32)> {
+    let floating = config.placement_mode == TaskbarPlacementMode::FloatingDocked;
+    config.floating_x.zip(config.floating_y).filter(|_| floating)
 }
 
 /// Turns off everything it opened when it is dropped. The [`Monitor`] stays as it is.
@@ -112,7 +144,9 @@ impl MonitorUi {
             taskbar_is_light: Cell::new(taskbar::is_light()),
             widgets_on_the_right: Cell::new(taskbar::widgets_are_on_the_right()),
             probe: RefCell::default(),
-            refused: Cell::new(false),
+            live: Cell::new(false),
+            follower: RefCell::new(None),
+            following: Cell::new(false),
             strips: RefCell::default(),
             flyout: Rc::new(RefCell::new(flyout::Flyout::new(this.clone()))),
             page: RefCell::default(),
@@ -137,6 +171,14 @@ impl MonitorUi {
         });
         *inner.hub.borrow_mut() = Some(hub);
         inner.apply();
+        FOLLOWED.set(inner.this.clone());
+        let this = inner.this.clone();
+        defer(move || {
+            if let Some(inner) = this.upgrade() {
+                inner.live.set(true);
+                inner.show_values();
+            }
+        });
         Ok(Self(inner))
     }
 
@@ -209,9 +251,9 @@ impl MonitorUi {
         self.0.monitor.set_paused(reason, paused);
     }
 
-    /// Where the strips are on the screen and whether they lie inside the taskbar. For diagnostics.
-    pub fn strips(&self) -> Vec<(RECT, bool)> {
-        self.0.strips.borrow().iter().map(|s| (s.window.bounds(), s.embedded)).collect()
+    /// Where the strips are on the screen. For diagnostics.
+    pub fn strips(&self) -> Vec<RECT> {
+        self.0.strips.borrow().iter().map(|s| s.window.bounds()).collect()
     }
 }
 
@@ -222,6 +264,8 @@ impl Drop for MonitorUi {
         inner.monitor.set_alert_handler(|_| {});
         flyout::close(inner);
         inner.set_overlay(false);
+        inner.live.set(false);
+        inner.follower.borrow_mut().take();
         inner.close_strips();
         let hub = inner.hub.borrow_mut().take();
         if let Some(hub) = hub {
@@ -304,7 +348,6 @@ impl Inner {
             != (new.enabled, new.placement_mode, new.show_on_secondary_taskbars)
         {
             self.close_strips();
-            self.refused.set(false);
         }
         self.apply();
     }
@@ -370,8 +413,9 @@ impl Inner {
         let snapshot = self.snapshot();
         let recent = if config.display_mode == TaskbarDisplayMode::Graph { self.recent() } else { Vec::new() };
         let light = strip::is_light(&config, self.taskbar_is_light.get());
+        let seamless = is_seamless(&config);
         for strip in strips.iter() {
-            let content = Content::new(&config, snapshot.as_deref(), &recent, light, strip.embedded);
+            let content = Content::new(&config, snapshot.as_deref(), &recent, light, seamless);
             // While the strip is being dragged or drawn, the next sample is early enough.
             let Ok(mut view) = strip.view.try_borrow_mut() else { continue };
             if view.content != content {
@@ -414,8 +458,11 @@ impl Inner {
     }
 
     /// Opens missing strips, drops those whose taskbar is gone, and follows changes of the taskbar. Runs with every
-    /// sample instead of on a timer: a few window queries, some microseconds.
+    /// sample and when Windows tells about a change: a few window queries, some microseconds.
     fn keep_strips(&self) {
+        if !self.live.get() {
+            return;
+        }
         let config = self.config();
         let mut wanted: Vec<(Option<HWND>, bool)> = Vec::new();
         if config.enabled && config.placement_mode != TaskbarPlacementMode::TrayOnly {
@@ -429,7 +476,6 @@ impl Inner {
         }
         let gone: Vec<Strip> = {
             let mut strips = self.strips.borrow_mut();
-            // When Explorer ends, Windows destroys the strip together with the taskbar.
             strips.extract_if(.., |s| !s.window.is_open() || !wanted.contains(&(s.bar, s.primary))).collect()
         };
         gone.iter().for_each(|s| s.window.close());
@@ -442,18 +488,43 @@ impl Inner {
             }
         }
         for strip in self.strips.borrow_mut().iter_mut() {
-            self.place_strip(&config, strip);
-            if !strip.embedded {
-                let covered = taskbar::is_covered(strip.window.hwnd());
-                if covered == strip.window.is_visible() {
-                    if covered { strip.window.hide() } else { strip.window.show() }
-                }
+            // One that the user dragged elsewhere has nothing to do with the taskbar.
+            let bar = strip.bar.filter(|_| !strip.primary || dragged_to(&config).is_none());
+            let hidden = bar.is_some_and(taskbar::is_away) || taskbar::is_covered(strip.window.hwnd());
+            if !hidden {
+                // Not to the place of a taskbar that slides away.
+                self.place_strip(&config, strip);
             }
+            if hidden == strip.window.is_visible() {
+                if hidden { strip.window.hide() } else { strip.window.show() }
+            }
+            if let Some(bar) = bar.filter(|_| !hidden) {
+                taskbar::keep_above(strip.window.hwnd(), bar);
+            }
+        }
+        let bar = self.strips.borrow().iter().find_map(|s| s.bar);
+        let mut follower = self.follower.borrow_mut();
+        if self.strips.borrow().is_empty() {
+            *follower = None;
+        } else if follower.as_ref().is_none_or(|f| f.bar != bar) {
+            *follower = Some(taskbar::Follower::new(bar, Some(windows_changed)));
+        }
+    }
+
+    /// Something in front of or on the taskbar has changed.
+    fn follow(&self) {
+        if self.live.get() && !self.following.replace(true) {
+            let this = self.this.clone();
+            defer(move || {
+                if let Some(inner) = this.upgrade() {
+                    inner.following.set(false);
+                    inner.keep_strips();
+                }
+            });
         }
     }
 
     fn open_strip(&self, config: &PerformanceMonitorConfig, bar: Option<HWND>, primary: bool) -> Option<Strip> {
-        let embed = config.placement_mode == TaskbarPlacementMode::TaskbarEmbedded && !self.refused.get();
         let floating = config.placement_mode == TaskbarPlacementMode::FloatingDocked;
         let light = strip::is_light(config, self.taskbar_is_light.get());
         let this = self.this.clone();
@@ -466,7 +537,7 @@ impl Inner {
                 }
             });
         });
-        let content = Content::new(config, self.snapshot().as_deref(), &self.recent(), light, embed);
+        let content = Content::new(config, self.snapshot().as_deref(), &self.recent(), light, is_seamless(config));
         let view = Rc::new(RefCell::new(StripView::new(content, floating && primary, events)));
         let at = bar.and_then(taskbar::bounds).unwrap_or_default();
         let options = WindowOptions {
@@ -481,30 +552,18 @@ impl Inner {
             ..Default::default()
         };
         let window = Window::open(options, view.clone()).ok()?;
-        let embedded = embed && bar.is_some_and(|bar| taskbar::embed(window.hwnd(), bar));
-        let mut strip = Strip { bar, primary, embedded, window, view, width: 0.0, placed: None };
-        self.place_strip(config, &mut strip);
-        strip.window.show();
-        if embed && (!embedded || strip.window.frame_count() == 0) {
-            // Explorer or Windows refused. Float over the same place instead.
-            strip.window.close();
-            self.refused.set(true);
-            return self.open_strip(config, bar, primary);
-        }
-        Some(strip)
+        // `keep_strips` places and shows it.
+        Some(Strip { bar, primary, window, view, width: 0.0, placed: None })
     }
 
     fn place_strip(&self, config: &PerformanceMonitorConfig, strip: &mut Strip) {
         if strip.width == 0.0 {
             let Ok(view) = strip.view.try_borrow() else { return };
             let light = view.content.light;
-            strip.width = Content::new(config, None, &[], light, strip.embedded).width(&window::text_engine());
+            strip.width = Content::new(config, None, &[], light, is_seamless(config)).width(&window::text_engine());
         }
         let hwnd = strip.window.hwnd();
-        let dragged = match (config.placement_mode, config.floating_x, config.floating_y) {
-            (TaskbarPlacementMode::FloatingDocked, Some(x), Some(y)) if strip.primary => Some((x, y)),
-            _ => None,
-        };
+        let dragged = dragged_to(config).filter(|_| strip.primary);
         // A window that was dragged to another monitor has the scale of that one.
         let dpi = if dragged.is_some() { taskbar::dpi(hwnd) } else { taskbar::dpi(strip.bar.unwrap_or(hwnd)) };
         let bar = strip.bar.and_then(taskbar::bounds).unwrap_or_else(|| {
@@ -535,13 +594,10 @@ impl Inner {
             let (x, y) = taskbar::keep_on_screen(x, y, w, h);
             r = RECT { left: x, top: y, right: x + w, bottom: y + h };
         }
-        // Inside the taskbar only the place on it counts, not where an automatically hidden one slides to.
-        let (dx, dy) = if strip.embedded { (bar.left, bar.top) } else { (0, 0) };
-        let relative = RECT { left: r.left - dx, top: r.top - dy, right: r.right - dx, bottom: r.bottom - dy };
-        if strip.placed != Some((relative, dpi)) {
-            strip.placed = Some((relative, dpi));
+        if strip.placed != Some((r, dpi)) {
+            strip.placed = Some((r, dpi));
             let changed = (strip.window.scale() * 96.0).round() as u32 != dpi;
-            taskbar::place(hwnd, strip.bar.filter(|_| strip.embedded), r, dpi, changed);
+            taskbar::place(hwnd, r, dpi, changed);
         }
     }
 
@@ -602,7 +658,6 @@ impl Inner {
 
     fn taskbar_created(&self) {
         self.close_strips();
-        self.refused.set(false);
         self.environment_changed();
     }
 

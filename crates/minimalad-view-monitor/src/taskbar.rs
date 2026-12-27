@@ -1,21 +1,23 @@
-//! Finds the taskbars of Explorer and the place for a strip on them. Reads only; the strip becomes a child window of the
-//! taskbar, exactly as in the C# version, and nothing of Explorer is changed.
+//! Finds the taskbars of Explorer and the place for a strip on them. Reads only.
+//!
+//! The strip lies above the taskbar as a window of its own. It must never become a child of the taskbar, or be owned by
+//! it, as in the C# version: Windows then joins the input of both programs, and whenever this one is busy, the
+//! taskbar, the desktop and the keyboard stop, too.
 
 use minimalad_toolkit::Waker;
 use minimalad_win32::registry::{Hive, Key};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, WPARAM};
-use windows::Win32::Graphics::Gdi::{
-    GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow, ScreenToClient,
-};
+use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
+use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow};
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_DISABLE_OLE1DDE, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
     CoUninitialize,
 };
 use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Accessibility::{
-    CUIAutomation, IUIAutomation, TreeScope_Descendants, UIA_AutomationIdPropertyId,
+    CUIAutomation, HWINEVENTHOOK, IUIAutomation, SetWinEventHook, TreeScope_Descendants, UIA_AutomationIdPropertyId,
+    UnhookWinEvent, WINEVENTPROC,
 };
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -124,41 +126,100 @@ pub fn keep_on_screen(x: i32, y: i32, width: i32, height: i32) -> (i32, i32) {
     (x.clamp(left, (left + w - width).max(left)), y.clamp(top, (top + h - height).max(top)))
 }
 
-/// Makes `hwnd` a child of the taskbar. Hidden windows only: Windows hides and shows a visible one on the way.
-pub fn embed(hwnd: HWND, bar: HWND) -> bool {
-    // SAFETY: changes the style and the parent of an own window.
-    unsafe {
-        let style = GetWindowLongPtrW(hwnd, GWL_STYLE) & !(WS_POPUP.0 as isize);
-        SetWindowLongPtrW(hwnd, GWL_STYLE, style | (WS_CHILD | WS_CLIPSIBLINGS).0 as isize);
-        let extended = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & !(WS_EX_TOPMOST.0 as isize);
-        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, extended);
-        let _ = SetParent(hwnd, Some(bar));
-        GetParent(hwnd).is_ok_and(|p| p == bar)
-    }
-}
-
-/// Moves a strip to `r` on the screen. Tells the window about the scale of its monitor first, because Windows does not
-/// send `WM_DPICHANGED` to child windows.
-pub fn place(hwnd: HWND, bar: Option<HWND>, r: RECT, dpi: u32, dpi_changed: bool) {
-    let mut at = POINT { x: r.left, y: r.top };
+/// Moves a strip to `r` on the screen. Tells the window about the scale of its taskbar first, so that it is drawn once.
+pub fn place(hwnd: HWND, r: RECT, dpi: u32, dpi_changed: bool) {
     // SAFETY: all pointers refer to locals; the message goes to an own window of this thread.
     unsafe {
-        if let Some(bar) = bar {
-            let _ = ScreenToClient(bar, &mut at);
-        }
-        let area = RECT { left: at.x, top: at.y, right: at.x + r.right - r.left, bottom: at.y + r.bottom - r.top };
         if dpi_changed {
             let both = WPARAM((dpi | dpi << 16) as usize);
-            SendMessageW(hwnd, WM_DPICHANGED, Some(both), Some(LPARAM(&raw const area as isize)));
+            SendMessageW(hwnd, WM_DPICHANGED, Some(both), Some(LPARAM(&raw const r as isize)));
         }
-        let after = if bar.is_some() { HWND_TOP } else { HWND_TOPMOST };
-        let (w, h) = (area.right - area.left, area.bottom - area.top);
-        let _ = SetWindowPos(hwnd, Some(after), area.left, area.top, w, h, SWP_NOACTIVATE);
+        let (w, h) = (r.right - r.left, r.bottom - r.top);
+        let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), r.left, r.top, w, h, SWP_NOACTIVATE);
     }
 }
 
-/// Whether a full-screen program covers the monitor of `hwnd`. Taskbar children go away with the taskbar; a floating
-/// strip has to look for itself.
+/// Puts the strip above its taskbar again. Windows brings the taskbar to the front when it is clicked.
+pub fn keep_above(hwnd: HWND, bar: HWND) {
+    // SAFETY: plain queries, and a change of an own window.
+    unsafe {
+        let mut above = GetWindow(hwnd, GW_HWNDPREV);
+        // Only few windows are above others that stay on top. The limit is for a list that changes meanwhile.
+        for _ in 0..1000 {
+            let Ok(window) = above else { return };
+            if window == bar {
+                let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+                let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, flags);
+                return;
+            }
+            above = GetWindow(window, GW_HWNDPREV);
+        }
+    }
+}
+
+/// Whether the taskbar is hidden, or has slid out of the screen because it hides automatically.
+pub fn is_away(bar: HWND) -> bool {
+    let Some(r) = bounds(bar) else { return true };
+    // SAFETY: plain queries with a valid output.
+    let screen = unsafe {
+        if !IsWindowVisible(bar).as_bool() {
+            return true;
+        }
+        let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+        if !GetMonitorInfoW(MonitorFromWindow(bar, MONITOR_DEFAULTTONEAREST), &mut info).as_bool() {
+            return false;
+        }
+        info.rcMonitor
+    };
+    is_mostly_outside(r, screen)
+}
+
+fn is_mostly_outside(r: RECT, screen: RECT) -> bool {
+    let w = i64::from((r.right.min(screen.right) - r.left.max(screen.left)).max(0));
+    let h = i64::from((r.bottom.min(screen.bottom) - r.top.max(screen.top)).max(0));
+    w * h * 2 < i64::from(r.right - r.left) * i64::from(r.bottom - r.top)
+}
+
+/// Tells when another window comes to the front, or a taskbar moves, appears or disappears. The events arrive in the
+/// message queue of this thread; Explorer does not wait for them.
+pub struct Follower {
+    hooks: Vec<HWINEVENTHOOK>,
+    /// The taskbar whose thread is watched.
+    pub bar: Option<HWND>,
+}
+
+impl Follower {
+    pub fn new(bar: Option<HWND>, event: WINEVENTPROC) -> Self {
+        // SAFETY: the callback is a function, and hooks of this kind load nothing into other programs.
+        let hook = |first, last, process, thread| unsafe {
+            let flags = WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS;
+            SetWinEventHook(first, last, None, event, process, thread, flags)
+        };
+        let mut hooks = vec![hook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, 0, 0)];
+        if let Some(bar) = bar {
+            let mut process = 0;
+            // SAFETY: a valid output. A window that is gone gives 0.
+            let thread = unsafe { GetWindowThreadProcessId(bar, Some(&mut process)) };
+            if thread != 0 {
+                hooks.push(hook(EVENT_OBJECT_SHOW, EVENT_OBJECT_HIDE, process, thread));
+                hooks.push(hook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, process, thread));
+            }
+        }
+        hooks.retain(|h| !h.is_invalid());
+        Self { hooks, bar }
+    }
+}
+
+impl Drop for Follower {
+    fn drop(&mut self) {
+        for hook in &self.hooks {
+            // SAFETY: set by this thread and removed once.
+            let _ = unsafe { UnhookWinEvent(*hook) };
+        }
+    }
+}
+
+/// Whether a full-screen program covers the monitor of `hwnd`.
 pub fn is_covered(hwnd: HWND) -> bool {
     // SAFETY: plain queries with valid outputs.
     unsafe {
@@ -181,7 +242,7 @@ pub fn is_covered(hwnd: HWND) -> bool {
         let n = GetClassNameW(front, &mut class) as usize;
         let class = String::from_utf16_lossy(&class[..n]);
         let maximized = IsZoomed(front).as_bool() && GetWindowLongPtrW(front, GWL_STYLE) & WS_CAPTION.0 as isize != 0;
-        !matches!(&*class, "Progman" | "WorkerW" | "Shell_TrayWnd") && !maximized
+        !matches!(&*class, "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd") && !maximized
     }
 }
 
@@ -304,6 +365,16 @@ mod tests {
         let narrow = Geometry { bar: RECT { left: 0, top: 0, right: 300, bottom: 48 }, ..geometry() };
         let narrow = Geometry { notification_area: None, width: 600.0, ..narrow };
         assert_eq!(narrow.strip().left, 8);
+    }
+
+    #[test]
+    fn notices_a_taskbar_that_slid_away() {
+        let screen = RECT { left: 0, top: 0, right: 1920, bottom: 1080 };
+        let bar = |top| RECT { left: 0, top, right: 1920, bottom: top + 48 };
+        assert!(!is_mostly_outside(bar(1032), screen));
+        assert!(!is_mostly_outside(bar(1050), screen));
+        assert!(is_mostly_outside(bar(1078), screen));
+        assert!(is_mostly_outside(bar(1080), screen));
     }
 
     #[test]

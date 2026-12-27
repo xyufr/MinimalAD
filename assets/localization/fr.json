@@ -169,7 +169,7 @@
   "PerfModeCompact": "Affichage : compact",
   "PerfModeStandard": "Affichage : standard (barres)",
   "PerfModeGraph": "Affichage : graphique (courbe)",
-  "PerfPlaceEmbedded": "Position : dans la barre des tâches Windows 11",
+  "PerfPlaceEmbedded": "Position : sur la barre des tâches",
   "PerfPlaceFloating": "Position : fenêtre flottante ancrée",
   "PerfPlaceTrayOnly": "Position : zone de notification uniquement",
   "PerfMenuResetPos": "Réinitialiser la position flottante",

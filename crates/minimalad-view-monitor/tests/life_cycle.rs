@@ -91,11 +91,10 @@ fn strip_panel_and_overlay_come_and_go() {
     };
     let monitor = Arc::new(Monitor::new(config.clone(), folder.join("alerts.jsonl")).unwrap());
     let ui = MonitorUi::new(monitor.clone(), host).unwrap();
+    assert!(ui.strips().is_empty(), "nothing may lie on the taskbar before this thread handles messages");
 
     assert!(until(|| samples.get() >= 2 && monitor.latest().is_some()), "samples have to arrive");
-    let strips = ui.strips();
-    assert_eq!(strips.len(), 1);
-    assert!(!strips[0].1, "a floating strip is not part of the taskbar");
+    assert_eq!(ui.strips().len(), 1);
 
     // A click on the strip opens the panel, Escape closes it.
     let strip = windows();
@@ -123,6 +122,21 @@ fn strip_panel_and_overlay_come_and_go() {
     assert!(until(|| samples.get() > before + 1));
     ui.toggle_overlay();
     assert!(!ui.is_overlay_on() && !telemetry.is_on());
+
+    // On the taskbar it stays a window of its own. As a child it would stop Explorer whenever this program is busy.
+    ui.apply_config(&PerformanceMonitorConfig {
+        placement_mode: TaskbarPlacementMode::TaskbarEmbedded,
+        show_on_secondary_taskbars: true,
+        ..config.clone()
+    });
+    for strip in windows() {
+        // SAFETY: plain queries of own windows.
+        unsafe {
+            assert_eq!(GetAncestor(strip, GA_PARENT), GetDesktopWindow());
+            assert!(GetWindow(strip, GW_OWNER).is_err());
+            assert_eq!(GetWindowLongPtrW(strip, GWL_STYLE) & WS_CHILD.0 as isize, 0);
+        }
+    }
 
     // Only a tooltip, then nothing at all.
     ui.apply_config(&PerformanceMonitorConfig { placement_mode: TaskbarPlacementMode::TrayOnly, ..config.clone() });

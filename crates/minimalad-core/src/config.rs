@@ -63,8 +63,11 @@ pub enum TaskbarDisplayMode {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TaskbarPlacementMode {
+    /// On the taskbar next to the clock. The name is the one in `config.json`: older versions put the strip into the
+    /// taskbar window. Now it is a window of its own above it.
     #[default]
     TaskbarEmbedded,
+    /// The same with a surface of its own, and the user can drag it anywhere.
     FloatingDocked,
     TrayOnly,
 }

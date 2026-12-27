@@ -11,7 +11,7 @@
   "MonPreviewFloating": "显示在可拖动的独立窗口中",
   "MonPreviewTray": "仅在托盘图标提示中显示",
   "MonGeneral": "显示与行为",
-  "MonPlaceTaskbar": "嵌入任务栏",
+  "MonPlaceTaskbar": "任务栏上",
   "MonPlaceFloating": "浮动窗口",
   "MonPlaceTray": "仅托盘图标",
   "MonModeCompact": "紧凑",

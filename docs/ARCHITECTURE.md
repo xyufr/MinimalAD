@@ -43,8 +43,12 @@ Back ends do not know the toolkit, and views do not know each other. The program
 - **Two targets.** Normal windows use a flip-model swap chain on Direct3D 11. Small permanent windows, such as the
   taskbar strip, are drawn by the CPU into a layered window, because a graphics device costs tens of megabytes. The
   performance panel and the developer overlay are drawn by the CPU, too.
-- **Start.** The graphics device is created on a second thread while the settings load.
+- **Start.** The graphics device is always created on a second thread. The UI thread waits 150 ms at most: a window
+  appears when the device is there. After 5 seconds without an answer, the CPU draws until the program ends.
 - **Lost devices** are created again. Without a usable GPU, WARP takes over (`MINIMALAD_RENDERER=warp` forces it).
+- **Taskbar strip.** A window of its own above the taskbar. It must not become a child of the taskbar or be owned by it:
+  Windows would then join the input of both programs, and whenever MinimalAD is busy, the taskbar, the desktop and the
+  keyboard would stop, too. Version 2.0.0 and the C# version did that.
 
 ## Threads
 
@@ -52,6 +56,8 @@ Back ends do not know the toolkit, and views do not know each other. The program
 - One sampling thread sleeps on a timer and an event. It pauses while the PC sleeps, is locked or has its display off.
 - Longer work runs on its own thread and wakes the window with a `Waker`. Its result is taken over even
   when another page is open. There is no asynchronous runtime.
+- One thread writes `logs\ui.log` and asks the UI thread from time to time whether it answers. The log holds the steps of
+  the start, the graphics driver, crashes, and every pause of more than 2 seconds. It stays on the PC.
 
 ## Security
 
@@ -80,5 +86,7 @@ to the program and leaves the registry alone.
 |---|---|
 | `MINIMALAD_DATA_DIR` | Another data folder and pipe name; the registry is not used for settings |
 | `MINIMALAD_RENDERER=warp` | Drawing without a GPU |
+| `MINIMALAD_RENDERER=stuck` | Acts like a graphics driver that never finishes loading |
+| `MINIMALAD_RENDERER=intel` | Uses the graphics card whose name contains this text |
 | `MINIMALAD_DPI` | Draws as if the monitor had this DPI |
 | `MINIMALAD_SERVICE_EXE` | For the build: the service program to embed |

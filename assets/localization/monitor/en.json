@@ -11,7 +11,7 @@
   "MonPreviewFloating": "In its own window, which you can drag",
   "MonPreviewTray": "Only as a tooltip of the tray icon",
   "MonGeneral": "Display and behavior",
-  "MonPlaceTaskbar": "In the taskbar",
+  "MonPlaceTaskbar": "On the taskbar",
   "MonPlaceFloating": "Floating window",
   "MonPlaceTray": "Tray icon only",
   "MonModeCompact": "Compact",

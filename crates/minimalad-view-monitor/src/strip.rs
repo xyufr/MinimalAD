@@ -38,8 +38,8 @@ pub struct Content {
     pub spacing: f32,
     /// For a light taskbar.
     pub light: bool,
-    /// Lies on the taskbar and has no surface of its own.
-    pub embedded: bool,
+    /// Looks like a part of the taskbar and has no surface of its own.
+    pub seamless: bool,
     pub items: Vec<Item>,
 }
 
@@ -49,7 +49,7 @@ impl Content {
         snapshot: Option<&Snapshot>,
         recent: &[HistoryPoint],
         light: bool,
-        embedded: bool,
+        seamless: bool,
     ) -> Self {
         let graph = config.display_mode == TaskbarDisplayMode::Graph;
         let bars = config.display_mode == TaskbarDisplayMode::Standard;
@@ -70,7 +70,7 @@ impl Content {
             font_size: config.font_size as f32,
             spacing: config.item_spacing as f32,
             light,
-            embedded,
+            seamless,
             items,
         }
     }
@@ -224,7 +224,7 @@ pub fn draw(scene: &mut Scene, text: &TextEngine, c: &Content, area: Rect, hover
     if theme::is_high_contrast() {
         (label_color, value_color) = (theme::palette().text, theme::palette().text);
     }
-    if c.embedded {
+    if c.seamless {
         if hovered {
             let pill = if c.light { Color(0x1800_0000) } else { Color(0x1CFF_FFFF) };
             scene.rounded(area, 6.0, pill, None);

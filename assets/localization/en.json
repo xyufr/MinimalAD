@@ -169,7 +169,7 @@
   "PerfModeCompact": "Display Mode: Compact",
   "PerfModeStandard": "Display Mode: Standard (Bars)",
   "PerfModeGraph": "Display Mode: Graph (Sparkline)",
-  "PerfPlaceEmbedded": "Placement: Windows 11 Taskbar Embedded",
+  "PerfPlaceEmbedded": "Placement: On the Taskbar",
   "PerfPlaceFloating": "Placement: Floating Docked Window",
   "PerfPlaceTrayOnly": "Placement: System Tray Only",
   "PerfMenuResetPos": "Reset Floating Position",

@@ -95,7 +95,9 @@ fn find(window: &Window, name: &str) -> Option<Node> {
 }
 
 fn press(window: &Window, name: &str) {
-    let node = find(window, name).unwrap_or_else(|| panic!("no {name}"));
+    // What the last click opened appears with the next frame, which can be late on a busy PC.
+    until(name, || find(window, name).is_some());
+    let node = find(window, name).unwrap();
     let (c, scale) = (node.rect.center(), window.scale());
     drag(window, &[((c.x * scale) as i32, (c.y * scale) as i32)]);
 }
@@ -161,7 +163,10 @@ impl Test {
         let is_done = done.clone();
         self.ui.start(kind, Duration::ZERO, move || is_done.set(true));
         pump(Duration::from_millis(20));
-        (self.ui.open_windows()[0].clone(), done)
+        let window = self.ui.open_windows()[0].clone();
+        // The graphics device may still be loading.
+        until("the overlay", || window.is_visible());
+        (window, done)
     }
 
     fn copy(&self, window: &Window) -> Bitmap {

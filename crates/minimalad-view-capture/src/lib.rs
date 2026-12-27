@@ -208,11 +208,8 @@ impl CaptureUi {
         let active = if kind == CaptureKind::Window { (self.services.active_window)() } else { None };
         // The graphics device takes about as long as the picture.
         let take = self.services.take.clone();
-        let (shot, gpu) = std::thread::scope(|scope| {
-            let picture = scope.spawn(move || take());
-            let gpu = Gpu::shared();
-            (picture.join(), gpu)
-        });
+        let _ = Gpu::is_ready();
+        let shot = std::thread::scope(|scope| scope.spawn(move || take()).join());
         let shot: ScreenCapture = shot.unwrap_or(Err(CaptureError::OutOfMemory))?;
         let this = self.this.clone();
         let window = Overlay::show(self.services.clone(), shot, kind, active, move |outcome| {
@@ -221,7 +218,7 @@ impl CaptureUi {
             }
         })?;
         *self.active.borrow_mut() = Active::Overlay(window);
-        *self.gpu.borrow_mut() = gpu.ok();
+        *self.gpu.borrow_mut() = Gpu::shared().ok();
         Ok(())
     }
 

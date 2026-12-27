@@ -169,7 +169,7 @@
   "PerfModeCompact": "显示模式: Compact（紧凑数字）",
   "PerfModeStandard": "显示模式: Standard（数字与进度条）",
   "PerfModeGraph": "显示模式: Graph（数字与实时曲线）",
-  "PerfPlaceEmbedded": "显示位置: Windows 11 任务栏嵌入",
+  "PerfPlaceEmbedded": "显示位置: 任务栏上",
   "PerfPlaceFloating": "显示位置: 任务栏浮动窗口",
   "PerfPlaceTrayOnly": "显示位置: 仅系统托盘提示",
   "PerfMenuResetPos": "重置浮动窗口位置",

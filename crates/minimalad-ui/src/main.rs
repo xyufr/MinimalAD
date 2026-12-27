@@ -4,6 +4,7 @@
 mod about;
 mod app;
 mod hosts;
+mod log;
 mod overview;
 mod parts;
 mod prefs;
@@ -27,7 +28,7 @@ use minimalad_view_monitor::CountingAllocator;
 use minimalad_view_setup::{Choice, ThisPc, UpdateTarget};
 use minimalad_win32::{OwnedHandle, wide};
 use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError};
-use windows::Win32::System::Threading::CreateMutexW;
+use windows::Win32::System::Threading::{CreateMutexW, GetCurrentProcess, TerminateProcess};
 use windows::Win32::UI::WindowsAndMessaging::{
     MB_ICONERROR, MB_ICONINFORMATION, MESSAGEBOX_STYLE, MessageBoxW, WM_ENDSESSION, WM_HOTKEY,
 };
@@ -51,12 +52,19 @@ fn main() {
     let portable_error = minimalad_installer::is_portable(&line, &program)
         .then(|| minimalad_installer::activate_portable(&program).err())
         .flatten();
+    if line.mode == Mode::Run {
+        log::start(line.minimized);
+    }
     // The windows in the background draw without the graphics device, which would cost about 50 MB.
     if line.mode == Mode::Run && !line.minimized {
         Gpu::prepare();
     }
     let code = run(&line, portable_error, started);
-    Gpu::end_preparation();
+    if !Gpu::end_preparation() {
+        // The usual end would wait for the driver, too.
+        // SAFETY: nothing of this process is needed any more.
+        let _ = unsafe { TerminateProcess(GetCurrentProcess(), code as u32) };
+    }
     std::process::exit(code);
 }
 
@@ -139,9 +147,13 @@ fn run(line: &CommandLine, portable_error: Option<std::io::Error>, started: Inst
         }
     };
 
+    log::step("open");
     let (code, restart) = match open(line, (*config).clone(), prefs, UpdateTarget::of(&system), started) {
         Ok((app, parts)) => {
+            log::watch(app.window.borrow().as_ref().map(Window::hwnd));
             let code = window::run();
+            log::watch(None);
+            log::write(format!("ends with code {code}"));
             parts.end();
             app.end();
             (code, app.restart.get())
@@ -228,8 +240,11 @@ fn open(
             }
         }));
     }
+    log::step("main window");
     app.attach_window(Window::open(options, shell.clone())?);
+    log::step("tray, monitor and shortcuts");
     parts.start(&shell)?;
+    log::step("update check and requests");
     if !line.test_instance {
         parts.report_hotkeys();
         // The switch of an earlier version did not see the entry of the installation and added a second one.
@@ -249,6 +264,7 @@ fn open(
         app.go_to.set(Some(page));
     }
     if !line.minimized {
+        log::step("show");
         app.show_window();
     } else if let Some(counters) = &*app.counters.borrow() {
         counters.startup(started.elapsed());

@@ -5,6 +5,7 @@ use std::collections::{HashMap, VecDeque};
 use std::rc::{Rc, Weak};
 use std::time::{Duration, Instant};
 
+use minimalad_renderer::gpu::Gpu;
 use minimalad_renderer::layered::Layered;
 use minimalad_renderer::surface::Surface;
 use minimalad_renderer::{Color, Point, Rect, Scene, Size, TextEngine, pt, rect};
@@ -35,6 +36,11 @@ const WM_ACTION: u32 = WM_APP + 3;
 const WM_FRAME: u32 = WM_APP + 4;
 const TIMER_WAKE: usize = 1;
 const TIMER_FRAME: usize = 2;
+const TIMER_SHOW: usize = 3;
+/// How long showing a window may wait for the graphics device. Longer, and the window appears later by itself.
+const SHOW_WAIT: Duration = Duration::from_millis(150);
+/// How often a window looks whether the device is there.
+const DEVICE_CHECK: Duration = Duration::from_millis(30);
 
 pub const TITLE_BAR: f32 = 48.0;
 const CAPTION_BUTTON: f32 = 46.0;
@@ -207,6 +213,8 @@ pub(crate) struct Host {
     cursor: Cell<Cursor>,
     tracking_leave: Cell<bool>,
     frame_asked: Cell<bool>,
+    /// To be shown as soon as there is a graphics device.
+    show_asked: Cell<bool>,
 }
 
 /// Names a host without sharing it: COM objects may be released on any thread, but only the thread of the window finds
@@ -436,6 +444,7 @@ impl Window {
             cursor: Cell::new(Cursor::Arrow),
             tracking_leave: Cell::new(false),
             frame_asked: Cell::new(false),
+            show_asked: Cell::new(false),
             options,
         });
         let window = Window(Rc::downgrade(&host), hwnd.0 as isize);
@@ -492,9 +501,16 @@ impl Window {
         self.host().is_some_and(|h| unsafe { IsIconic(h.hwnd) }.as_bool())
     }
 
-    /// Shows the window and, unless it asked not to, brings it to the front.
+    /// Shows the window and, unless it asked not to, brings it to the front. While the graphics driver is still
+    /// loading, that happens later: this thread has to go on answering Windows.
     pub fn show(&self) {
         let Some(host) = self.host() else { return };
+        if host.lacks_device() && !Gpu::wait_until_ready(SHOW_WAIT) {
+            host.show_asked.set(true);
+            host.start_timer(TIMER_SHOW, DEVICE_CHECK);
+            return;
+        }
+        host.show_asked.set(false);
         host.set_visible(true);
         // The first picture is ready before the window appears, so nothing flashes.
         host.paint();
@@ -523,6 +539,7 @@ impl Window {
     /// Hides the window and frees its graphics memory.
     pub fn hide(&self) {
         let Some(host) = self.host() else { return };
+        host.show_asked.set(false);
         // SAFETY: the window exists.
         let _ = unsafe { ShowWindow(host.hwnd, SW_HIDE) };
         host.set_visible(false);
@@ -836,8 +853,17 @@ impl Host {
         rest
     }
 
+    fn lacks_device(&self) -> bool {
+        !self.options.software && self.target.borrow().is_none()
+    }
+
     fn paint(&self) {
         if !self.visible.get() || self.pixels.get().0 == 0 {
+            return;
+        }
+        if self.lacks_device() && !Gpu::is_ready() {
+            // The old device was lost. The picture stays as it is until there is a new one.
+            self.start_timer(TIMER_FRAME, DEVICE_CHECK);
             return;
         }
         let begun = Instant::now();
@@ -1377,8 +1403,18 @@ impl Host {
                 return Some(LRESULT(1));
             }
             WM_TIMER => {
-                // SAFETY: both timers fire once.
+                // SAFETY: all timers fire once.
                 let _ = unsafe { KillTimer(Some(self.hwnd), wparam.0) };
+                if wparam.0 == TIMER_SHOW {
+                    if self.show_asked.get() {
+                        if Gpu::is_ready() {
+                            self.handle().show();
+                        } else {
+                            self.start_timer(TIMER_SHOW, DEVICE_CHECK);
+                        }
+                    }
+                    return zero;
+                }
                 if wparam.0 == TIMER_WAKE || wparam.0 == TIMER_FRAME {
                     self.invalidate();
                     return zero;
