@@ -5,7 +5,7 @@ using MinimalAD.UI.Services;
 
 namespace MinimalAD.UI;
 
-/// <summary>The cleanup tab. Opening it only scans; files are deleted after the user selects categories and confirms.</summary>
+/// <summary>The cleanup tab. It scans when the user asks for it; files are deleted after the user selects categories and confirms.</summary>
 public partial class MainWindow
 {
     private readonly Dictionary<CleanupCategory, CleanupResult> _cleanupFound = [];
@@ -69,6 +69,7 @@ public partial class MainWindow
                 _cleanupFound[result.Category] = result;
             }
         }
+        CleanupScanBtn.SetResourceReference(ContentProperty, "CleanupScan");
         ShowCleanup();
         FooterStatusText.Text = LocalizationManager.Get(
             results.Any(r => r.Status == CleanupStatus.Declined) ? "CleanupScanDeclined"
@@ -170,6 +171,9 @@ public partial class MainWindow
     {
         var categories = CategoriesToClean();
         CleanupCleanBtn.IsEnabled = _cleanupCancel is null && categories.Count > 0;
+        // The highlighted button is the next step: scan first, then clean what was found.
+        CleanupScanBtn.Style = (Style)FindResource(categories.Count > 0 ? "SecondaryButton" : "PrimaryButton");
+        CleanupCleanBtn.Style = (Style)FindResource(categories.Count > 0 ? "PrimaryButton" : "SecondaryButton");
         string found = FormatSize(_cleanupFound.Values.Where(r => r.Status == CleanupStatus.Done).Sum(r => r.Bytes));
         CleanupSummaryText.Text = _cleanupFound.Count == 0 ? ""
             : !CleanupCatalog.All.Any(IsCleanable) ? LocalizationManager.Get("CleanupNothing")

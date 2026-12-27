@@ -11,7 +11,7 @@ using MinimalAD.UI.Services;
 
 namespace MinimalAD.UI;
 
-/// <summary>The startup programs tab. It is read the first time it is opened, not when the app starts.</summary>
+/// <summary>The startup programs tab. It is read when the user asks for it, not when the tab is opened.</summary>
 public partial class MainWindow
 {
     private StartupReport? _startupReport;
@@ -34,15 +34,7 @@ public partial class MainWindow
     private async void OnMainTabChanged(object sender, SelectionChangedEventArgs e)
     {
         // Lists inside the tabs raise the same event.
-        if (e.OriginalSource == MainTabControl && StartupTab.IsSelected && _startupReport is null)
-        {
-            await LoadStartupAsync();
-        }
-        else if (e.OriginalSource == MainTabControl && CleanupTab.IsSelected && _cleanupFound.Count == 0)
-        {
-            await ScanCleanupAsync(elevate: false);
-        }
-        else if (e.OriginalSource == MainTabControl && DiskUsageTab.IsSelected)
+        if (e.OriginalSource == MainTabControl && DiskUsageTab.IsSelected)
         {
             await DiskUsageView.OpenAsync();
         }
@@ -61,6 +53,10 @@ public partial class MainWindow
         _startupLoading = true;
         StartupRefreshBtn.IsEnabled = false;
         ShowStartupDetail();
+        if (_startupReport is null)
+        {
+            StartupSummaryText.Text = "";
+        }
         ShowStartupLoading(true);
         try
         {
@@ -76,6 +72,7 @@ public partial class MainWindow
             ShowStartupLoading(false);
             StartupRefreshBtn.IsEnabled = true;
         }
+        StartupRefreshBtn.SetResourceReference(ContentProperty, "StartupRefresh");
         ShowStartupReport();
     }
 
