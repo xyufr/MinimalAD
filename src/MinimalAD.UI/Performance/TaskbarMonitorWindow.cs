@@ -15,9 +15,12 @@ namespace MinimalAD.UI.Performance;
 
 /// <summary>
 /// Ultra-lightweight native Win32/GDI+ layered taskbar performance monitor strip.
-/// Supports Windows 11 taskbar SetParent embedding (no Explorer modification / no DLL injection),
-/// automatic fallback to Floating Docked mode, per-monitor DPI scaling, Light/Dark themes,
-/// Explorer restart auto-recovery, and Compact / Standard / Graph display modes.
+/// Per-monitor DPI scaling, Light/Dark themes, Explorer restart auto-recovery, and Compact / Standard / Graph display modes.
+/// <para>
+/// It is a window of its own above the taskbar. It must never become a child of the taskbar or be owned by it: Windows
+/// then joins the input of both programs, and whenever this one is busy, the taskbar, the desktop and the keyboard
+/// stop, too.
+/// </para>
 /// </summary>
 public sealed class TaskbarMonitorWindow : WinForms.Form
 {
@@ -28,8 +31,10 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
 
     private IntPtr _targetTaskbarHwnd;
     private IntPtr _powerNotifyHandle;
-    private bool _isEmbedded;
-    private bool _embedRejectedFallback;
+    private TaskbarFollower? _taskbarFollower;
+    private bool _followPending;
+    /// <summary>The settings ask for a strip. It can still be hidden together with the taskbar.</summary>
+    private bool _wanted;
     private bool _isHovered;
     private bool _isDragging;
     private Point _dragStartScreen;
@@ -69,8 +74,6 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
     private int _lastAppliedY = int.MinValue;
     private int _lastAppliedW;
     private int _lastAppliedH;
-    private bool _lastAppliedEmbedded;
-    private IntPtr _lastAppliedParent;
 
     // Cached Windows 11 right-side taskbar obstacle (e.g. Weather / WidgetsButton when taskbar is left-aligned)
     private int? _cachedRightObstacleLeftPx;
@@ -165,7 +168,9 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
     public event Action<bool>? DisplayPowerStateChanged;
     public event Action? ExplorerRestarted;
 
-    public bool IsCurrentlyEmbedded => _isEmbedded;
+    /// <summary>Looks like a part of the taskbar, without a surface of its own.</summary>
+    private bool IsSeamless => _config.PlacementMode == TaskbarPlacementMode.TaskbarEmbedded;
+
     public IntPtr TargetTaskbarHwnd => _targetTaskbarHwnd;
 
     protected override WinForms.CreateParams CreateParams
@@ -174,7 +179,7 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
         {
             var cp = base.CreateParams;
             cp.Style = unchecked((int)(WS_POPUP | WS_CLIPSIBLINGS));
-            cp.ExStyle |= (int)(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
+            cp.ExStyle |= (int)(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST);
             return cp;
         }
     }
@@ -195,6 +200,8 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
     protected override void OnHandleDestroyed(EventArgs e)
     {
         _healthTimer.Stop();
+        _taskbarFollower?.Dispose();
+        _taskbarFollower = null;
         if (_powerNotifyHandle != IntPtr.Zero)
         {
             UnregisterPowerSettingNotification(_powerNotifyHandle);
@@ -211,9 +218,6 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
             {
                 _targetTaskbarHwnd = FindWindowW("Shell_TrayWnd", null);
                 _cachedTrayNotifyHwnd = IntPtr.Zero;
-                _isEmbedded = false;
-                _embedRejectedFallback = false;
-                _lastAppliedParent = IntPtr.Zero;
                 _uiaProbeCompleted = false;
                 _lastUiaProbeTicks = 0;
                 _forceRedraw = true;
@@ -264,7 +268,6 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
         _config = config.Clone();
         _config.Normalize();
         _orderedMetrics = _config.GetOrderedEnabledMetrics();
-        _embedRejectedFallback = false;
         ApplyLocalizedMenuText();
         _forceRedraw = true;
 
@@ -273,6 +276,20 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
             EnsureAttachedAndPositioned();
             RenderFrame();
         }
+    }
+
+    public void ShowStrip()
+    {
+        _wanted = true;
+        _ = Handle; // Creates the window, still hidden.
+        EnsureAttachedAndPositioned();
+        RenderFrame();
+    }
+
+    public void HideStrip()
+    {
+        _wanted = false;
+        Hide();
     }
 
     public void UpdateSnapshot(PerformanceSnapshot snapshot)
@@ -285,7 +302,6 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
     public void UpdateSecondaryTaskbarHandle(IntPtr newHwnd)
     {
         _targetTaskbarHwnd = newHwnd;
-        _isEmbedded = false;
         _forceRedraw = true;
         if (IsHandleCreated)
         {
@@ -339,18 +355,18 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
     }
 
     /// <summary>
-    /// Attaches to Shell_TrayWnd (or Shell_SecondaryTrayWnd) in TaskbarEmbedded mode,
-    /// or positions as a topmost docked layered strip in FloatingDocked mode (also used as automatic fallback).
+    /// Keeps the strip above Shell_TrayWnd (or Shell_SecondaryTrayWnd), or where the user dragged it in FloatingDocked
+    /// mode. Hides it while a full-screen program covers the taskbar or the taskbar has slid away.
     /// </summary>
     public void EnsureAttachedAndPositioned()
     {
-        if (!IsHandleCreated || IsDisposed) return;
+        if (!IsHandleCreated || IsDisposed || _isDragging) return;
 
         if (_isPrimary && (_targetTaskbarHwnd == IntPtr.Zero || !IsWindow(_targetTaskbarHwnd)))
         {
             _targetTaskbarHwnd = FindWindowW("Shell_TrayWnd", null);
-            _isEmbedded = false;
         }
+        FollowTaskbar();
 
         bool hasValidTaskbar = _targetTaskbarHwnd != IntPtr.Zero && IsWindow(_targetTaskbarHwnd);
         RECT trayRect = default;
@@ -364,6 +380,19 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
             trayRect = new RECT { Left = screen.Left, Top = screen.Bottom - 48, Right = screen.Right, Bottom = screen.Bottom };
         }
 
+        bool dragged = _isPrimary && _config.PlacementMode == TaskbarPlacementMode.FloatingDocked &&
+                       _config.FloatingX.HasValue && _config.FloatingY.HasValue;
+        bool away = hasValidTaskbar
+            ? !dragged && (IsTaskbarAway(_targetTaskbarHwnd) || IsCoveredByFullScreen(_targetTaskbarHwnd))
+            : !_isPrimary;
+        bool show = _wanted && !away;
+        bool appeared = show && !Visible;
+        if (Visible != show)
+        {
+            Visible = show;
+        }
+        if (!show) return;
+
         uint dpi = GetDpiSafe(hasValidTaskbar ? _targetTaskbarHwnd : Handle);
         float scale = dpi / 96f;
 
@@ -371,123 +400,65 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
         int desiredHeight = Math.Clamp(taskbarHeight - (int)(6 * scale), (int)(26 * scale), Math.Max((int)(28 * scale), taskbarHeight - 2));
         int desiredWidth = CalculateDesiredWidth(scale);
 
-        bool wantEmbedded = _config.PlacementMode == TaskbarPlacementMode.TaskbarEmbedded &&
-                            hasValidTaskbar &&
-                            !_embedRejectedFallback;
-
-        if (wantEmbedded)
-        {
-            if (!_isEmbedded || GetParent(Handle) != _targetTaskbarHwnd)
-            {
-                if (TryEmbedIntoTaskbar(_targetTaskbarHwnd))
-                {
-                    _isEmbedded = true;
-                }
-                else
-                {
-                    // Automatic safe fallback to FloatingDocked if taskbar embedding is rejected
-                    DetachToFloatingTopmost();
-                    _isEmbedded = false;
-                }
-            }
-        }
-        else
-        {
-            if (_isEmbedded || GetParent(Handle) != IntPtr.Zero)
-            {
-                DetachToFloatingTopmost();
-                _isEmbedded = false;
-            }
-        }
-
         // Compute target screen coordinates (anchored just left of TrayNotifyWnd)
         CalculateDockedScreenRect(trayRect, desiredWidth, desiredHeight, scale, out int screenX, out int screenY);
 
-        if (!_isEmbedded && _isPrimary && _config.PlacementMode == TaskbarPlacementMode.FloatingDocked &&
-            _config.FloatingX.HasValue && _config.FloatingY.HasValue)
+        if (dragged)
         {
             // Keep user-dragged position clamped within virtual screen
             var vs = WinForms.SystemInformation.VirtualScreen;
-            screenX = Math.Clamp(_config.FloatingX.Value, vs.Left, Math.Max(vs.Left, vs.Right - desiredWidth));
-            screenY = Math.Clamp(_config.FloatingY.Value, vs.Top, Math.Max(vs.Top, vs.Bottom - desiredHeight));
+            screenX = Math.Clamp(_config.FloatingX!.Value, vs.Left, Math.Max(vs.Left, vs.Right - desiredWidth));
+            screenY = Math.Clamp(_config.FloatingY!.Value, vs.Top, Math.Max(vs.Top, vs.Bottom - desiredHeight));
         }
 
-        int targetX = _isEmbedded ? (screenX - trayRect.Left) : screenX;
-        int targetY = _isEmbedded ? (screenY - trayRect.Top) : screenY;
-        IntPtr currentParent = _isEmbedded ? _targetTaskbarHwnd : IntPtr.Zero;
-
         bool geometryChanged =
-            targetX != _lastAppliedX ||
-            targetY != _lastAppliedY ||
+            screenX != _lastAppliedX ||
+            screenY != _lastAppliedY ||
             desiredWidth != _lastAppliedW ||
-            desiredHeight != _lastAppliedH ||
-            _isEmbedded != _lastAppliedEmbedded ||
-            currentParent != _lastAppliedParent;
+            desiredHeight != _lastAppliedH;
 
         if (geometryChanged)
         {
-            SetWindowPos(
-                Handle,
-                _isEmbedded ? HWND_TOP : HWND_TOPMOST,
-                targetX,
-                targetY,
-                desiredWidth,
-                desiredHeight,
-                SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            SetWindowPos(Handle, HWND_TOPMOST, screenX, screenY, desiredWidth, desiredHeight, SWP_NOACTIVATE);
 
-            _lastAppliedX = targetX;
-            _lastAppliedY = targetY;
+            _lastAppliedX = screenX;
+            _lastAppliedY = screenY;
             _lastAppliedW = desiredWidth;
             _lastAppliedH = desiredHeight;
-            _lastAppliedEmbedded = _isEmbedded;
-            _lastAppliedParent = currentParent;
+        }
+
+        if (!dragged && hasValidTaskbar)
+        {
+            KeepAbove(Handle, _targetTaskbarHwnd);
         }
 
         if (_surfaceBitmap is null || _surfaceW != desiredWidth || _surfaceH != desiredHeight)
         {
             _forceRedraw = true;
         }
-    }
-
-    private bool TryEmbedIntoTaskbar(IntPtr taskbarHwnd)
-    {
-        try
+        if (appeared)
         {
-            long style = GetWindowLongPtr(Handle, GWL_STYLE).ToInt64();
-            style &= ~((long)WS_POPUP);
-            style |= (long)(WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS);
-            SetWindowLongPtr(Handle, GWL_STYLE, new IntPtr(style));
-
-            long exStyle = GetWindowLongPtr(Handle, GWL_EXSTYLE).ToInt64();
-            exStyle &= ~((long)WS_EX_TOPMOST);
-            exStyle |= (long)(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
-            SetWindowLongPtr(Handle, GWL_EXSTYLE, new IntPtr(exStyle));
-
-            SetParent(Handle, taskbarHwnd);
-            return GetParent(Handle) == taskbarHwnd;
-        }
-        catch
-        {
-            return false;
+            _forceRedraw = true;
+            RenderFrame();
         }
     }
 
-    private void DetachToFloatingTopmost()
+    /// <summary>Looks after the strip when another window comes to the front or the taskbar moves, appears or disappears.</summary>
+    private void FollowTaskbar()
     {
-        try
+        if (_taskbarFollower?.Taskbar == _targetTaskbarHwnd) return;
+        _taskbarFollower?.Dispose();
+        _taskbarFollower = new TaskbarFollower(_targetTaskbarHwnd, () =>
         {
-            SetParent(Handle, IntPtr.Zero);
-
-            long style = GetWindowLongPtr(Handle, GWL_STYLE).ToInt64();
-            style &= ~((long)WS_CHILD);
-            style |= (long)(WS_POPUP | WS_VISIBLE | WS_CLIPSIBLINGS);
-            SetWindowLongPtr(Handle, GWL_STYLE, new IntPtr(style));
-
-            long exStyle = GetWindowLongPtr(Handle, GWL_EXSTYLE).ToInt64();
-            exStyle |= (long)(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST);
-            SetWindowLongPtr(Handle, GWL_EXSTYLE, new IntPtr(exStyle));
-        }
-        catch { }
+            // Many events arrive while the taskbar slides. One look afterwards is enough.
+            if (_followPending || IsDisposed || !IsHandleCreated) return;
+            _followPending = true;
+            BeginInvoke(() =>
+            {
+                _followPending = false;
+                EnsureAttachedAndPositioned();
+            });
+        });
     }
 
     private void CalculateDockedScreenRect(RECT trayRect, int width, int height, float scale, out int x, out int y)
@@ -699,7 +670,7 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
     protected override void OnMouseDown(WinForms.MouseEventArgs e)
     {
         base.OnMouseDown(e);
-        if (e.Button == WinForms.MouseButtons.Left && !_isEmbedded && _config.PlacementMode == TaskbarPlacementMode.FloatingDocked)
+        if (e.Button == WinForms.MouseButtons.Left && _config.PlacementMode == TaskbarPlacementMode.FloatingDocked)
         {
             _isDragging = true;
             _dragStartScreen = WinForms.Cursor.Position;
@@ -941,10 +912,10 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
         float radius = 6f * scale;
         var rect = new RectangleF(0.5f, 0.5f, w - 1f, h - 1f);
 
-        // In FloatingDocked mode draw a subtle frosted Fluent card; in Embedded mode keep transparent except subtle hover pill
+        // In FloatingDocked mode draw a subtle frosted Fluent card; on the taskbar keep transparent except subtle hover pill
         Color fill;
         Color border;
-        if (!_isEmbedded)
+        if (!IsSeamless)
         {
             fill = isLight
                 ? Color.FromArgb(_isHovered ? 235 : 215, 243, 246, 250)
@@ -1276,17 +1247,7 @@ public sealed class TaskbarMonitorWindow : WinForms.Form
                 AlphaFormat = AC_SRC_ALPHA
             };
 
-            bool ok = UpdateLayeredWindow(Handle, screenDc, ref dstPoint, ref size, _memDc, ref srcPoint, 0, ref blend, ULW_ALPHA);
-            if (!ok && _isEmbedded)
-            {
-                _embedRejectedFallback = true;
-                DetachToFloatingTopmost();
-                _isEmbedded = false;
-                _lastAppliedEmbedded = false;
-                EnsureAttachedAndPositioned();
-                dstPoint = new POINT(_lastAppliedX, _lastAppliedY);
-                UpdateLayeredWindow(Handle, screenDc, ref dstPoint, ref size, _memDc, ref srcPoint, 0, ref blend, ULW_ALPHA);
-            }
+            UpdateLayeredWindow(Handle, screenDc, ref dstPoint, ref size, _memDc, ref srcPoint, 0, ref blend, ULW_ALPHA);
         }
         finally
         {

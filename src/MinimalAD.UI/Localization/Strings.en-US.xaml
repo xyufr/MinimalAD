@@ -196,7 +196,7 @@
     <sys:String x:Key="PerfModeCompact">Display Mode: Compact</sys:String>
     <sys:String x:Key="PerfModeStandard">Display Mode: Standard (Bars)</sys:String>
     <sys:String x:Key="PerfModeGraph">Display Mode: Graph (Sparkline)</sys:String>
-    <sys:String x:Key="PerfPlaceEmbedded">Placement: Windows 11 Taskbar Embedded</sys:String>
+    <sys:String x:Key="PerfPlaceEmbedded">Placement: On the Taskbar</sys:String>
     <sys:String x:Key="PerfPlaceFloating">Placement: Floating Docked Window</sys:String>
     <sys:String x:Key="PerfPlaceTrayOnly">Placement: System Tray Only</sys:String>
     <sys:String x:Key="PerfMenuResetPos">Reset Floating Position</sys:String>
@@ -401,6 +401,8 @@
 
     <!-- Startup programs -->
     <sys:String x:Key="TabStartup">Startup</sys:String>
+    <sys:String x:Key="ToolsStartScan">Start scan</sys:String>
+    <sys:String x:Key="StartupNotScanned">Not scanned yet. Choose “Start scan” to list the startup programs.</sys:String>
     <sys:String x:Key="StartupTitle">Startup programs</sys:String>
     <sys:String x:Key="StartupDesc">Programs that start at sign-in or boot, from Run and RunOnce keys, startup folders and scheduled tasks. Services, store apps and other users are not covered. Disabling deletes nothing. A note is a fact to look at, not a sign of malware.</sys:String>
     <sys:String x:Key="StartupRefresh">Refresh list</sys:String>
@@ -460,6 +462,7 @@
 
     <!-- Cleanup -->
     <sys:String x:Key="TabCleanup">Cleanup</sys:String>
+    <sys:String x:Key="CleanupNotScanned">Not scanned yet. Choose “Start scan” to see what can be cleaned up.</sys:String>
     <sys:String x:Key="CleanupTitle">Clean up system junk</sys:String>
     <sys:String x:Key="CleanupDesc">Finds files that Windows and programs no longer need. Scanning only reads. Nothing is deleted until you select categories and confirm. Files in use and temporary files from the last 24 hours are kept. The registry, browsers, Documents and Downloads are not touched.</sys:String>
     <sys:String x:Key="CleanupClean">Clean selected...</sys:String>

@@ -86,12 +86,25 @@ MinimalAD 不会在 Windows 安全中心注册为防病毒软件，也不会伪�
 .\scripts\package.ps1    # dist\：程序、SHA-256、便携 ZIP、性能报告
 ```
 
-自检和测量：
+---
+
+## Taskbar Performance Monitor（Windows 11 任务栏实时性能监控）
+
+- **原生零注入任务栏集成**：使用原生 Win32 分层窗口 (`UpdateLayeredWindow` + DIB Section) 显示在任务栏上方、托盘左侧，不修改 Explorer 进程、不使用 DLL 注入。它是独立窗口，MinimalAD 忙碌时任务栏仍可正常使用；也可选择带背景的浮动窗口 (`FloatingDocked`) 或仅托盘提示 (`TrayOnly`)。
+- **7 类真实系统指标（默认仅显示 CPU / RAM / DEF）**：
+  - `CPU`：总使用率（`GetSystemTimes`）、实时睿频频率（`CallNtPowerInformation` + PDH）、温度（低频 ACPI 传感器，不可获取时显示 `N/A`）及详细面板各核心使用率（`NtQuerySystemInformation`）。
+  - `RAM`：使用率、已用/总容量（`GlobalMemoryStatusEx`）。
+  - `GPU`：使用率、显存占用（Windows GPU PDH 计数器 + DXGI，按需加载）及温度（可选 `nvml.dll` 动态加载，无依赖且无需管理员权限）。
+  - `SSD`：实时读/写速度（PDH `PhysicalDisk`）及温度（NVMe/SATA IOCTL 低频采样，不可获取时显示 `N/A`）。
+  - `NET`：实时下载/上传速度（`GetIfTable2` 64 位物理网卡计数器）。
+  - `DEF`：独立监控 `MsMpEng.exe`（通过 `NtQuerySystemInformation` 无需管理员即可穿透 AM-PPL 读取 CPU、内存、磁盘 I/O）、24 小时平均/峰值 CPU、运行模式（Active/Passive/Disabled/Unknown）、实时保护状态与高占用告警日志（自动关联 Visual Studio / MSBuild / dotnet / NuGet）。
+  - `AV`：MinimalAD 自身（UI + Windows Service）CPU 与内存占用。
+- **三种显示模式与自定义配置**：支持 `Compact`（紧凑数字）、`Standard`（名称+数值+进度条）、`Graph`（名称+数值+微型实时曲线）；支持拖动调整指标顺序、自定义颜色/字体/间距、刷新频率（`500ms` / `1000ms` / `2000ms` / `5000ms`）、历史保留（`1h`–`24h`）、CSV 历史导出与恢复默认设置。详细实测数据请见 [docs/PERFORMANCE_MONITOR_TEST_REPORT.md](docs/PERFORMANCE_MONITOR_TEST_REPORT.md)。
+
+### 可选：使用 WiX v4 构建 `.msi` 安装包
 
 ```powershell
-cargo run -p minimalad-benchmark -- audit        # 安全中心和 Defender 状态，只读
-cargo run -p minimalad-benchmark -- eicar-test   # 在内存中检测 EICAR 测试文件
-.\scripts\benchmark.ps1                          # 见 benchmarks\README.md
+wix build installer\MinimalAD.wxs -arch x64 -d ServiceDir=dist\service -d UiDir=dist\ui -o dist\MinimalAD-1.0.12-x64.msi
 ```
 
 ## 项目结构

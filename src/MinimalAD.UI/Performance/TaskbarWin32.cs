@@ -4,7 +4,7 @@ using System.Text;
 namespace MinimalAD.UI.Performance;
 
 /// <summary>
-/// Win32 P/Invoke helpers for Windows 11 taskbar discovery, safe SetParent embedding,
+/// Win32 P/Invoke helpers for Windows 11 taskbar discovery, following the taskbar,
 /// UpdateLayeredWindow per-pixel alpha rendering, Explorer restart recovery, DPI scaling,
 /// multi-monitor secondary taskbars, DWM Fluent rounded corners, and display power state notifications.
 /// Never modifies Explorer.exe or uses DLL injection.
@@ -12,11 +12,9 @@ namespace MinimalAD.UI.Performance;
 internal static class TaskbarWin32
 {
     internal const int GWL_STYLE = -16;
-    internal const int GWL_EXSTYLE = -20;
 
-    internal const uint WS_CHILD = 0x40000000;
+    internal const uint WS_CAPTION = 0x00C00000;
     internal const uint WS_POPUP = 0x80000000;
-    internal const uint WS_VISIBLE = 0x10000000;
     internal const uint WS_CLIPSIBLINGS = 0x04000000;
 
     internal const uint WS_EX_TOPMOST = 0x00000008;
@@ -24,7 +22,6 @@ internal static class TaskbarWin32
     internal const uint WS_EX_LAYERED = 0x00080000;
     internal const uint WS_EX_NOACTIVATE = 0x08000000;
 
-    internal static readonly IntPtr HWND_TOP = IntPtr.Zero;
     internal static readonly IntPtr HWND_TOPMOST = new(-1);
 
     internal const uint SWP_NOSIZE = 0x0001;
@@ -113,11 +110,31 @@ internal static class TaskbarWin32
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     internal static extern int GetClassNameW(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
 
-    [DllImport("user32.dll", SetLastError = true)]
-    internal static extern IntPtr SetParent(IntPtr hWndChild, IntPtr hWndNewParent);
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
 
     [DllImport("user32.dll")]
-    internal static extern IntPtr GetParent(IntPtr hWnd);
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsZoomed(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hWnd, uint dwFlags);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorInfoW(IntPtr hMonitor, ref MONITORINFO lpmi);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MONITORINFO
+    {
+        public int Size;
+        public RECT Monitor;
+        public RECT Work;
+        public uint Flags;
+    }
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -137,9 +154,6 @@ internal static class TaskbarWin32
 
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
     internal static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
-
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
-    internal static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
 
     [DllImport("user32.dll")]
     internal static extern uint GetDpiForWindow(IntPtr hWnd);
@@ -230,6 +244,62 @@ internal static class TaskbarWin32
             return true;
         }, IntPtr.Zero);
         return list;
+    }
+
+    /// <summary>Puts the strip above its taskbar again. Windows brings the taskbar to the front when it is clicked.</summary>
+    internal static void KeepAbove(IntPtr strip, IntPtr taskbar)
+    {
+        const uint GW_HWNDPREV = 3;
+        IntPtr above = GetWindow(strip, GW_HWNDPREV);
+        // Only few windows are above others that stay on top. The limit is for a list that changes meanwhile.
+        for (int i = 0; i < 1000 && above != IntPtr.Zero; i++)
+        {
+            if (above == taskbar)
+            {
+                SetWindowPos(strip, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                return;
+            }
+            above = GetWindow(above, GW_HWNDPREV);
+        }
+    }
+
+    /// <summary>Whether the taskbar is hidden, or has slid out of the screen because it hides automatically.</summary>
+    internal static bool IsTaskbarAway(IntPtr taskbar)
+    {
+        if (!IsWindowVisible(taskbar) || !GetWindowRect(taskbar, out var r)) return true;
+        if (!TryGetMonitor(taskbar, out _, out var screen)) return false;
+        long w = Math.Max(0, Math.Min(r.Right, screen.Right) - Math.Max(r.Left, screen.Left));
+        long h = Math.Max(0, Math.Min(r.Bottom, screen.Bottom) - Math.Max(r.Top, screen.Top));
+        return w * h * 2 < (long)r.Width * r.Height;
+    }
+
+    /// <summary>Whether a full-screen program covers the monitor of the taskbar.</summary>
+    internal static bool IsCoveredByFullScreen(IntPtr taskbar)
+    {
+        IntPtr front = GetForegroundWindow();
+        if (front == IntPtr.Zero || front == taskbar ||
+            !TryGetMonitor(taskbar, out var monitor, out var screen) ||
+            !TryGetMonitor(front, out var frontMonitor, out _) || frontMonitor != monitor ||
+            !GetWindowRect(front, out var r) ||
+            r.Left > screen.Left || r.Top > screen.Top || r.Right < screen.Right || r.Bottom < screen.Bottom)
+        {
+            return false;
+        }
+        // The desktop is a window of this size too.
+        var name = new StringBuilder(64);
+        GetClassNameW(front, name, name.Capacity);
+        bool maximized = IsZoomed(front) && (GetWindowLongPtr(front, GWL_STYLE).ToInt64() & WS_CAPTION) != 0;
+        return !maximized && name.ToString() is not ("Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd");
+    }
+
+    private static bool TryGetMonitor(IntPtr hWnd, out IntPtr monitor, out RECT screen)
+    {
+        const uint MONITOR_DEFAULTTONEAREST = 2;
+        monitor = MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST);
+        var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
+        bool ok = GetMonitorInfoW(monitor, ref info);
+        screen = info.Monitor;
+        return ok;
     }
 
     internal static uint GetDpiSafe(IntPtr hWnd)

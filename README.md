@@ -111,12 +111,25 @@ tools of Visual Studio with a Windows SDK.
 .\scripts\package.ps1    # dist\: program, SHA-256, portable ZIP, benchmark report
 ```
 
-Self-checks and measurements:
+---
+
+## Taskbar Performance Monitor
+
+- **Native taskbar integration with zero injection**: a native Win32 layered window (`UpdateLayeredWindow` + DIB Section) lies above the taskbar, to the left of the tray area, without modifying the Explorer process or injecting DLLs. It is a window of its own, so the taskbar keeps working even when MinimalAD is busy. It can also float with its own background (`FloatingDocked`) or show only a tray tooltip (`TrayOnly`).
+- **Seven types of real system metrics (only CPU / RAM / DEF shown by default)**:
+  - `CPU`: total usage (`GetSystemTimes`), live boost frequency (`CallNtPowerInformation` + PDH), temperature (low-frequency ACPI sensor, `N/A` when unavailable), and per-core usage in the detail panel (`NtQuerySystemInformation`).
+  - `RAM`: usage and used/total capacity (`GlobalMemoryStatusEx`).
+  - `GPU`: usage and video memory (Windows GPU PDH counters + DXGI, loaded on demand), and temperature (optional `nvml.dll` loaded dynamically; no dependency and no administrator rights needed).
+  - `SSD`: live read/write speed (PDH `PhysicalDisk`) and temperature (low-frequency NVMe/SATA IOCTL sampling, `N/A` when unavailable).
+  - `NET`: live download/upload speed (`GetIfTable2` 64-bit physical adapter counters).
+  - `DEF`: dedicated monitoring of `MsMpEng.exe` (CPU, memory and disk I/O read through `NtQuerySystemInformation`, which works on AM-PPL processes without administrator rights), 24-hour average/peak CPU, running mode (Active/Passive/Disabled/Unknown), real-time protection status, and a high-usage alert log (correlated with Visual Studio / MSBuild / dotnet / NuGet).
+  - `AV`: CPU and memory used by MinimalAD itself (UI + Windows Service).
+- **Three display modes and customization**: `Compact` (numbers only), `Standard` (name + value + progress bar) and `Graph` (name + value + mini live chart). You can drag to reorder metrics, customize colors, font and spacing, set the refresh interval (`500ms` / `1000ms` / `2000ms` / `5000ms`) and history retention (`1h`–`24h`), export history to CSV, and restore the defaults. For measured results, see [docs/PERFORMANCE_MONITOR_TEST_REPORT.md](docs/PERFORMANCE_MONITOR_TEST_REPORT.md).
+
+### Optional: Build an `.msi` Installer with WiX v4
 
 ```powershell
-cargo run -p minimalad-benchmark -- audit        # Windows Security Center and Defender, only reads
-cargo run -p minimalad-benchmark -- eicar-test   # Finds the EICAR test file in memory
-.\scripts\benchmark.ps1                          # See benchmarks\README.md
+wix build installer\MinimalAD.wxs -arch x64 -d ServiceDir=dist\service -d UiDir=dist\ui -o dist\MinimalAD-1.0.12-x64.msi
 ```
 
 ## Project

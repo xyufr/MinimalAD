@@ -196,7 +196,7 @@
     <sys:String x:Key="PerfModeCompact">Affichage : compact</sys:String>
     <sys:String x:Key="PerfModeStandard">Affichage : standard (barres)</sys:String>
     <sys:String x:Key="PerfModeGraph">Affichage : graphique (courbe)</sys:String>
-    <sys:String x:Key="PerfPlaceEmbedded">Position : dans la barre des tâches Windows 11</sys:String>
+    <sys:String x:Key="PerfPlaceEmbedded">Position : sur la barre des tâches</sys:String>
     <sys:String x:Key="PerfPlaceFloating">Position : fenêtre flottante ancrée</sys:String>
     <sys:String x:Key="PerfPlaceTrayOnly">Position : zone de notification uniquement</sys:String>
     <sys:String x:Key="PerfMenuResetPos">Réinitialiser la position flottante</sys:String>
@@ -401,6 +401,8 @@
 
     <!-- Startup programs -->
     <sys:String x:Key="TabStartup">Démarrage</sys:String>
+    <sys:String x:Key="ToolsStartScan">Lancer l’analyse</sys:String>
+    <sys:String x:Key="StartupNotScanned">Pas encore analysé. Choisissez « Lancer l’analyse » pour lister les programmes de démarrage.</sys:String>
     <sys:String x:Key="StartupTitle">Programmes de démarrage</sys:String>
     <sys:String x:Key="StartupDesc">Programmes lancés à l’ouverture de session ou au démarrage : clés Run et RunOnce, dossiers de démarrage et tâches planifiées. Services, applications du Store et autres utilisateurs non couverts. Désactiver ne supprime rien. Une remarque est un fait à examiner, pas un signe de logiciel malveillant.</sys:String>
     <sys:String x:Key="StartupRefresh">Actualiser la liste</sys:String>
@@ -460,6 +462,7 @@
 
     <!-- Cleanup -->
     <sys:String x:Key="TabCleanup">Nettoyage</sys:String>
+    <sys:String x:Key="CleanupNotScanned">Pas encore analysé. Choisissez « Lancer l’analyse » pour voir ce qui peut être nettoyé.</sys:String>
     <sys:String x:Key="CleanupTitle">Nettoyer les fichiers inutiles du système</sys:String>
     <sys:String x:Key="CleanupDesc">Recherche les fichiers dont Windows et les programmes n’ont plus besoin. L’analyse ne fait que lire. Rien n’est supprimé avant votre sélection et votre confirmation. Les fichiers utilisés et les fichiers temporaires des dernières 24 heures sont conservés. Registre, navigateurs, Documents et Téléchargements ne sont pas touchés.</sys:String>
     <sys:String x:Key="CleanupClean">Nettoyer la sélection...</sys:String>

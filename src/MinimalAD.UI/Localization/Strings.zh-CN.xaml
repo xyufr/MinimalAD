@@ -196,7 +196,7 @@
     <sys:String x:Key="PerfModeCompact">显示模式: Compact（紧凑数字）</sys:String>
     <sys:String x:Key="PerfModeStandard">显示模式: Standard（数字与进度条）</sys:String>
     <sys:String x:Key="PerfModeGraph">显示模式: Graph（数字与实时曲线）</sys:String>
-    <sys:String x:Key="PerfPlaceEmbedded">显示位置: Windows 11 任务栏嵌入</sys:String>
+    <sys:String x:Key="PerfPlaceEmbedded">显示位置: 任务栏上</sys:String>
     <sys:String x:Key="PerfPlaceFloating">显示位置: 任务栏浮动窗口</sys:String>
     <sys:String x:Key="PerfPlaceTrayOnly">显示位置: 仅系统托盘提示</sys:String>
     <sys:String x:Key="PerfMenuResetPos">重置浮动窗口位置</sys:String>
@@ -401,6 +401,8 @@
 
     <!-- Startup programs -->
     <sys:String x:Key="TabStartup">启动项</sys:String>
+    <sys:String x:Key="ToolsStartScan">开始扫描</sys:String>
+    <sys:String x:Key="StartupNotScanned">尚未扫描。点击“开始扫描”列出启动项。</sys:String>
     <sys:String x:Key="StartupTitle">开机启动项</sys:String>
     <sys:String x:Key="StartupDesc">列出登录或开机时启动的程序：注册表 Run / RunOnce、启动文件夹和计划任务。不包含服务、应用商店应用和其他用户的设置。禁用不会删除任何内容。“提示”只是值得留意的事实，不代表文件有害。</sys:String>
     <sys:String x:Key="StartupRefresh">刷新列表</sys:String>
@@ -460,6 +462,7 @@
 
     <!-- Cleanup -->
     <sys:String x:Key="TabCleanup">垃圾清理</sys:String>
+    <sys:String x:Key="CleanupNotScanned">尚未扫描。点击“开始扫描”查看可清理的内容。</sys:String>
     <sys:String x:Key="CleanupTitle">清理系统垃圾</sys:String>
     <sys:String x:Key="CleanupDesc">查找 Windows 和程序不再需要的文件。扫描只读取，勾选并确认之前不会删除任何内容。正在使用的文件和 24 小时内的临时文件会保留。不会改动注册表、浏览器数据、文档和下载文件夹。</sys:String>
     <sys:String x:Key="CleanupClean">清理所选...</sys:String>
